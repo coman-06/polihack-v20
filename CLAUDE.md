@@ -22,6 +22,19 @@ This repo belongs to a team in the **WebDev with AI** category of PoliHack v.20 
 - **`main` must always build and deploy.** Unfinished work stays on your branch.
 - Small commits, clear messages, pull `main` often.
 
+## Priorities and quality bar
+We're judged on a 5-minute live demo and a 5-minute pitch. Everything serves that:
+- **The demo path comes first.** The issue tells you how your task fits into it. Make it work end to end before making it fancy.
+- **No blank or broken screens, ever.** Every UI you build needs:
+  - a loading state (skeletons, or streaming for AI output)
+  - an empty state
+  - a friendly error state
+  If an AI call fails, fall back to the demo data the AI module provides.
+- **Polish is part of done.** For UI tasks, use the Impeccable skill (`/impeccable polish`, `harden`, `adapt` for mobile) on your screens before opening the PR. Use shadcn components where the stack is React-based.
+- **Realistic sample data**, never lorem ipsum.
+- **Speed over ceremony.** No big abstractions, no refactors outside your task, no test suites unless the issue asks.
+- **Stuck for more than 20 minutes?** Comment on the issue with what you tried and what you need, then move on.
+
 ## Team task protocol (workers)
 
 When your human says **"next task"**:
