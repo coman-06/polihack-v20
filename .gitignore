@@ -1,0 +1,23 @@
+# Team lead's private strategy files (not part of the project)
+.claude/skills/polihack-playbook/
+teammate-*.md
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Secrets: real keys live only in local env files
+.env
+.env*.local
+
+# Dependencies and build output (the scaffold adds more at kickoff)
+node_modules/
+.next/
+dist/
+build/
+out/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
