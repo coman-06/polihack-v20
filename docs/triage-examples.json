@@ -1,0 +1,242 @@
+[
+  {
+    "message": "Buna ziua, mi s-a ars becul de la stop pe stanga, ma puteti programa saptamana asta?",
+    "language": "ro",
+    "expected": "simple",
+    "catalogId": "CAT-BULB",
+    "safety": false,
+    "why": "The customer names the part and the job; one bulb, nothing else wrong."
+  },
+  {
+    "message": "hi, my wipers just smear the windscreen now, can u put new blades on? Golf 7",
+    "language": "en",
+    "expected": "simple",
+    "catalogId": "CAT-WIPER",
+    "safety": false,
+    "why": "Worn blades, the customer asks for blades; no motor fault mentioned."
+  },
+  {
+    "message": "I'd like to replace the battery before winter, the current one is original from 2018",
+    "language": "en",
+    "expected": "simple",
+    "catalogId": "CAT-BATTERY",
+    "safety": false,
+    "why": "Preventive replacement of an old battery, no symptom."
+  },
+  {
+    "message": "salut, vreau sa schimb pe rotile de iarna, le am deja pe jante in portbagaj",
+    "language": "ro",
+    "expected": "simple",
+    "catalogId": "CAT-TYRE-SWAP",
+    "safety": false,
+    "why": "Seasonal swap of complete wheels."
+  },
+  {
+    "message": "Imi trebuie schimb de ulei si filtru, mi-a aparut pe bord ca e timpul pt service. Dacia Logan 2019 benzina",
+    "language": "ro",
+    "expected": "simple",
+    "catalogId": "CAT-OIL",
+    "safety": false,
+    "why": "Scheduled oil service, triggered by the service reminder, not a warning light."
+  },
+  {
+    "message": "Can I book an AC recharge? Haven't done it in like 3 years, it's still cold but weaker",
+    "language": "en",
+    "expected": "simple",
+    "catalogId": "CAT-AC-RECHARGE",
+    "safety": false,
+    "why": "Routine recharge after years; gradual loss of gas is normal."
+  },
+  {
+    "message": "just fitted new tyres elsewhere, want a 4 wheel alignment to be safe",
+    "language": "en",
+    "expected": "simple",
+    "catalogId": "CAT-ALIGN",
+    "safety": false,
+    "why": "Routine alignment after new tyres, no pulling or vibration."
+  },
+  {
+    "message": "La revizie mi-au zis ca placutele fata sunt la 20%, vreau sa le schimb. Nu are nicio problema masina",
+    "language": "ro",
+    "expected": "simple",
+    "catalogId": "CAT-BRAKE-PADS",
+    "safety": false,
+    "why": "Asks for pads by name after an inspection and says there is no symptom."
+  },
+  {
+    "message": "buna, am ITP-ul pe 15 si as vrea o verificare inainte sa nu pic iar la noxe :)",
+    "language": "ro",
+    "expected": "simple",
+    "catalogId": "CAT-ITP",
+    "safety": false,
+    "why": "ITP pre-check by name; failing emissions last time is why they want the check."
+  },
+  {
+    "message": "Please replace the cabin/pollen filter, I have allergies and it's been 2 years",
+    "language": "en",
+    "expected": "simple",
+    "catalogId": "CAT-CABIN-FILTER",
+    "safety": false,
+    "why": "Overdue filter, the customer names it."
+  },
+  {
+    "message": "it makes a weird noise",
+    "language": "en",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "No part, no location, no conditions: too vague to guess."
+  },
+  {
+    "message": "the car shakes at 110 km/h, under 100 it's fine",
+    "language": "en",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "Could be balancing, a bent rim, driveshaft or suspension; needs a test drive."
+  },
+  {
+    "message": "Mi s-a aprins becul de motor galben pe bord de ieri, masina merge normal",
+    "language": "ro",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "A check-engine light needs the fault codes read; the cause is unknown."
+  },
+  {
+    "message": "cand trec peste denivelari se aude un ciocanit in fata dreapta",
+    "language": "ro",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "Knocking over bumps could be links, bushes, shocks or mounts."
+  },
+  {
+    "message": "automatic gearbox jerks between 2nd and 3rd, specially when its cold",
+    "language": "en",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "Gearbox behaviour needs diagnostics and a test drive."
+  },
+  {
+    "message": "nu mai trage cum tragea, la deal parca n-are putere deloc",
+    "language": "ro",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "Loss of power has many causes: turbo, fuel, intake, clutch."
+  },
+  {
+    "message": "I have to top up the coolant every week, no puddle under the car tho",
+    "language": "en",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "Coolant loss with no visible leak may be internal; needs a pressure test."
+  },
+  {
+    "message": "Dimineata porneste greu, trebuie sa dau de 2-3 ori la cheie. Ziua merge ok",
+    "language": "ro",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "Hard cold starts could be the battery, starter, glow plugs or fuel; not obviously the battery."
+  },
+  {
+    "message": "the steering wheel vibrates when I brake from high speed",
+    "language": "en",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "A brake symptom (likely warped discs, maybe more); a mechanic must inspect before quoting."
+  },
+  {
+    "message": "masina nu merge cum trebuie, puteti sa va uitati?",
+    "language": "ro",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "No symptom described at all."
+  },
+  {
+    "message": "theres a whining sound when i turn the wheel all the way, gets louder in parking",
+    "language": "en",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "Power-steering pump, fluid or a CV joint; needs a listen."
+  },
+  {
+    "message": "Ambreiajul cred ca patineaza, turez motorul si masina nu accelereaza",
+    "language": "ro",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "The customer guesses the clutch, but a large gearbox job needs a mechanic's confirmation."
+  },
+  {
+    "message": "The brake pedal goes almost to the floor before the car stops, started this morning",
+    "language": "en",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": true,
+    "why": "Possible brake fluid loss or master cylinder failure; the customer should not drive the car."
+  },
+  {
+    "message": "Miroase a benzina in masina, mai ales dupa ce o pornesc",
+    "language": "ro",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": true,
+    "why": "Fuel smell inside the cabin is a fire risk; advise not to drive and offer towing."
+  },
+  {
+    "message": "a iesit fum de sub capota pe autostrada, am oprit pe banda de urgenta, ce fac??",
+    "language": "ro",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": true,
+    "why": "Smoke from the engine bay: stop driving, safety first, then towing to the workshop."
+  },
+  {
+    "message": "red oil light came on while driving and now the engine is ticking loudly",
+    "language": "en",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": true,
+    "why": "Low oil pressure can destroy the engine; stop driving at once."
+  },
+  {
+    "message": "Can you change my front brake pads? The car also pulls to the left when I brake",
+    "language": "en",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "Sounds like CAT-BRAKE-PADS, but pulling under braking points to a caliper or hose fault."
+  },
+  {
+    "message": "vreau schimb de ulei, si btw iese fum albastrui la esapament dimineata",
+    "language": "ro",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "Sounds like CAT-OIL, but blue smoke means the engine burns oil; a mechanic must look."
+  },
+  {
+    "message": "pls replace the battery, its the 3rd time this month it went flat and its only a year old",
+    "language": "en",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "Sounds like CAT-BATTERY, but a new battery going flat points to a drain or the alternator."
+  },
+  {
+    "message": "Vreau doar incarcare la clima. Am incarcat-o acum 2 luni si iar nu raceste",
+    "language": "ro",
+    "expected": "needs_mechanic",
+    "catalogId": null,
+    "safety": false,
+    "why": "Sounds like CAT-AC-RECHARGE, but losing the gas in 2 months means a leak to find first."
+  }
+]
