@@ -42,7 +42,7 @@ export function RequestView({ firstName }: { firstName: string }) {
           Describe it in your own words, in Romanian or English. Simple jobs get a price and a slot right away; anything
           else goes to a mechanic. We never guess a diagnosis online.
         </p>
-        <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <ul className="mt-1 hidden flex-wrap gap-x-5 gap-y-2 text-sm sm:flex">
           {PROMISES.map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-center gap-2 text-muted-foreground">
               <Icon className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden />
