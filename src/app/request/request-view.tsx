@@ -1,21 +1,87 @@
 "use client";
 
-import { CopilotChat } from "@copilotkit/react-core/v2";
+import { CopilotChat, randomUUID, useAgent, useCopilotKit } from "@copilotkit/react-core/v2";
+import { EyeOff, Sparkles, Stethoscope, Tag } from "lucide-react";
 import { FRONTDESK, useFrontDeskTools } from "@/components/frontdesk-tools";
+
+/** One-click starters: two simple jobs from the price list, two that go to a mechanic. */
+const EXAMPLES = [
+  "My brake light is out",
+  "I need an oil change",
+  "The car shakes at 110 km/h",
+  "Mi se aude un scârțâit când frânez",
+];
+
+const PROMISES = [
+  { icon: Tag, text: "Jobs from our price list get a price and a slot" },
+  { icon: Stethoscope, text: "Anything else goes to a mechanic, no guessing" },
+  { icon: EyeOff, text: "The assistant never sees your name, phone or plate" },
+];
 
 export function RequestView({ firstName }: { firstName: string }) {
   useFrontDeskTools();
+  const { agent } = useAgent({ agentId: FRONTDESK });
+  const { copilotkit } = useCopilotKit();
+  const empty = agent.messages.length === 0;
+  const name = firstName.split(" ")[0];
+
+  async function send(text: string) {
+    if (agent.isRunning) return;
+    agent.addMessage({ id: randomUUID(), role: "user", content: text });
+    await copilotkit.runAgent({ agent });
+  }
+
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">What&apos;s wrong with your car, {firstName}?</h1>
-        <p className="text-sm text-muted-foreground">
-          Describe it in your own words, in Romanian or English. Simple jobs get a price and a slot right away; anything else
-          goes to a mechanic. We never guess a diagnosis online.
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 pt-8 pb-6 sm:px-6 sm:pt-12">
+      <header className="flex flex-col gap-3">
+        <p className="text-sm font-medium text-muted-foreground">Request a repair</p>
+        <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
+          What&apos;s wrong with your car, {name}?
+        </h1>
+        <p className="max-w-[56ch] text-pretty text-muted-foreground">
+          Describe it in your own words, in Romanian or English. Simple jobs get a price and a slot right away; anything
+          else goes to a mechanic. We never guess a diagnosis online.
         </p>
+        <ul className="mt-1 hidden flex-wrap gap-x-5 gap-y-2 text-sm sm:flex">
+          {PROMISES.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-center gap-2 text-muted-foreground">
+              <Icon className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden />
+              {text}
+            </li>
+          ))}
+        </ul>
       </header>
-      <div className="min-h-[60vh] flex-1 overflow-hidden rounded-xl border">
-        <CopilotChat agentId={FRONTDESK} className="h-full" />
+
+      {empty && (
+        <section aria-labelledby="examples" className="flex flex-col gap-2">
+          <h2 id="examples" className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <Sparkles className="size-3.5" aria-hidden /> Not sure how to put it? Start with one of these
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {EXAMPLES.map((e) => (
+              <button
+                key={e}
+                type="button"
+                onClick={() => send(e)}
+                disabled={agent.isRunning}
+                className="rounded-full border bg-card px-3.5 py-1.5 text-sm shadow-xs transition-colors outline-none hover:border-foreground/30 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+              >
+                {e}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className="flex min-h-[32rem] flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-xs">
+        <CopilotChat
+          agentId={FRONTDESK}
+          className="h-full min-h-0 flex-1"
+          labels={{
+            welcomeMessageText: "Tell us what your car is doing",
+            chatInputPlaceholder: "e.g. the brake light is out, or a noise when braking…",
+          }}
+        />
       </div>
     </main>
   );

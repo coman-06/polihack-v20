@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ToolCallStatus, useHumanInTheLoop, useRenderTool } from "@copilotkit/react-core/v2";
 import { z } from "zod";
-import { AlertTriangle, CalendarCheck, CalendarClock, Search, Wrench } from "lucide-react";
+import { AlertTriangle, CalendarCheck, CalendarClock, CheckCircle2, Loader2, Search, Wrench } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { CATALOG, priceLabel } from "@/lib/catalog";
 
@@ -53,42 +54,73 @@ function SlotPicker({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border p-3 text-sm">
-      <div className="flex items-start gap-2">
-        <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <div>
-          <p className="font-medium">{title}</p>
-          <p className="text-muted-foreground">{subtitle}</p>
+    <div className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs">
+      <div className="flex items-start gap-3 border-b bg-emerald-500/5 px-3.5 py-3 dark:bg-emerald-500/10">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+          <Icon className="size-4" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <p className="font-medium text-pretty">{title}</p>
+          <p className="text-pretty text-muted-foreground">{subtitle}</p>
         </div>
       </div>
-      {done ? (
-        <p className="font-medium">
-          {doneLabel} {done}.
-        </p>
-      ) : respond ? (
-        <>
-          {slots.length ? (
-            <>
-              <p className="text-muted-foreground">Pick a time:</p>
-              <div className="flex flex-wrap gap-2">
-                {slots.map((s) => (
-                  <Button key={`${s.day}${s.start}`} size="sm" variant="outline" disabled={busy !== null} onClick={() => pick(s)}>
-                    {busy === `${s.day} ${s.start}` ? "Saving…" : `${fmtDay(s.day)} ${s.start}`}
-                  </Button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <p className="text-muted-foreground">No free times in the next few days.</p>
-          )}
-          <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => respond({ done: false, reason: "The customer wants another time" })}>
-            None of these work
-          </Button>
-          {error && <p className="text-destructive">{error}</p>}
-        </>
-      ) : (
-        <p className="text-xs text-muted-foreground">Closed.</p>
-      )}
+      <div className="flex flex-col gap-3 px-3.5 py-3">
+        {done ? (
+          <p className="flex items-center gap-2 font-medium text-emerald-700 dark:text-emerald-300" role="status">
+            <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+            {doneLabel} {done}.
+          </p>
+        ) : respond ? (
+          <>
+            {slots.length ? (
+              <>
+                <p className="text-xs font-medium text-muted-foreground">Pick a time</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {slots.map((s) => {
+                    const key = `${s.day} ${s.start}`;
+                    return (
+                      <button
+                        key={`${s.day}${s.start}`}
+                        type="button"
+                        disabled={busy !== null}
+                        onClick={() => pick(s)}
+                        className={cn(
+                          "flex flex-col items-start rounded-lg border px-3 py-2 text-left transition-colors outline-none hover:border-emerald-600/50 hover:bg-emerald-500/5 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
+                          busy === key && "border-emerald-600/60 bg-emerald-500/10 opacity-100",
+                        )}
+                      >
+                        <span className="text-xs text-muted-foreground">{fmtDay(s.day)}</span>
+                        <span className="flex items-center gap-1.5 font-medium tabular-nums">
+                          {busy === key && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
+                          {busy === key ? "Saving…" : s.start}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <p className="text-muted-foreground">No free times in the next few days.</p>
+            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              className="self-start text-muted-foreground"
+              disabled={busy !== null}
+              onClick={() => respond({ done: false, reason: "The customer wants another time" })}
+            >
+              None of these work
+            </Button>
+            {error && (
+              <p role="alert" className="text-destructive">
+                {error}
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">Closed.</p>
+        )}
+      </div>
     </div>
   );
 }
@@ -99,7 +131,22 @@ async function post(url: string, body: unknown) {
   return res.ok ? ({ ok: true, json } as const) : ({ ok: false, error: (json.error as string) ?? "Something went wrong, try again." } as const);
 }
 
-const Skeleton = () => <div className="h-16 animate-pulse rounded-lg border bg-muted/40" />;
+const Skeleton = () => (
+  <div className="overflow-hidden rounded-xl border bg-card" aria-busy="true" aria-label="Preparing your booking card">
+    <div className="flex items-center gap-3 border-b px-3.5 py-3">
+      <div className="size-8 animate-pulse rounded-lg bg-muted" />
+      <div className="flex-1 space-y-1.5">
+        <div className="h-3.5 w-40 animate-pulse rounded bg-muted" />
+        <div className="h-3 w-56 max-w-full animate-pulse rounded bg-muted" />
+      </div>
+    </div>
+    <div className="grid grid-cols-2 gap-2 px-3.5 py-3 sm:grid-cols-3">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />
+      ))}
+    </div>
+  </div>
+);
 
 export function useFrontDeskTools() {
   useHumanInTheLoop({
@@ -173,17 +220,25 @@ export function useFrontDeskTools() {
     agentId: FRONTDESK,
     parameters: z.object({ symptoms: z.string(), safety: z.boolean() }),
     render: ({ parameters }) => (
-      <div className="space-y-2 rounded-lg border p-3 text-sm">
-        <p className="flex items-center gap-2 font-medium">
-          <Wrench className="size-4" aria-hidden /> A mechanic will look at this
-        </p>
-        <p className="text-muted-foreground">
-          Problems like this can have several causes, so we don&apos;t guess online. A mechanic checks the car and you get a
-          price before any repair.
-        </p>
+      <div className="overflow-hidden rounded-xl border border-sky-600/25 bg-card text-sm text-card-foreground shadow-xs">
+        <div className="flex items-start gap-3 bg-sky-500/5 px-3.5 py-3 dark:bg-sky-500/10">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300">
+            <Wrench className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0 space-y-1">
+            <p className="font-medium">A mechanic will look at this</p>
+            <p className="text-pretty text-muted-foreground">
+              Problems like this can have several causes, so we don&apos;t guess online. A mechanic checks the car and you get a
+              price before any repair.
+            </p>
+          </div>
+        </div>
         {parameters?.safety && (
-          <p className="flex items-start gap-2 rounded-md bg-destructive/10 p-2 text-destructive">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <p
+            role="alert"
+            className="flex items-start gap-3 border-t border-destructive/30 bg-destructive/10 px-3.5 py-3 font-medium text-pretty text-destructive"
+          >
+            <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
             For your safety, don&apos;t drive the car if braking, steering or visibility feel wrong, or if you notice smoke or a
             smell of fuel. Call roadside assistance (112 in an emergency).
           </p>
@@ -195,8 +250,8 @@ export function useFrontDeskTools() {
   const quiet = (label: string) =>
     function QuietToolCall() {
       return (
-        <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Search className="size-3" aria-hidden /> {label}
+        <p className="flex items-center gap-2 py-0.5 text-xs text-muted-foreground">
+          <Search className="size-3 shrink-0" aria-hidden /> {label}
         </p>
       );
     };
