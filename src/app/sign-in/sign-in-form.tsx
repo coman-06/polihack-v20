@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,7 +8,6 @@ import { Input } from "@/components/ui/input";
 type As = "demo_customer" | "lead" | "mechanic";
 
 export function SignInForm({ next }: { next: string }) {
-  const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,8 +24,8 @@ export function SignInForm({ next }: { next: string }) {
       setBusy(null);
       return;
     }
-    router.push(next || fallback);
-    router.refresh();
+    // Full page load: the agent runtime must rebuild its agents for the new user.
+    window.location.assign(next || fallback);
   }
 
   const quick = (as: As, title: string, description: string, fallback: string) => (
