@@ -1,0 +1,99 @@
+"use client";
+
+import { PackageOpen, Sparkles, ArrowRightLeft } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { type BoardJob, type Plan, mechanicAccent, pct, ron, statusLabel, toMin } from "./model";
+
+interface Props {
+  job: BoardJob;
+  plan: Plan;
+  /** "moved" or "new" for ~3 seconds after a re-plan lands. */
+  change?: "moved" | "new";
+  /** The job sits on a lift that is out of service today. */
+  blocked?: boolean;
+}
+
+export function JobBlock({ job, plan, change, blocked }: Props) {
+  const mechanic = plan.mechanics.find((m) => m.id === job.mechanicId);
+  const lift = plan.lifts.find((l) => l.id === job.liftId);
+  const left = pct(toMin(job.start!));
+  const width = Math.max(pct(toMin(job.end!)) - left, 0.5);
+  const waiting = job.status === "waiting_parts";
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        data-flip-id={job.id}
+        aria-label={`${job.id}, ${job.vehicle}, ${job.work}, ${job.start} to ${job.end}${waiting ? ", waiting for parts" : ""}`}
+        className={cn(
+          "board-job group @container absolute bottom-1.5 flex overflow-hidden rounded-md border bg-card text-left text-card-foreground shadow-xs",
+          blocked ? "top-7.5" : "top-1.5",
+          "outline-none focus-visible:ring-3 focus-visible:ring-ring/60",
+          "transition-[box-shadow,background-color,border-color] duration-700 ease-out",
+          "hover:z-10 hover:shadow-md",
+          waiting && "border-dashed border-amber-500/70 dark:border-amber-400/60",
+          blocked && "border-destructive/70",
+          change && "z-10 border-amber-500 bg-amber-50 shadow-md ring-1 ring-amber-500 dark:border-amber-400 dark:bg-amber-950/60 dark:ring-amber-400",
+        )}
+        style={{ left: `${left}%`, width: `${width}%` }}
+      >
+        <span className="flex min-w-0 flex-1 flex-col justify-center gap-px px-2 py-1 text-[11px] leading-[1.3]">
+          <span className="flex min-w-0 items-center gap-1">
+            <span className="truncate text-xs font-medium">{job.vehicle}</span>
+            {change && (
+              <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-sm bg-amber-700 px-1 py-px text-[10px] font-semibold text-white dark:bg-amber-400 dark:text-amber-950">
+                {change === "moved" ? <ArrowRightLeft className="size-2.5" /> : <Sparkles className="size-2.5" />}
+                <span className="hidden @[7.5rem]:inline">{change === "moved" ? "Moved" : "New"}</span>
+              </span>
+            )}
+          </span>
+          <span className="truncate text-muted-foreground">{job.work}</span>
+          <span className="flex min-w-0 items-center gap-1 text-muted-foreground">
+            <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", mechanicAccent(plan, job.mechanicId))} />
+            <span className="truncate">
+              {mechanic?.name ?? "No mechanic"} · {job.customerName}
+            </span>
+          </span>
+          {waiting && (
+            <span className="mt-0.5 inline-flex w-fit max-w-full items-center gap-1 rounded-sm bg-amber-100 px-1 py-px text-[10px] font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-200">
+              <PackageOpen className="size-3 shrink-0" />
+              <span className="hidden truncate @[7.5rem]:inline">Waiting for parts</span>
+              <span className="truncate @[7.5rem]:hidden">Parts</span>
+            </span>
+          )}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="block max-w-72 p-3">
+        <p className="text-sm font-semibold">{job.vehicle}</p>
+        <p className="mb-2 opacity-80">{job.work}</p>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+          <Detail label="Job">{job.id}</Detail>
+          <Detail label="Time">
+            {job.start}–{job.end} ({job.durationMin} min)
+          </Detail>
+          <Detail label="Lift">{lift?.name ?? job.liftId}</Detail>
+          <Detail label="Mechanic">{mechanic?.name ?? "Not assigned"}</Detail>
+          <Detail label="Customer">
+            {job.customerName}
+            {job.plate ? ` · ${job.plate}` : ""}
+          </Detail>
+          <Detail label="Status">{statusLabel(job.status)}</Detail>
+          <Detail label="Estimate">
+            {ron(job.estimateRon)} {job.estimateAccepted ? "(accepted)" : "(not yet accepted)"}
+          </Detail>
+        </dl>
+        {blocked && <p className="mt-2 font-medium text-red-300 dark:text-red-700">This lift is out of service today.</p>}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <>
+      <dt className="opacity-60">{label}</dt>
+      <dd className="tabular-nums">{children}</dd>
+    </>
+  );
+}

@@ -1,0 +1,68 @@
+import { CalendarX2, RotateCw, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export function BoardSkeleton() {
+  return (
+    <div className="rounded-xl border bg-card p-4" aria-busy="true" aria-label="Loading the board">
+      <div className="mb-4 flex items-center justify-between">
+        <Skeleton className="h-5 w-48" />
+        <Skeleton className="h-5 w-32" />
+      </div>
+      <div className="mb-2 ml-24 flex justify-between sm:ml-32">
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} className="h-3 w-9" />
+        ))}
+      </div>
+      <div className="space-y-2">
+        {[
+          ["8%", "30%", "24%"],
+          ["0%", "18%", "40%"],
+          ["20%", "30%", "20%"],
+          ["0%", "15%", "28%"],
+        ].map((row, i) => (
+          <div key={i} className="flex items-center gap-3">
+            <div className="w-20 shrink-0 space-y-1.5 sm:w-29">
+              <Skeleton className="h-4 w-16" />
+              <Skeleton className="h-3 w-full max-w-24" />
+            </div>
+            <div className="flex h-20 flex-1 gap-1 rounded-lg bg-muted/40 p-1.5">
+              {row.map((w, j) => (
+                <Skeleton key={j} className="h-full" style={{ width: w, marginLeft: j === 0 ? w : undefined }} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function BoardError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card px-6 py-14 text-center">
+      <TriangleAlert className="size-8 text-destructive" />
+      <div>
+        <p className="font-medium">The board couldn&apos;t load</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          We couldn&apos;t reach the workshop plan. Check the connection and try again.
+        </p>
+        <p className="mt-1 font-mono text-xs text-muted-foreground/80">{message}</p>
+      </div>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        <RotateCw data-icon="inline-start" />
+        Try again
+      </Button>
+    </div>
+  );
+}
+
+export function BoardEmpty({ day }: { day: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-10 text-center">
+      <CalendarX2 className="size-7 text-muted-foreground" />
+      <p className="font-medium">No jobs booked for {day}</p>
+      <p className="text-sm text-muted-foreground">New bookings from the website will appear here as they come in.</p>
+    </div>
+  );
+}
