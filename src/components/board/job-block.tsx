@@ -3,11 +3,12 @@
 import { ArrowRightLeft, CalendarX2, PackageOpen, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { type BoardJob, type Plan, mechanicAccent, pct, ron, statusLabel, toMin } from "./model";
+import { type ViewJob, type ViewPlan, mechanicAccent, pct, ron, statusLabel, toMin } from "./model";
 
 interface Props {
-  job: BoardJob;
-  plan: Plan;
+  /** From /api/board, or from the agent's view: then there is no name or plate, only the reference. */
+  job: ViewJob;
+  plan: ViewPlan;
   /** "moved" or "new" for ~15 seconds after a re-plan lands. */
   change?: "moved" | "new";
   /** The job sits on a lift that is out of service today. */
@@ -42,9 +43,18 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
         )}
         style={{ left: `${left}%`, width: `${width}%` }}
       >
-        <span className="flex min-w-0 flex-1 flex-col justify-center gap-px px-2 py-1 text-[11px] leading-[1.3]">
+        {/* Short screens (h-16 rows): less padding and no gaps, so car, work and mechanic all fit unclipped. */}
+        <span className="flex min-w-0 flex-1 flex-col justify-center gap-px px-2 py-1 text-[11px] leading-[1.3] [@media(max-height:820px)]:gap-0 [@media(max-height:820px)]:py-0.5">
           <span className="flex min-w-0 items-center gap-1">
             <span className="truncate text-xs font-medium">{job.vehicle}</span>
+            {waiting && !stuck && !change && (
+              // Short screens: no room for a fourth line, so the Parts badge sits after the car
+              // and the work line stays. While the Moved/New badge shows, it gets the room.
+              // The block's aria-label already says "waiting for parts".
+              <span className="hidden shrink-0 items-center rounded-sm bg-amber-100 p-px text-amber-900 dark:bg-amber-500/20 dark:text-amber-200 [@media(max-height:820px)]:inline-flex">
+                <PackageOpen className="size-3" aria-hidden />
+              </span>
+            )}
             {change && (
               <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-sm bg-amber-700 px-1 py-px text-[10px] font-semibold text-white dark:bg-amber-400 dark:text-amber-950">
                 {change === "moved" ? <ArrowRightLeft className="size-2.5" /> : <Sparkles className="size-2.5" />}
@@ -56,7 +66,7 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
           <span className="flex min-w-0 items-center gap-1 text-muted-foreground">
             <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", mechanicAccent(plan, job.mechanicId))} />
             <span className="truncate">
-              {mechanic?.name ?? "No mechanic"} · {job.customerName}
+              {mechanic?.name ?? "No mechanic"} · {job.customerName ?? job.customerRef}
             </span>
           </span>
           {stuck && (
@@ -70,7 +80,7 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
             </span>
           )}
           {waiting && !stuck && (
-            <span className="mt-0.5 inline-flex w-fit max-w-full items-center gap-1 rounded-sm bg-amber-100 px-1 py-px text-[10px] font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-200">
+            <span className="mt-0.5 inline-flex w-fit max-w-full items-center gap-1 rounded-sm bg-amber-100 px-1 py-px text-[10px] font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-200 [@media(max-height:820px)]:hidden">
               <PackageOpen className="size-3 shrink-0" />
               <span className="hidden truncate @[7.5rem]:inline">Waiting for parts</span>
               <span className="truncate @[7.5rem]:hidden">Parts</span>
@@ -89,8 +99,15 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
           <Detail label="Lift">{lift?.name ?? job.liftId}</Detail>
           <Detail label="Mechanic">{mechanic?.name ?? "Not assigned"}</Detail>
           <Detail label="Customer">
-            {job.customerName}
-            {job.plate ? ` · ${job.plate}` : ""}
+            {job.customerName !== undefined ? (
+              <>
+                {job.customerName}
+                {job.plate ? ` · ${job.plate}` : ""}
+              </>
+            ) : (
+              // Agent's view: the reference and the car, as the agent's tools return them.
+              `${job.customerRef} · ${job.vehicle}`
+            )}
           </Detail>
           <Detail label="Status">{statusLabel(job.status)}</Detail>
           <Detail label="Estimate">
