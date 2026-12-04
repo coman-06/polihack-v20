@@ -7,9 +7,14 @@ This repo belongs to a team in the **WebDev with AI** category of PoliHack v.20 
 - Each team member must be able to explain their own contribution (Art. 6.2). Keep commits and PRs honest and attributed.
 
 ## The app
-An agent-native service desk for an auto repair workshop. A Claude agent turns a customer's description into a work order, and re-plans the workshop's day when a lift, a mechanic or a parts delivery falls through. The service advisor approves every risky change.
-- **GDPR rule, enforced in code:** the agent never receives customers' personal data (names, phone numbers, emails, number plates). Agent tools return references (`C-1042`, `J-118`) and make/model/year only. Only the advisor's screen shows names. All demo data is fictional.
-- **Permissions:** `capabilities.ts` (path set below once it exists) is the single table of who may do what. The server enforces it; the UI renders it.
+An agent-native website for an auto repair workshop, with **no front-desk advisor**:
+- **Customers** describe their car problem on the website, pick a slot and follow their car on a "my car" page.
+- The **agent** does the front desk's work. A simple problem that matches the service catalog gets a price range and free slots. **A complex or vague problem gets no diagnosis and no price:** the agent redirects it to a mechanic and offers a diagnostic appointment (the judges' feedback: never risk misinformation).
+- **Mechanics** see their own jobs, take diagnostic appointments and report disruptions ("Lift 2 is down"). The agent re-plans the affected jobs, and the **lead mechanic** approves. Affected customers see their new time and can ask for another.
+
+Rules, enforced in code:
+- **GDPR:** the agent never receives customers' personal data (names, phone numbers, emails, number plates). Agent tools return references (`C-1042`, `J-118`) and make/model/year only. All demo data is fictional.
+- **Permissions:** `src/lib/capabilities.ts` is the single table of who may do what (customer, mechanic, lead mechanic, agent). The server enforces it; the Capabilities page renders it.
 
 ## Roles
 - **Team lead (`coman-06`)**: their Claude is the orchestrator. It creates task issues, reviews and merges PRs, owns the shared AI module, shared types, dependencies and deploys.

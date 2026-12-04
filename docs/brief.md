@@ -35,9 +35,10 @@ Our internal milestones: Gate 1 Fri 23:30 (first approved agent write, live), Ga
 
 ## Decisions
 
-- **Idea:** an auto workshop desk. The agent turns a customer's description into a work order, and re-plans the workshop's day when a lift, a mechanic or a parts delivery falls through. The service advisor approves every risky change.
+- **Idea:** an agent-native website for an auto repair workshop, with no front-desk advisor. Customers describe their problem online; the agent books simple catalog jobs and redirects anything complex or vague to a mechanic, never guessing a diagnosis. When a lift, a mechanic or a parts delivery falls through, the agent re-plans the day and the lead mechanic approves.
+- **Judges' feedback (Fri evening):** AI can misdiagnose problems described in natural language, so the agent must recognise when the risk of misinformation is too high and hand over to a mechanic. Suggested for later: help mechanics find the cheapest or closest second-hand parts.
 - **Protocols:** AG-UI and A2UI; MCP Apps if it works on the deployed URL by Gate 1. A2A is not used.
-- **Stack:** Next.js 16 (App Router, TypeScript, Tailwind, shadcn), CopilotKit (built-in agent), Claude through the Anthropic API, Supabase Postgres (EU region), Vercel.
+- **Stack:** Next.js 16 (App Router, TypeScript, Tailwind, shadcn), CopilotKit (built-in agent), Claude through the Anthropic API, Supabase Postgres (EU region, Ireland), Vercel.
 - **Permissions:** one file, `capabilities.ts`, is enforced by the server and rendered as the capability table.
 - **GDPR:** the agent works only with references (job and customer IDs). Names, phone numbers, emails and number plates never reach the model, and all demo data is fictional.
 
