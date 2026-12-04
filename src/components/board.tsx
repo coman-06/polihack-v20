@@ -1,108 +1,288 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useCallback, useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { Flip } from "gsap/Flip";
+import { useGSAP } from "@gsap/react";
+import { Ban, PackageOpen, WifiOff } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { JobBlock } from "@/components/board/job-block";
+import { BoardEmpty, BoardError, BoardSkeleton } from "@/components/board/states";
+import { useBoard, type SampleName } from "@/components/board/use-board";
+import {
+  type Plan,
+  DAY_END,
+  DAY_START,
+  HOURS,
+  LIFT_KIND,
+  activeOutage,
+  diffJobs,
+  isPlaced,
+  longDay,
+  mechanicAccent,
+  pct,
+  shortDay,
+  workshopNow,
+} from "@/components/board/model";
 
-// Minimal board for the skeleton: one row per lift, 08:00-18:00.
-// The polished board is a teammate's issue; keep its props and data shape.
+if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, Flip);
 
-interface Job {
-  id: string;
-  vehicle: string;
-  customerName: string;
-  work: string;
-  start: string | null;
-  end: string | null;
-  liftId: string | null;
-  mechanicId: string | null;
-  status: string;
-}
-interface Plan {
-  day: string;
-  lifts: { id: string; name: string; kind: string }[];
-  mechanics: { id: string; name: string }[];
-  outages: { liftId: string; fromDay: string; untilDay: string; reason: string }[];
-  jobs: Job[];
-}
+const HIGHLIGHT_MS = 3000;
 
-const DAY_START = 8 * 60;
-const DAY_END = 18 * 60;
-const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-const pct = (t: string) => ((toMin(t) - DAY_START) / (DAY_END - DAY_START)) * 100;
-
+/** The workshop board: today's jobs by lift, re-arranging itself when a re-plan lands. */
 export function Board() {
-  const [plan, setPlan] = useState<Plan | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const flipState = useRef<Flip.FlipState | null>(null);
+  const reducedMotion = useRef(false);
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [changes, setChanges] = useState<Map<string, "moved" | "new">>(new Map());
 
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      fetch("/api/board")
-        .then(async (r) => (r.ok ? r.json() : Promise.reject((await r.json()).error)))
-        .then((p) => alive && (setPlan(p), setError(null)))
-        .catch((e) => alive && setError(String(e)));
-    load();
-    const t = setInterval(load, 4000);
-    return () => {
-      alive = false;
-      clearInterval(t);
-    };
+  // Runs right before a new plan renders: remember where every block is, and what changed.
+  const beforeChange = useCallback((prev: Plan | null, next: Plan) => {
+    if (!prev || prev.day !== next.day) return;
+    const diff = diffJobs(prev, next);
+    if (!diff.size) return;
+    if (root.current) flipState.current = Flip.getState(root.current.querySelectorAll(".board-job"));
+    setChanges(diff);
+    clearTimeout(highlightTimer.current);
+    highlightTimer.current = setTimeout(() => setChanges(new Map()), HIGHLIGHT_MS);
   }, []);
+  useEffect(() => () => clearTimeout(highlightTimer.current), []);
 
-  if (error && !plan) return <p className="text-sm text-destructive">The board couldn&apos;t load: {error}</p>;
-  if (!plan)
-    return (
-      <div className="space-y-3">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-14 w-full" />
-        ))}
-      </div>
-    );
+  const { plan, error, retry, sample, switchSample } = useBoard(beforeChange);
 
-  const mechName = (id: string | null) => plan.mechanics.find((m) => m.id === id)?.name ?? "";
-  const hours = Array.from({ length: 11 }, (_, i) => 8 + i);
+  // Reduced motion: no glide, only the highlight. The context reverts this on unmount.
+  useGSAP(() => {
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: reduce)", () => {
+      reducedMotion.current = true;
+      return () => {
+        reducedMotion.current = false;
+      };
+    });
+  });
+
+  // After the new plan is in the DOM (before paint), glide each block from its old place.
+  useGSAP(
+    () => {
+      const state = flipState.current;
+      flipState.current = null;
+      if (!state || !root.current || reducedMotion.current) return;
+      Flip.from(state, {
+        targets: root.current.querySelectorAll(".board-job"),
+        duration: 0.85,
+        ease: "power2.inOut",
+        stagger: 0.06,
+        zIndex: 30,
+        onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.4, delay: 0.5, ease: "power2.out" }),
+      });
+    },
+    { dependencies: [plan], scope: root },
+  );
+
+  if (!plan) return error ? <BoardError message={error} onRetry={retry} /> : <BoardSkeleton />;
 
   return (
-    <div className="space-y-2">
-      <div className="relative ml-28 h-5 text-xs text-muted-foreground">
-        {hours.map((h) => (
-          <span key={h} className="absolute -translate-x-1/2" style={{ left: `${((h * 60 - DAY_START) / (DAY_END - DAY_START)) * 100}%` }}>
-            {String(h).padStart(2, "0")}:00
+    <TooltipProvider delay={150}>
+      <section ref={root} aria-label={`Workshop board for ${longDay(plan.day)}`} className="min-w-0 rounded-xl border bg-card text-card-foreground shadow-xs">
+        <Toolbar plan={plan} stale={Boolean(error)} sample={sample} onSample={switchSample} />
+        <Timeline plan={plan} changes={changes} />
+        <Legend plan={plan} />
+      </section>
+    </TooltipProvider>
+  );
+}
+
+function Toolbar({
+  plan,
+  stale,
+  sample,
+  onSample,
+}: {
+  plan: Plan;
+  stale: boolean;
+  sample: SampleName | null;
+  onSample: (s: SampleName) => void;
+}) {
+  const waiting = plan.jobs.filter((j) => j.status === "waiting_parts").length;
+  const out = plan.lifts.filter((l) => activeOutage(plan, l.id)).length;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-3">
+      <div className="mr-auto">
+        <h2 className="font-semibold">{longDay(plan.day)}</h2>
+        <p className="text-sm text-muted-foreground">
+          {plan.jobs.length} {plan.jobs.length === 1 ? "job" : "jobs"}
+          {waiting > 0 && <> · {waiting} waiting for parts</>}
+          {out > 0 && (
+            <span className="text-destructive">
+              {" "}
+              · {out} {out === 1 ? "lift" : "lifts"} out of service
+            </span>
+          )}
+        </p>
+      </div>
+      {sample && (
+        <div className="flex items-center gap-2 text-xs">
+          <span className="text-muted-foreground">Sample data</span>
+          <div role="group" aria-label="Sample day" className="inline-flex rounded-md border p-0.5">
+            {(["before", "after"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                data-sample={s}
+                aria-pressed={sample === s}
+                onClick={() => onSample(s)}
+                className={cn(
+                  "rounded-sm px-2 py-1 font-medium transition-colors",
+                  sample === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
+                )}
+              >
+                {s === "before" ? "Before re-plan" : "After re-plan"}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {!sample &&
+        (stale ? (
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
+            <WifiOff className="size-3.5" /> Reconnecting…
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span aria-hidden className="size-2 rounded-full bg-emerald-500" />
+            Live
           </span>
         ))}
-      </div>
-      {plan.lifts.map((lift) => {
-        const out = plan.outages.find((o) => o.liftId === lift.id && o.fromDay <= plan.day && plan.day <= o.untilDay);
-        const jobs = plan.jobs.filter((j) => j.liftId === lift.id && j.start && j.end);
-        return (
-          <div key={lift.id} className="flex items-stretch gap-2">
-            <div className="w-26 shrink-0 text-sm">
-              <p className="font-medium">{lift.name}</p>
-              <p className="text-xs text-muted-foreground">{lift.kind}</p>
-            </div>
-            <div className={`relative h-16 flex-1 rounded-md border ${out ? "bg-destructive/10" : "bg-muted/30"}`}>
-              {out && (
-                <span className="absolute inset-0 grid place-items-center text-xs text-destructive">
-                  Out of service until {out.untilDay}
-                </span>
-              )}
-              {jobs.map((j) => (
-                <div
-                  key={j.id}
-                  className="absolute top-1 bottom-1 overflow-hidden rounded border bg-background px-1.5 py-0.5 text-[11px] leading-tight shadow-xs"
-                  style={{ left: `${pct(j.start!)}%`, width: `${pct(j.end!) - pct(j.start!)}%` }}
-                  title={`${j.id} ${j.vehicle} · ${j.customerName} · ${j.work} · ${j.start}-${j.end} · ${mechName(j.mechanicId)}`}
+    </div>
+  );
+}
+
+function useNowMinute(day: string) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => {
+      const n = workshopNow();
+      setNow(n.day === day && n.min >= DAY_START && n.min <= DAY_END ? n.min : null);
+    };
+    tick();
+    const t = setInterval(tick, 30_000);
+    return () => clearInterval(t);
+  }, [day]);
+  return now;
+}
+
+function Timeline({ plan, changes }: { plan: Plan; changes: Map<string, "moved" | "new"> }) {
+  const now = useNowMinute(plan.day);
+  const placed = plan.jobs.filter(isPlaced);
+  const unplaced = plan.jobs.filter((j) => !isPlaced(j));
+
+  return (
+    <div className="p-4">
+      {plan.jobs.length === 0 && (
+        <div className="mb-4">
+          <BoardEmpty day={longDay(plan.day)} />
+        </div>
+      )}
+      {/* Scrolls sideways inside the board on narrow screens, never the page. */}
+      <div className="overflow-x-auto overscroll-x-contain pb-1 [scrollbar-color:var(--color-border)_transparent] [scrollbar-width:thin]">
+        <div className="min-w-[44rem]">
+          {/* Time axis */}
+          <div className="flex" aria-hidden>
+            <div className="sticky left-0 z-20 w-24 shrink-0 bg-card sm:w-32" />
+            <div className="relative mb-1.5 h-4 flex-1 text-[11px] tabular-nums text-muted-foreground">
+              {HOURS.map((h, i) => (
+                <span
+                  key={h}
+                  className={cn("absolute", i === 0 ? "" : i === HOURS.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
+                  style={{ left: `${pct(h * 60)}%` }}
                 >
-                  <p className="truncate font-medium">{j.vehicle}</p>
-                  <p className="truncate text-muted-foreground">{j.work}</p>
-                  <p className="truncate text-muted-foreground">{mechName(j.mechanicId)}</p>
-                </div>
+                  {String(h).padStart(2, "0")}:00
+                </span>
               ))}
             </div>
           </div>
-        );
-      })}
-      {plan.jobs.length === 0 && <p className="text-sm text-muted-foreground">No jobs booked for {plan.day}.</p>}
+
+          <div className="space-y-2">
+            {plan.lifts.map((lift) => {
+              const outage = activeOutage(plan, lift.id);
+              const jobs = placed.filter((j) => j.liftId === lift.id);
+              return (
+                <div key={lift.id} className="flex items-stretch">
+                  <div className="sticky left-0 z-20 flex w-24 shrink-0 flex-col justify-center bg-card pr-2 sm:w-32 sm:pr-3">
+                    <p className="text-sm font-medium">{lift.name}</p>
+                    <p className="text-xs text-muted-foreground">{LIFT_KIND[lift.kind] ?? lift.kind}</p>
+                  </div>
+                  <div
+                    className={cn(
+                      "relative flex-1 rounded-lg border",
+                      outage ? "h-28 border-destructive/40 bg-destructive/5" : "h-21 bg-muted/40",
+                    )}
+                  >
+                    {/* Hour grid */}
+                    {HOURS.slice(1, -1).map((h) => (
+                      <span key={h} aria-hidden className="absolute inset-y-0 w-px bg-border" style={{ left: `${pct(h * 60)}%` }} />
+                    ))}
+                    {outage && (
+                      <>
+                        <span
+                          aria-hidden
+                          className="absolute inset-0 rounded-lg text-destructive opacity-[0.12]"
+                          style={{ backgroundImage: "repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 11px)" }}
+                        />
+                        <p className="absolute inset-x-0 top-0 flex h-6 items-center gap-1.5 truncate rounded-t-lg border-b border-destructive/30 bg-destructive/10 px-2 text-xs font-medium text-destructive">
+                          <Ban className="size-3.5 shrink-0" />
+                          Out of service until {shortDay(outage.untilDay)}
+                          <span className="truncate font-normal opacity-80">· {outage.reason}</span>
+                        </p>
+                      </>
+                    )}
+                    {now !== null && (
+                      <span aria-hidden className="absolute inset-y-0 z-[5] w-0.5 -translate-x-1/2 bg-red-500/80" style={{ left: `${pct(now)}%` }} />
+                    )}
+                    {jobs.map((j) => (
+                      <JobBlock key={j.id} job={j} plan={plan} change={changes.get(j.id)} blocked={Boolean(outage)} />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {unplaced.length > 0 && (
+        <div className="mt-4 border-t pt-3">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Not on a lift yet</p>
+          <ul className="flex flex-wrap gap-2">
+            {unplaced.map((j) => (
+              <li key={j.id} className="inline-flex items-center gap-1.5 rounded-md border bg-muted/40 px-2 py-1 text-xs">
+                <span className="font-medium">{j.vehicle}</span>
+                <span className="text-muted-foreground">· {j.work}</span>
+                {j.status === "waiting_parts" && <PackageOpen className="size-3 text-amber-600 dark:text-amber-400" />}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Legend({ plan }: { plan: Plan }) {
+  if (!plan.mechanics.length) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t px-4 py-2.5 text-xs text-muted-foreground">
+      {plan.mechanics.map((m) => (
+        <span key={m.id} className="inline-flex items-center gap-1.5">
+          <span aria-hidden className={cn("size-2.5 rounded-full", mechanicAccent(plan, m.id))} />
+          {m.name}
+        </span>
+      ))}
+      <span className="inline-flex items-center gap-1.5 sm:ml-auto">
+        <PackageOpen className="size-3.5 text-amber-600 dark:text-amber-400" /> Waiting for parts
+      </span>
     </div>
   );
 }
