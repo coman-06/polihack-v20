@@ -1,6 +1,6 @@
 "use client";
 
-import { PackageOpen, Sparkles, ArrowRightLeft } from "lucide-react";
+import { ArrowRightLeft, CalendarX2, PackageOpen, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { type BoardJob, type Plan, mechanicAccent, pct, ron, statusLabel, toMin } from "./model";
@@ -8,7 +8,7 @@ import { type BoardJob, type Plan, mechanicAccent, pct, ron, statusLabel, toMin 
 interface Props {
   job: BoardJob;
   plan: Plan;
-  /** "moved" or "new" for ~3 seconds after a re-plan lands. */
+  /** "moved" or "new" for ~15 seconds after a re-plan lands. */
   change?: "moved" | "new";
   /** The job sits on a lift that is out of service today. */
   blocked?: boolean;
@@ -20,12 +20,14 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
   const left = pct(toMin(job.start!));
   const width = Math.max(pct(toMin(job.end!)) - left, 0.5);
   const waiting = job.status === "waiting_parts";
+  // Still drawn on a lift that's out of service: it can't happen here, it needs a new time.
+  const stuck = Boolean(blocked) && job.status !== "done";
 
   return (
     <Tooltip>
       <TooltipTrigger
         data-flip-id={job.id}
-        aria-label={`${job.id}, ${job.vehicle}, ${job.work}, ${job.start} to ${job.end}${waiting ? ", waiting for parts" : ""}`}
+        aria-label={`${job.id}, ${job.vehicle}, ${job.work}, ${job.start} to ${job.end}${waiting ? ", waiting for parts" : ""}${stuck ? ", needs a new time" : ""}${change === "moved" ? ", moved" : change === "new" ? ", new" : ""}`}
         className={cn(
           "board-job group @container absolute bottom-1.5 flex overflow-hidden rounded-md border bg-card text-left text-card-foreground shadow-xs",
           blocked ? "top-7.5" : "top-1.5",
@@ -34,6 +36,7 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
           "hover:z-10 hover:shadow-md",
           waiting && "border-dashed border-amber-500/70 dark:border-amber-400/60",
           blocked && "border-destructive/70",
+          stuck && "border-2 border-dashed border-destructive bg-red-50 dark:bg-red-950/60",
           change && "z-10 border-amber-500 bg-amber-50 shadow-md ring-1 ring-amber-500 dark:border-amber-400 dark:bg-amber-950/60 dark:ring-amber-400",
         )}
         style={{ left: `${left}%`, width: `${width}%` }}
@@ -55,7 +58,14 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
               {mechanic?.name ?? "No mechanic"} · {job.customerName}
             </span>
           </span>
-          {waiting && (
+          {stuck && (
+            <span className="mt-0.5 inline-flex w-fit max-w-full items-center gap-1 rounded-sm bg-destructive px-1 py-px text-[10px] font-semibold text-white">
+              <CalendarX2 className="size-3 shrink-0" />
+              <span className="hidden truncate @[7.5rem]:inline">Needs a new time</span>
+              <span className="truncate @[7.5rem]:hidden">New time</span>
+            </span>
+          )}
+          {waiting && !stuck && (
             <span className="mt-0.5 inline-flex w-fit max-w-full items-center gap-1 rounded-sm bg-amber-100 px-1 py-px text-[10px] font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-200">
               <PackageOpen className="size-3 shrink-0" />
               <span className="hidden truncate @[7.5rem]:inline">Waiting for parts</span>
@@ -83,7 +93,11 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
             {ron(job.estimateRon)} {job.estimateAccepted ? "(accepted)" : "(not yet accepted)"}
           </Detail>
         </dl>
-        {blocked && <p className="mt-2 font-medium text-red-300 dark:text-red-700">This lift is out of service today.</p>}
+        {blocked && (
+          <p className="mt-2 font-medium text-red-300 dark:text-red-700">
+            This lift is out of service today.{stuck && " This job needs a new time; the agent suggests new days in the chat."}
+          </p>
+        )}
       </TooltipContent>
     </Tooltip>
   );

@@ -4,23 +4,27 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Flip } from "gsap/Flip";
 import { useGSAP } from "@gsap/react";
-import { Ban, LogIn, PackageOpen, WifiOff } from "lucide-react";
+import { Ban, CalendarX2, LogIn, PackageOpen, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ChangeStrip } from "@/components/board/change-strip";
 import { JobBlock } from "@/components/board/job-block";
 import { BoardEmpty, BoardError, BoardSignedOut, BoardSkeleton, SIGN_IN_HREF } from "@/components/board/states";
 import { useBoard, type SampleName } from "@/components/board/use-board";
 import {
+  type ChangeReport,
   type Plan,
   DAY_END,
   DAY_START,
   HOURS,
   LIFT_KIND,
   activeOutage,
+  changeReport,
   diffJobs,
   isPlaced,
   longDay,
   mechanicAccent,
+  needsNewTime,
   pct,
   shortDay,
   workshopNow,
@@ -28,7 +32,8 @@ import {
 
 if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, Flip);
 
-const HIGHLIGHT_MS = 3000;
+/** How long moved and new blocks keep their mark: long enough to talk over. */
+const HIGHLIGHT_MS = 15_000;
 
 /** The workshop board: today's jobs by lift, re-arranging itself when a re-plan lands. */
 export function Board() {
@@ -37,10 +42,14 @@ export function Board() {
   const reducedMotion = useRef(false);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [changes, setChanges] = useState<Map<string, "moved" | "new">>(new Map());
+  const [report, setReport] = useState<ChangeReport | null>(null);
 
   // Runs right before a new plan renders: remember where every block is, and what changed.
   const beforeChange = useCallback((prev: Plan | null, next: Plan) => {
     if (!prev || prev.day !== next.day) return;
+    // The strip stays until dismissed or replaced by the next change.
+    const nextReport = changeReport(prev, next);
+    if (nextReport) setReport(nextReport);
     const diff = diffJobs(prev, next);
     if (!diff.size) return;
     if (root.current) flipState.current = Flip.getState(root.current.querySelectorAll(".board-job"));
@@ -90,6 +99,7 @@ export function Board() {
     <TooltipProvider delay={150}>
       <section ref={root} aria-label={`Workshop board for ${longDay(plan.day)}`} className="min-w-0 rounded-xl border bg-card text-card-foreground shadow-xs">
         <Toolbar plan={plan} stale={Boolean(error)} signedOut={signedOut} sample={sample} onSample={switchSample} />
+        {report && <ChangeStrip report={report} plan={plan} stuck={needsNewTime(plan)} onDismiss={() => setReport(null)} />}
         <Timeline plan={plan} changes={changes} />
         <Legend plan={plan} />
       </section>
@@ -112,6 +122,7 @@ function Toolbar({
 }) {
   const waiting = plan.jobs.filter((j) => j.status === "waiting_parts").length;
   const out = plan.lifts.filter((l) => activeOutage(plan, l.id)).length;
+  const stuck = needsNewTime(plan).length;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-3">
       <div className="mr-auto">
@@ -123,6 +134,12 @@ function Toolbar({
             <span className="text-destructive">
               {" "}
               · {out} {out === 1 ? "lift" : "lifts"} out of service
+            </span>
+          )}
+          {stuck > 0 && (
+            <span className="inline-flex items-center gap-1 font-medium text-destructive">
+              {" "}
+              · <CalendarX2 className="size-3.5" aria-hidden /> {stuck} {stuck === 1 ? "needs" : "need"} a new time
             </span>
           )}
         </p>
