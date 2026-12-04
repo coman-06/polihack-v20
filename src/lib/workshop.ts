@@ -253,7 +253,12 @@ export async function validatePlan(changes: ChangeInput[], outage?: OutageInput)
     const { data, error: e } = await db().from("jobs").select(AGENT_JOB_COLUMNS).eq("day", day).neq("status", "cancelled");
     if (e) throw e;
     // The final plan for this day: existing jobs not being moved, plus moved jobs landing here.
-    const plan = (data as unknown as JobRow[]).map(toAgentJob).filter((j) => !changed.has(j.id));
+    // Jobs still on a lift that is out of service that day can't happen there,
+    // so they block no lift or mechanic (they get their own options later).
+    const plan = (data as unknown as JobRow[])
+      .map(toAgentJob)
+      .filter((j) => !changed.has(j.id))
+      .filter((j) => !(j.liftId && outages.some((o) => o.liftId === j.liftId && o.fromDay <= day && day <= o.untilDay)));
     for (const c of changes) {
       const job = changed.get(c.jobId)!;
       if ((c.day ?? job.day) !== day) continue;
