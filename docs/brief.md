@@ -1,0 +1,51 @@
+# PoliHack v.20 — brief
+
+## Theme, word for word
+
+**WebDev with AI: Build an Agent-Native Web Application**
+
+**1. The Challenge**
+Build a web application in which **AI agents are an essential part of the architecture and the user experience**, not just a chatbot added to a classic application.
+The goal is to solve a real problem by effectively replacing one or more application usage workflows that heavily consume various user resources.
+**The domain is up to the team:** education, healthcare, automotive, environment, productivity, commerce, or any other domain.
+
+**2. What Agent-Native applications mean?**
+Applications designed from the ground up so that one or more AI agents can interpret goals, use tools, execute actions, and collaborate with the users or with each other, under clearly defined permissions.
+
+**3. Mandatory Requirements**
+- **Purpose:** Define the problem and how it is solved conventionally, and how the user can solve it with the help of an agent-native application.
+- **Capability Mapping:** Create a table for the application's capabilities, indicating which capabilities can be exercised by both agent and user and which only by the regular user. Another important topic is to map the rights and roles for each user and agent in this table.
+- **Agent Execution:** Implement at least one agent that performs a real, demonstrable action, not just generating text responses (e.g., performs a CRUD operation in the application, HITL, a complete workflow, etc.).
+- **Interoperability:** Functionally integrate at least 2 of the **AG-UI, A2UI, A2A, or MCP (via MCP Apps)** protocols and explain their role in the app.
+
+**Added by the organizers on Friday evening:** GDPR — agents should not save clients' personal information.
+
+**Tip from the organizers:** the agentic workflow inside the application must work properly, or the project scores 0.
+
+## Schedule (Romania time)
+
+| When | What |
+| --- | --- |
+| Fri Dec 4, 17:00 | Hacking starts |
+| Sun Dec 6, 14:05 | Technical demo (5 minutes, Q&A included) |
+| Sun Dec 6, 17:00 | Hacking ends: code on GitHub |
+| Sun Dec 6, 17:30 | Pitch (5 minutes + 2 minutes Q&A) |
+
+Our internal milestones: Gate 1 Fri 23:30 (first approved agent write, live), Gate 2 Sat 14:00 (demo path on the deployed URL), feature freeze Sat 22:00, demo freeze Sun 12:30, final push Sun 16:00.
+
+## Decisions
+
+- **Idea:** an auto workshop desk. The agent turns a customer's description into a work order, and re-plans the workshop's day when a lift, a mechanic or a parts delivery falls through. The service advisor approves every risky change.
+- **Protocols:** AG-UI and A2UI; MCP Apps if it works on the deployed URL by Gate 1. A2A is not used.
+- **Stack:** Next.js 16 (App Router, TypeScript, Tailwind, shadcn), CopilotKit (built-in agent), Claude through the Anthropic API, Supabase Postgres (EU region), Vercel.
+- **Permissions:** one file, `capabilities.ts`, is enforced by the server and rendered as the capability table.
+- **GDPR:** the agent works only with references (job and customer IDs). Names, phone numbers, emails and number plates never reach the model, and all demo data is fictional.
+
+## Open questions for the organizers
+
+- [ ] Judging criteria and their weights
+- [ ] Who the judges are
+- [ ] GDPR: is the concern what the agent stores, what is sent to the model, or both?
+- [ ] Where the mandatory items must appear (app, README, deck)
+- [ ] When the deck upload form closes
+- [ ] Whether the demo runs on our own laptop and may use the deployed URL

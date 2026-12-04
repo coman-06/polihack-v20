@@ -3,19 +3,44 @@
 This repo belongs to a team in the **WebDev with AI** category of PoliHack v.20 (48-hour hackathon, Dec 4–6, 2026). Several teammates each use their own Claude Code on their own laptop. Follow this file in every session. When this file changes on `main`, tell your human to pull and start a new Claude Code session, so you load the new version.
 
 ## Status and hackathon rules
-- **Before kickoff (Fri Dec 4) this repo holds only setup files.** All project code must be written during the event (regulations, Art. 5.3), so never add project code before kickoff.
+- **The hackathon is running (Fri Dec 4 17:00 to Sun Dec 6 17:00).** The theme, the mandatory requirements and the schedule are in `docs/brief.md`. Read it once per session.
 - Each team member must be able to explain their own contribution (Art. 6.2). Keep commits and PRs honest and attributed.
+
+## The app
+An agent-native service desk for an auto repair workshop. A Claude agent turns a customer's description into a work order, and re-plans the workshop's day when a lift, a mechanic or a parts delivery falls through. The service advisor approves every risky change.
+- **GDPR rule, enforced in code:** the agent never receives customers' personal data (names, phone numbers, emails, number plates). Agent tools return references (`C-1042`, `J-118`) and make/model/year only. Only the advisor's screen shows names. All demo data is fictional.
+- **Permissions:** `capabilities.ts` (path set below once it exists) is the single table of who may do what. The server enforces it; the UI renders it.
 
 ## Roles
 - **Team lead (`coman-06`)**: their Claude is the orchestrator. It creates task issues, reviews and merges PRs, owns the shared AI module, shared types, dependencies and deploys.
 - **Teammates**: each teammate's Claude is a worker. It takes tasks from GitHub issues assigned to its human and delivers them as PRs (protocol below).
 
 ## Stack
-**Decided at kickoff.** The team lead fills this section in with the framework, folder layout and commands (install, dev, build, lint/typecheck). Until then there is nothing to build.
+- **Next.js 16.5** (App Router, TypeScript, Tailwind 4), React 19. Cache Components is **off** (it conflicts with CopilotKit); keep the `turbopack` block in `next.config.ts`, it loads Tailwind.
+- **UI kit:** shadcn (`base-nova` style, Base UI primitives, lucide icons) in `src/components/ui/`. `cn()` comes from the `cn` package via `src/lib/utils.ts`; don't replace it.
+- **Agent:** CopilotKit 1.91 (`@copilotkit/react-core/v2`, `@copilotkit/runtime/v2`), its `BuiltInAgent`, speaking AG-UI. A2UI for agent-built UI. Pinned versions; don't upgrade.
+- **Model:** Claude through `src/lib/ai.ts` (the shared AI module). `AI_MODEL` picks the model.
+- **Validation:** `zod` 3.25 (CopilotKit needs zod 3; don't import zod 4 APIs).
+- **Hosting:** Vercel, deployed from `main`.
+
+**Folder layout:**
+- `src/app/page.tsx`: the workshop board (main screen)
+- `src/app/api/copilotkit/[[...slug]]/route.ts`: the agent runtime (team lead only)
+- `src/lib/ai.ts`: the shared AI module (team lead only)
+- `src/components/ui/`: shadcn components
+- `docs/brief.md`: theme, requirements, schedule, decisions
+
+**Commands:**
+- install: `npm ci`
+- dev: `npm run dev` (http://localhost:3000)
+- build: `npm run build` (also type-checks)
+- lint: `npm run lint`
+
+**Env:** copy `.env.example` to `.env.local` and ask the team lead which values you need. You need your own `ANTHROPIC_API_KEY` only if your issue runs the agent; ask the team lead.
 
 ## Rules for every session
 - **Look up current docs before writing library or framework code.** Use Context7 (`resolve-library-id`, then `query-docs`); training data may be outdated.
-- **All AI provider calls go through the shared AI module** (path set at kickoff). Never call a model provider directly from pages or components.
+- **All AI provider calls go through the shared AI module** (`src/lib/ai.ts`). Never call a model provider directly from pages or components.
 - **Never commit secrets.** Keys live only in local env files, which are ignored. `.env.example` lists variable names only.
   - If GitHub push protection rejects a push because of a secret, **never bypass it**. Remove the key from the commit and tell your human, who tells the team lead to rotate the key.
 - **Don't add dependencies yourself.** Ask on the issue; the team lead adds them, so the lockfile has one owner. After pulling, if `package-lock.json` changed, run `npm ci` (not `npm install`).
