@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, CircleAlert, Lock, RefreshCw, ShieldX } from "lucide-react";
+import { Activity, Check, CircleAlert, Lock, RefreshCw, ShieldX } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,11 +12,13 @@ import { cn } from "@/lib/utils";
 import {
   actorMeta,
   describe,
+  refusalReason,
   exactTime,
   relativeTime,
   shortRef,
   type ActivityEntry,
 } from "./activity-log/describe";
+import { FILTERS, isApproval, summary, type FilterId } from "./activity-log/filters";
 
 const POLL_MS = 4000;
 
@@ -102,7 +104,9 @@ export function ActivityLog() {
     };
   }, [load]);
 
-  const refused = entries?.filter((e) => !e.allowed).length ?? 0;
+  const [filter, setFilter] = useState<FilterId>("all");
+  const active = FILTERS.find((f) => f.id === filter) ?? FILTERS[0];
+  const shown = entries?.filter(active.match) ?? [];
   const stale = status === "error" && entries !== null;
 
   return (
@@ -120,29 +124,31 @@ export function ActivityLog() {
             </Badge>
           )}
         </p>
-        {entries && entries.length > 0 && (
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {entries.length} {entries.length === 1 ? "entry" : "entries"}
-            {refused > 0 && (
-              <>
-                {" · "}
-                <span className="font-medium text-destructive">{refused} refused</span>
-              </>
-            )}
-          </p>
+        {entries && entries.length > 0 && now > 0 && (
+          <p className="text-xs text-muted-foreground tabular-nums">{summary(entries, now)}</p>
         )}
       </header>
+
+      {entries && entries.length > 0 && status !== "signed-out" && (
+        <FilterBar entries={entries} value={filter} onChange={setFilter} />
+      )}
 
       {status === "signed-out" ? (
         <SignedOutState />
       ) : entries === null ? (
         status === "error" ? <ErrorState onRetry={load} /> : <LoadingState />
-      ) : entries.length === 0 ? (
-        <State icon={Activity} title="Nothing yet: actions by the agent and the team appear here." />
+      ) : shown.length === 0 ? (
+        <div id="activity-list">
+          <State
+            icon={filter === "refused" ? ShieldX : Activity}
+            title={entries.length === 0 ? FILTERS[0].empty : active.empty}
+          />
+        </div>
       ) : (
         <TooltipProvider delay={300}>
-          <ol aria-live="polite" aria-relevant="additions" className="divide-y">
-            {entries.map((entry) => (
+          {/* Keyed by filter: a new live region doesn't read out every row when the filter changes. */}
+          <ol key={filter} id="activity-list" aria-live="polite" aria-relevant="additions" className="divide-y">
+            {shown.map((entry) => (
               <Row key={entry.id} entry={entry} now={now} fresh={fresh.has(entry.id)} />
             ))}
           </ol>
@@ -152,17 +158,77 @@ export function ActivityLog() {
   );
 }
 
+/** All · Agent · People · Refused, with counts. Filters on the client: no new API. */
+function FilterBar({
+  entries,
+  value,
+  onChange,
+}: {
+  entries: readonly ActivityEntry[];
+  value: FilterId;
+  onChange: (id: FilterId) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Show activity"
+      // Wraps on a phone rather than scrolling: a hidden "Refused" would defeat the point.
+      className="flex flex-wrap gap-1.5 border-b px-4 py-2.5"
+    >
+      {FILTERS.map((f) => {
+        const count = entries.filter(f.match).length;
+        const pressed = value === f.id;
+        const refused = f.id === "refused" && count > 0;
+        return (
+          <button
+            key={f.id}
+            type="button"
+            aria-pressed={pressed}
+            aria-controls="activity-list"
+            onClick={() => onChange(f.id)}
+            className={cn(
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              pressed
+                ? "border-foreground bg-foreground text-background"
+                : "border-border text-foreground hover:bg-muted",
+            )}
+          >
+            {f.label}
+            <span
+              className={cn(
+                "min-w-5 rounded-full px-1.5 text-center text-xs tabular-nums",
+                pressed
+                  ? "bg-background/20 text-background"
+                  : refused
+                    ? "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300"
+                    : "bg-muted text-foreground",
+              )}
+            >
+              <span className="sr-only">(</span>
+              {count}
+              <span className="sr-only">)</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function Row({ entry, now, fresh }: { entry: ActivityEntry; now: number; fresh: boolean }) {
   const actor = actorMeta(entry.actor);
   const { verb, ref, tail } = describe(entry);
   const refused = !entry.allowed;
+  const agent = entry.actor === "agent";
+  const approval = isApproval(entry);
+  const reason = refused ? refusalReason(entry.detail) : null;
   const Icon = actor.icon;
 
   return (
     <li
       className={cn(
-        "flex gap-3 px-4 py-3",
-        refused && "bg-destructive/[0.06] dark:bg-destructive/[0.1]",
+        "flex gap-3 border-l-4 border-l-transparent py-3 pr-4 pl-3",
+        refused && "border-l-red-600 bg-red-50/70 dark:border-l-red-400 dark:bg-red-500/[0.08]",
         fresh && "animate-in fade-in-0 slide-in-from-top-2 duration-500 ease-out motion-reduce:animate-none",
       )}
     >
@@ -176,7 +242,17 @@ function Row({ entry, now, fresh }: { entry: ActivityEntry; now: number; fresh: 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <p className="min-w-0 text-sm text-pretty">
-            <span className="font-medium">{actor.label}</span> {verb}
+            <span
+              className={cn(
+                "font-medium",
+                // The agent's name reads as a chip, so its rows stand apart from people's at a glance.
+                agent &&
+                  "rounded bg-violet-100 px-1 py-px text-violet-800 dark:bg-violet-500/15 dark:text-violet-200",
+              )}
+            >
+              {actor.label}
+            </span>{" "}
+            {verb}
             {ref && (
               <>
                 {" "}
@@ -191,21 +267,46 @@ function Row({ entry, now, fresh }: { entry: ActivityEntry; now: number; fresh: 
             {tail && ` ${tail}`}
           </p>
           {refused && (
-            <Badge variant="destructive" className="gap-1">
-              <ShieldX aria-hidden />
-              Refused
+            // red-700/red-300, not the destructive token: the token is below 4.5:1 on a red tint.
+            <Badge
+              variant="outline"
+              className="border-red-600/30 bg-red-100 text-red-700 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-300"
+            >
+              <ShieldX aria-hidden data-icon="inline-start" />
+              Refused by the server
+            </Badge>
+          )}
+          {approval && (
+            <Badge
+              variant="outline"
+              className="border-emerald-600/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300"
+            >
+              <Check aria-hidden data-icon="inline-start" />
+              Approved
             </Badge>
           )}
         </div>
-        {entry.detail && (
-          <p className="mt-0.5 text-sm break-words text-pretty text-muted-foreground">{entry.detail}</p>
+        {refused ? (
+          reason && (
+            <p className="mt-0.5 text-sm break-words text-pretty text-red-700 dark:text-red-300">
+              <span className="font-medium">Reason:</span> {reason}
+            </p>
+          )
+        ) : (
+          entry.detail && (
+            <p className="mt-0.5 text-sm break-words text-pretty text-muted-foreground">{entry.detail}</p>
+          )
         )}
       </div>
 
       <Tooltip>
         <TooltipTrigger
           render={<time dateTime={entry.at} />}
-          className="mt-0.5 shrink-0 cursor-default text-right text-xs leading-5 whitespace-nowrap text-muted-foreground tabular-nums"
+          className={cn(
+            "mt-0.5 shrink-0 cursor-default text-right text-xs leading-5 whitespace-nowrap tabular-nums",
+            // The muted token loses contrast on the red tint.
+            refused ? "text-neutral-600 dark:text-neutral-300" : "text-muted-foreground",
+          )}
         >
           {now ? relativeTime(entry.at, now) : ""}
           <span className="sr-only">, {exactTime(entry.at)}</span>

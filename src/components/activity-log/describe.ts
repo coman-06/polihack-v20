@@ -75,6 +75,8 @@ const SENTENCES: Record<string, [Sentence, Sentence]> = {
   migration_check: [{ verb: "checked the database setup" }, { verb: "tried to check the database setup" }],
   register: [{ verb: "signed up as" }, { verb: "tried to sign up as" }],
   report_outage: [{ verb: "reported an outage on" }, { verb: "tried to report an outage on" }],
+  update_job_status: [{ verb: "updated the status of" }, { verb: "tried to update the status of" }],
+  demo_reset: [{ verb: "reset the demo workshop" }, { verb: "tried to reset the demo workshop" }],
 };
 
 export function describe(entry: ActivityEntry): Sentence {
@@ -109,3 +111,6 @@ export const exactTime = (iso: string) =>
     minute: "2-digit",
     second: "2-digit",
   });
+
+/** The server's reason for a refusal, without a leading "Refused:" (the row already says so). */
+export const refusalReason = (detail?: string | null) => detail?.replace(/^\s*refused\s*:\s*/i, "").trim() || null;
