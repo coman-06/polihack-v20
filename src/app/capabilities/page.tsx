@@ -53,8 +53,8 @@ export default function CapabilitiesPage() {
           <p className="text-sm text-pretty">
             <span className="font-medium">The server enforces this table.</span>{" "}
             <span className="text-muted-foreground">
-              It&apos;s rendered from the same file the server checks on every request, so
-              what you see here is exactly what runs.
+              It&apos;s rendered from the same file the server&apos;s <code>check()</code> reads, so
+              the table and the checks can&apos;t drift apart. The section below shows how each rule holds.
             </span>
           </p>
         </li>
@@ -101,9 +101,11 @@ export default function CapabilitiesPage() {
             How each rule is enforced
           </h2>
           <p className="max-w-2xl text-pretty text-muted-foreground">
-            Not by the prompt. Each rule holds because the server calls <Code>check()</Code>, because
-            the agent has no tool for it, because only a person&apos;s click can do it, or because the
-            data is never selected. Open a rule to see which, and the code that does it.
+            Almost never by the prompt. A rule holds because the server calls <Code>check()</Code>,
+            because the agent has no tool for it, because only a person&apos;s click can do it, or
+            because the data is never selected. Open a rule to see which, and the code that does it.
+            Where a rule rests on the agent&apos;s instructions, or the feature isn&apos;t built yet,
+            the entry says so.
           </p>
         </header>
 

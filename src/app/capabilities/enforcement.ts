@@ -28,7 +28,7 @@ export const ENFORCEMENT: Record<CapabilityId, Enforcement> = {
     people:
       "The board shows names and plates only when check() allows customer.view_personal, so the lead mechanic sees them and a mechanic sees references; a customer's My car reads only their own cars.",
     agent:
-      "Data never selected: agent queries use AGENT_JOB_COLUMNS, which has no names, phones, emails or plates, and no agent tool reads the customers table.",
+      "Data never selected: the workshop agent's job queries use AGENT_JOB_COLUMNS, with no names, phones, emails or plates, and the front desk reads only the make, model and year of the signed-in customer's cars.",
     code: [
       { file: WORKSHOP, symbol: "advisorBoard" },
       { file: WORKSHOP, symbol: "AGENT_JOB_COLUMNS" },
@@ -38,7 +38,7 @@ export const ENFORCEMENT: Record<CapabilityId, Enforcement> = {
   "customer.edit": {
     people:
       "Not built yet: customer details are written once, when a customer signs up, and no screen or route edits them afterwards.",
-    agent: "No tool exists: neither agent can read or write the customers table.",
+    agent: "No tool exists: neither agent has a tool that writes customer details.",
     code: [
       { file: "src/app/api/session/route.ts", symbol: "POST" },
       { file: FRONTDESK, symbol: "createFrontDeskAgent" },
@@ -57,7 +57,7 @@ export const ENFORCEMENT: Record<CapabilityId, Enforcement> = {
   },
   "booking.simple": {
     people:
-      "Only a signed-in customer can book, for a car on their own account: the bookings route calls check() for booking.simple, checks the car's owner and re-checks the slot.",
+      "Only a signed-in customer can book, for a car on their own account (staff have no booking screen yet): the bookings route calls check() for booking.simple, checks the car's owner and re-checks the slot.",
     agent:
       "No booking tool exists: the front desk finds slots, and confirm_booking is a browser tool, so only the customer's click books.",
     code: [
@@ -116,7 +116,7 @@ export const ENFORCEMENT: Record<CapabilityId, Enforcement> = {
   },
   "job.replan": {
     people:
-      "A mechanic can report the problem, but the board changes only when the lead mechanic approves it, through decideProposal.",
+      "A mechanic can report the problem, but a re-plan reaches the board only after the lead mechanic approves it, through decideProposal.",
     agent:
       "createReplanProposal and applyProposal call check() for job.replan, the server validates every change, and applyProposal refuses any proposal that isn't approved in the database.",
     code: [
@@ -136,9 +136,9 @@ export const ENFORCEMENT: Record<CapabilityId, Enforcement> = {
   },
   "message.send": {
     people:
-      "No one types customer messages in the app: the server writes them when an approved re-plan is applied or a job is marked done.",
+      "No one types customer messages in the app: the server queues the agent's approved drafts when a re-plan is applied, and a fixed “ready for pickup” message when a job is marked done.",
     agent:
-      "It only drafts, with {{customer_name}}: drafts with phone numbers, emails or plates are refused, and messages are queued only by applyProposal, after approval.",
+      "It only drafts, with {{customer_name}}: drafts with phone numbers, emails or plates are refused, and applyProposal queues them only after approval, filling in the name on the server.",
     code: [
       { file: WORKSHOP, symbol: "containsPersonalData" },
       { file: WORKSHOP, symbol: "applyProposal" },
