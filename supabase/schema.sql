@@ -112,7 +112,7 @@ create table messages_outbox (
 create table activity_log (
   id       bigint generated always as identity primary key,
   at       timestamptz not null default now(),
-  actor    text not null check (actor in ('agent', 'advisor', 'mechanic', 'system')),
+  actor    text not null check (actor in ('agent', 'lead', 'mechanic', 'customer', 'system')),
   action   text not null,
   target   text,                               -- references only, never personal data
   allowed  boolean not null,
