@@ -22,6 +22,15 @@ Applications designed from the ground up so that one or more AI agents can inter
 
 **Tip from the organizers:** the agentic workflow inside the application must work properly, or the project scores 0.
 
+## Judging weights (announced by the organizers)
+
+| Criterion | Weight |
+| --- | --- |
+| Technical | 50% |
+| Pitch | 25% |
+| Validation | 12.5% |
+| Market side | 12.5% |
+
 ## Schedule (Romania time)
 
 | When | What |
