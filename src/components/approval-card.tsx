@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { ToolCallStatus, useHumanInTheLoop } from "@copilotkit/react-core/v2";
 import { z } from "zod";
+import { ArrowRight, Ban, Check, CheckCircle2, ChevronRight, ClipboardCheck, Loader2, MessageSquareText, TriangleAlert } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { shortDay } from "@/components/board/model";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -63,74 +66,151 @@ function ApprovalCard({
     });
   }
 
-  if (error) return <p className="text-sm text-destructive">Couldn&apos;t load the proposal: {error}</p>;
-  if (!proposal)
+  if (error)
     return (
-      <div className="space-y-2 rounded-lg border p-3">
-        <Skeleton className="h-4 w-2/3" />
-        <Skeleton className="h-12 w-full" />
-      </div>
+      <p role="alert" className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-400">
+        <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>Couldn&apos;t load the proposal: {error}</span>
+      </p>
     );
+  if (!proposal) return <ApprovalSkeleton />;
 
-  const fmt = (s: { day: string; start: string | null; liftId: string | null; mechanicId: string | null }) =>
-    `${s.start ?? "unscheduled"} ${s.liftId ?? ""} ${s.mechanicId ?? ""}`.trim();
+  const total = proposal.changes.length;
+  const included = total - excluded.size;
 
   return (
-    <div className="space-y-3 rounded-lg border p-3 text-sm">
-      <div className="space-y-1">
-        <p className="font-medium">Approve the new plan?</p>
-        <p className="text-muted-foreground">{proposal.summary}</p>
+    <div className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs">
+      <div className="space-y-2 border-b bg-muted/40 px-3.5 py-3">
+        <div className="flex items-start gap-2.5">
+          <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
+            <ClipboardCheck className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="text-base leading-tight font-semibold">Approve the new plan?</p>
+            <p className="text-xs text-muted-foreground">
+              {total} {total === 1 ? "change" : "changes"} · nothing moves until you approve
+            </p>
+          </div>
+        </div>
+        <p className="text-pretty">{proposal.summary}</p>
         {proposal.outage && (
-          <Badge variant="outline">
-            {proposal.outage.liftId} out of service until {proposal.outage.untilDay}
+          // Explicit reds, like the board: inside the chat sidebar CopilotKit redefines
+          // --destructive, and in dark mode its value is too dark to read as text.
+          <Badge variant="outline" className="h-auto gap-1.5 border-red-500/40 bg-red-500/10 py-0.5 text-red-700 dark:text-red-400">
+            <Ban aria-hidden />
+            {proposal.outage.liftId} out of service until {shortDay(proposal.outage.untilDay)}
           </Badge>
         )}
       </div>
-      <ul className="space-y-2">
-        {proposal.changes.map((c) => (
-          <li key={c.id} className="flex gap-2">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={!excluded.has(c.id)}
-              disabled={!respond || busy}
-              onChange={(e) => {
-                const next = new Set(excluded);
-                if (e.target.checked) next.delete(c.id);
-                else next.add(c.id);
-                setExcluded(next);
-              }}
-              aria-label={`Include ${c.jobId}`}
-            />
-            <div>
-              <p>
-                <span className="font-medium">{c.jobId}</span> · {c.vehicle} · {c.customerName}
-              </p>
-              <p className="text-muted-foreground">
-                {c.work}: {fmt(c.from)} → {c.to.day !== c.from.day ? `${c.to.day} ` : ""}
-                {c.to.start} {c.to.liftId} {c.to.mechanicId}
-              </p>
-              {c.messageDraft && (
-                <p className="text-xs text-muted-foreground italic">
-                  Message: {c.messageDraft.replaceAll("{{customer_name}}", c.customerName.split(" ")[0])}
+
+      <ul className="divide-y" aria-label="Changes in this plan">
+        {proposal.changes.map((c) => {
+          const on = !excluded.has(c.id);
+          const first = c.customerName.split(" ")[0];
+          const dayChanges = c.to.day !== c.from.day;
+          const mechChanges = c.to.mechanicId !== c.from.mechanicId;
+          return (
+            <li key={c.id} className={cn("flex gap-3 px-3.5 py-2.5 transition-opacity", !on && "opacity-55")}>
+              <input
+                type="checkbox"
+                className="mt-1 size-4 shrink-0 accent-primary"
+                checked={on}
+                disabled={!respond || busy}
+                onChange={(e) => {
+                  const next = new Set(excluded);
+                  if (e.target.checked) next.delete(c.id);
+                  else next.add(c.id);
+                  setExcluded(next);
+                }}
+                aria-label={`Include ${c.jobId}`}
+              />
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5" title={c.work}>
+                  <span className="font-mono text-xs text-muted-foreground">{c.jobId}</span>
+                  <span className="font-semibold">{c.vehicle}</span>
+                  <span className="text-muted-foreground">· {c.customerName}</span>
                 </p>
-              )}
-            </div>
-          </li>
-        ))}
+                <p className={cn("flex flex-wrap items-center gap-x-1.5 gap-y-0.5 tabular-nums", !on && "line-through")}>
+                  <span className="text-muted-foreground">
+                    {dayChanges && `${shortDay(c.from.day)} `}
+                    {c.from.start ?? "unscheduled"} {c.from.liftId ?? ""}
+                  </span>
+                  <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-label="to" />
+                  <span className="rounded bg-emerald-500/12 px-1.5 py-px font-semibold text-emerald-800 dark:text-emerald-300">
+                    {dayChanges && `${shortDay(c.to.day)} `}
+                    {c.to.start} {c.to.liftId}
+                  </span>
+                  {mechChanges && (
+                    <span className="text-xs text-muted-foreground">
+                      · {c.from.mechanicId ?? "nobody"} → <span className="font-medium text-foreground">{c.to.mechanicId}</span>
+                    </span>
+                  )}
+                </p>
+                {c.messageDraft && (
+                  <details className="group text-xs">
+                    <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+                      <ChevronRight className="size-3 transition-transform group-open:rotate-90" aria-hidden />
+                      <MessageSquareText className="size-3" aria-hidden />
+                      Message to {first}
+                    </summary>
+                    <p className="mt-1 rounded-md bg-muted/60 px-2.5 py-1.5 text-pretty text-muted-foreground">
+                      {c.messageDraft.replaceAll("{{customer_name}}", first)}
+                    </p>
+                  </details>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ul>
-      {respond ? (
-        <div className="flex gap-2">
-          <Button size="sm" onClick={() => decide(true)} disabled={busy}>
-            Approve{excluded.size ? ` ${proposal.changes.length - excluded.size} of ${proposal.changes.length}` : ""}
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => decide(false)} disabled={busy}>
-            Reject
-          </Button>
+
+      <div className="flex flex-wrap items-center gap-2 border-t bg-muted/30 px-3.5 py-2.5">
+        {respond ? (
+          <>
+            <Button size="sm" onClick={() => decide(true)} disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Check data-icon="inline-start" />}
+              Approve{excluded.size ? ` ${included} of ${total}` : ""}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => decide(false)} disabled={busy}>
+              Reject
+            </Button>
+            {excluded.size > 0 && (
+              <span className="text-xs text-muted-foreground">
+                {excluded.size} left out
+              </span>
+            )}
+          </>
+        ) : (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
+            <CheckCircle2 className="size-3.5" aria-hidden />
+            Decision recorded.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ApprovalSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-xl border bg-card" aria-busy="true" aria-label="Loading the proposal">
+      <div className="space-y-2 border-b px-3.5 py-3">
+        <div className="flex items-center gap-2.5">
+          <Skeleton className="size-7 rounded-md" />
+          <Skeleton className="h-4 w-44" />
         </div>
-      ) : (
-        <p className="text-xs text-muted-foreground">Decision recorded.</p>
-      )}
+        <Skeleton className="h-3.5 w-full" />
+        <Skeleton className="h-5 w-52 rounded-full" />
+      </div>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="flex gap-3 border-b px-3.5 py-2.5 last:border-b-0">
+          <Skeleton className="mt-0.5 size-4" />
+          <div className="flex-1 space-y-1.5">
+            <Skeleton className="h-3.5 w-48" />
+            <Skeleton className="h-3.5 w-36" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -145,7 +225,7 @@ export function useApprovalTool() {
     render: ({ args, status, respond }) => {
       // While the call is still streaming, the id is incomplete: wait for it.
       if (status === ToolCallStatus.InProgress || !args.proposalId) {
-        return <Skeleton className="h-16 w-full" />;
+        return <ApprovalSkeleton />;
       }
       return (
         <ApprovalCard
