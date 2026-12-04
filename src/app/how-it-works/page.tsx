@@ -68,12 +68,13 @@ const AGENTS = [
     who: "For mechanics and the lead mechanic, on the Workshop board",
     does: [
       "Reads the day: lifts, mechanics, shifts, outages and every job",
-      "Turns a disruption (“Lift 2 is down”) into a re-plan proposal",
+      "Turns a disruption (“Lift 2 is down”) into a re-plan proposal; for a lift outage the server computes a plan that passes every rule, and the agent proposes it",
       "Draws an options card when a job can’t fit today",
       "Applies the re-plan only after the lead mechanic approves",
     ],
     never: "Approves its own plan, changes an accepted estimate, or cancels a job",
     tools: [
+      "plan_around_outage",
       "get_day_plan",
       "propose_replan",
       "request_approval",

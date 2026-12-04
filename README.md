@@ -18,8 +18,10 @@ Small independent workshops often have no front desk. The phone is answered by a
 ## What the app does
 
 - **Customers** start on the home page (`/`), sign in (`/sign-in`), describe the problem in their own words to the front-desk agent and confirm a slot with one click (`/request`). On **My car** (`/my-car`) they see their bookings and the workshop's messages, and can ask for another time.
-- **Mechanics** see their own jobs on the board and tell the workshop agent about disruptions ("Lift 2 is down") (`/workshop`).
-- **The lead mechanic** sees the whole board, including customers' names, and approves or rejects every re-plan the agent proposes (`/workshop`).
+- **Mechanics** see their own jobs in a panel on `/workshop`, mark them started or done (done queues a "ready for pickup" message), and report a problem from a dialog ("Lift 2 is broken", "running 30 minutes late", "parts didn't arrive") that goes to the workshop agent.
+- **The lead mechanic** sees the whole board, including customers' names, approves or rejects every re-plan the agent proposes, and can reset the demo data from the `/workshop` header.
+- **Everyone on staff** can read the **activity log** (`/activity`): every proposal, approval, change and refusal, by references only.
+- **Judges and visitors** can read **How it works** (`/how-it-works`: the agents, the protocols, the approval flow, GDPR) and the live **Capabilities** table (`/capabilities`).
 - **The agent** does the front desk's work: it sorts requests, finds free slots, re-plans the day and drafts the customer messages. It never diagnoses, and it never sees personal data.
 
 ### Workflow 1: a customer request, with the diagnosis failsafe
@@ -31,12 +33,13 @@ Small independent workshops often have no front desk. The phone is answered by a
 
 ### Workflow 2: a disruption, a re-plan, an approval, the customer told
 
-1. A mechanic or the lead mechanic reports a disruption in the workshop chat.
-2. The agent reads the day's plan (`get_day_plan`), works out which jobs move, and saves a proposal (`propose_replan`). The server checks every change and returns problems for the agent to fix.
-3. If a job can't fit today, the agent leaves it out and draws an options card (A2UI) with 2–3 real alternatives.
-4. The run **pauses** on an approval card (`request_approval`). The lead mechanic approves, rejects, or leaves out single changes.
-5. Only after approval does the agent call `apply_proposal`: the board updates, the lift outage is recorded, and the server fills each customer's first name into the agent's draft and queues the message.
-6. The customer sees the new time and the message on **My car**. If it doesn't suit them, **Ask for another time** opens the front desk: it finds the booking (`my_bookings`), looks up free times (`find_new_times`) and shows a card (`confirm_move`). Only the customer's click moves the booking.
+1. A mechanic or the lead mechanic reports a disruption, in the workshop chat or with the mechanic panel's **Report a problem**.
+2. For a lift outage, the agent calls `plan_around_outage`: the server places every job it can on another lift (same day, same mechanic first, the nearest later time), checks the result with the same rules as any proposal, drafts the customer messages, and lists the jobs that don't fit with 3 real options each. For other disruptions the agent reads the day (`get_day_plan`) and works the plan out itself.
+3. The agent saves the proposal (`propose_replan`). The server checks every change (skills, shifts, lift kind, outages, overlaps) and returns problems for the agent to fix.
+4. The run **pauses** on an approval card (`request_approval`). The lead mechanic approves, rejects, or leaves out single changes. On the live site the card is up about 6 seconds after "Lift 2 is broken until Thursday".
+5. Only after approval does the agent call `apply_proposal`: the board animates to the new plan, the lift outage is recorded, and the server fills each customer's first name into the agent's draft and queues the message.
+6. For each job that didn't fit, the agent draws an options card (A2UI) with the 3 options as buttons. A click sends the choice back to the agent, which proposes that move the same way (approval, then apply).
+7. The customer sees the new time and the message on **My car**. If it doesn't suit them, **Ask for another time** opens the front desk: it finds the booking (`my_bookings`), looks up free times (`find_new_times`) and shows a card (`confirm_move`). Only the customer's click moves the booking.
 
 ## Capability mapping
 
@@ -58,6 +61,7 @@ Who may do what. **Own only** = only their own car, booking or job. **Needs appr
 | Change an estimate the customer accepted | No | No | Yes | **Never** |
 | Cancel a booking | Own only | No | Yes | **Never** |
 | Approve a re-plan of the workshop's day | No | No | Yes | **Never** |
+| Reset the demo data to the starting day | No | No | Yes | **Never** |
 
 The table lives in one file, [`src/lib/capabilities.ts`](src/lib/capabilities.ts). The API routes and the agent's write tools call its `check()`, and the `/capabilities` page renders it live from the same file.
 
@@ -69,6 +73,7 @@ There are two agents. Each is built per request from the signed session cookie, 
 
 | Tool | Runs on | What it does |
 | --- | --- | --- |
+| `plan_around_outage` | Server | For a lift that's out of service: computes a complete re-plan (every affected job that fits, same day and same mechanic first), checks it with the same rules as `propose_replan`, drafts the customer messages, and returns the jobs that don't fit with 3 real options each. Nothing changes yet. |
 | `get_day_plan` | Server | Reads lifts, mechanics (skills, shifts), outages and every job. Customers appear as references only. |
 | `propose_replan` | Server | Saves a proposal. Nothing on the board changes. The server checks skills, shifts, lift kind, outages and overlaps, and refuses texts containing phone numbers, emails or plates. |
 | `request_approval` | Browser | Shows the proposal to the lead mechanic and **pauses the run** until they decide. |
@@ -141,8 +146,9 @@ flowchart LR
 - **Names are filled in on the server, after approval.** The agent writes customer messages with `{{customer_name}}`. When an approved proposal is applied, the server puts the first name in and queues the message. When `my_bookings` reads those messages back for the front desk, it strips the greeting with the name.
 - **Personal data is filtered out of what agents can read.** Proposal texts with phone numbers, emails or Romanian plates are refused. A booking description that contains them is stored as "details withheld".
 - **Customers reach only their own data.** `/api/my-car`, `my_bookings` and the move route look bookings up by the customer id in the signed session.
-- **Only our server reaches the database.** Row Level Security is on with no policies, so the public key reads nothing. The database is in the EU (Ireland).
+- **Only our server reaches the database.** Row Level Security is on with no policies, so the public key reads nothing. The database is in the EU (Ireland), and the server functions run in Dublin next to it.
 - **All demo data is fictional:** people, phone numbers, emails and plates.
+- **Abuse limits:** agent runs are limited per IP (30 a minute) and messages to 2,000 characters, so a script can't spend the model budget.
 - **Known limit:** what a customer types into the chat reaches the model as typed. The front-desk agent never asks for personal data, and agent runs are kept in memory only.
 
 ## Testing
@@ -167,7 +173,7 @@ The one miss sent a simple AC recharge to a mechanic, the cautious side. The eva
 | Agents | CopilotKit 1.91.0 (`react-core`, `runtime`, `a2ui-renderer`), AG-UI, A2UI |
 | Model | Claude through the AI SDK's Anthropic provider (`@ai-sdk/anthropic` 3), set by `AI_MODEL` |
 | Data | Supabase Postgres (`@supabase/supabase-js` 2.120.0), zod 3.25.76 |
-| Hosting | Vercel, deployed from `main` |
+| Hosting | Vercel (functions in Dublin, `dub1`), deployed from `main` |
 
 ## Run locally
 
@@ -195,9 +201,9 @@ Needs Node.js 20.9+, an Anthropic API key and a Supabase project.
 
 | Member | GitHub | What they built |
 | --- | --- | --- |
-| _(name)_, team lead | `coman-06` | The app's scaffold and deploys, the shared AI module, both agents and their tools, the propose / approve / apply workflow, the A2UI options card, sign-in and the customer flow with the diagnosis failsafe, the My car page and customer reschedule requests, the triage eval |
-| _(name)_ | `stefan-dora` | The fictional demo workshop day ([#7](https://github.com/coman-06/polihack-v20/pull/7)), the simple-jobs catalog and triage test messages ([#8](https://github.com/coman-06/polihack-v20/pull/8)) |
-| _(name)_ | `lupudavidalexandru2006l-svg` | The Capabilities page ([#6](https://github.com/coman-06/polihack-v20/pull/6)), the market research ([#9](https://github.com/coman-06/polihack-v20/pull/9)), the pitch outline and judge Q&A ([#10](https://github.com/coman-06/polihack-v20/pull/10)), the customer home page and site header ([#15](https://github.com/coman-06/polihack-v20/pull/15)), this README ([#17](https://github.com/coman-06/polihack-v20/pull/17)) |
+| _(name)_, team lead | `coman-06` | The app's scaffold and deploys, the shared AI module, both agents and their tools, the propose / approve / apply workflow, the A2UI options card, sign-in and the customer flow with the diagnosis failsafe, the My car page and customer reschedule requests, the triage eval, the server-side re-plan planner, the demo reset, the agent endpoint limits |
+| _(name)_ | `stefan-dora` | The fictional demo workshop day ([#7](https://github.com/coman-06/polihack-v20/pull/7)), the simple-jobs catalog and triage test messages ([#8](https://github.com/coman-06/polihack-v20/pull/8)), the animated workshop board ([#16](https://github.com/coman-06/polihack-v20/pull/16)), the activity log ([#18](https://github.com/coman-06/polihack-v20/pull/18)), the mechanic panel ([#27](https://github.com/coman-06/polihack-v20/pull/27)), the customer screens' polish ([#28](https://github.com/coman-06/polihack-v20/pull/28)) |
+| _(name)_ | `lupudavidalexandru2006l-svg` | The Capabilities page ([#6](https://github.com/coman-06/polihack-v20/pull/6)), the market research ([#9](https://github.com/coman-06/polihack-v20/pull/9)), the pitch outline and judge Q&A ([#10](https://github.com/coman-06/polihack-v20/pull/10)), the customer home page and site header ([#15](https://github.com/coman-06/polihack-v20/pull/15)), this README ([#17](https://github.com/coman-06/polihack-v20/pull/17)), the How it works page ([#24](https://github.com/coman-06/polihack-v20/pull/24)), the tech demo script ([#25](https://github.com/coman-06/polihack-v20/pull/25)), the sign-in page ([#26](https://github.com/coman-06/polihack-v20/pull/26)) |
 
 ## Credits
 
