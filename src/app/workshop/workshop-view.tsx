@@ -12,7 +12,7 @@ export function WorkshopView() {
   useWorkshopToolCards();
   useDefaultRenderTool();
   return (
-    <main className="flex flex-1 flex-col gap-6 p-6 pr-[26rem]">
+    <main className="flex flex-1 flex-col gap-6 p-6">
       <header>
         <h1 className="text-2xl font-semibold">Workshop</h1>
         <p className="text-sm text-muted-foreground">Today&apos;s plan, by lift</p>
