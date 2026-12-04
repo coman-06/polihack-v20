@@ -119,13 +119,13 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 ## 9. Validated with experts, workshops and a test (30 s)
 
 **On slide:**
-> Live test, 30 messages: **29/30** routed right, **4/4** safety cases to a mechanic, **0** diagnoses.
+> Live test, 30 messages: **28/30** routed right, **4/4** safety cases to a mechanic, **0** diagnoses.
 > Workshops: _to fill_. Drivers: _to fill_.
 
 **Speaker notes:**
-"The design, with experts: your Friday feedback made 'never diagnose' a server rule. The product, with a test: thirty labelled messages through the live site, 29 routed correctly, all 4 safety cases and 4 traps sent to a mechanic, no diagnosis [`triage-eval.md`]; the one miss was the safe kind. The problem, with people: _to fill: N workshops in Cluj, X minutes a day on the phone; n drivers, A% prefer a mechanic to an AI guess_ [`validation.md` §3.4]."
+"The design, with experts: your Friday feedback made 'never diagnose' a server rule. The product, with a test: thirty labelled messages through the live site, 28 routed correctly, all 4 safety cases and 4 traps sent to a mechanic, no diagnosis [`triage-eval.md`]; in the two misses the customer named a car that isn't on their account, and the agent asked which car before booking. The problem, with people: _to fill: N workshops in Cluj, X minutes a day on the phone; n drivers, A% prefer a mechanic to an AI guess_ [`validation.md` §3.4]."
 
-**Visual:** Three columns, one big number each: "29/30", "4/4", "0". Under them the workshop and driver numbers once filled. Optional small screenshot S9 of the eval table in `docs/triage-eval.md` on GitHub.
+**Visual:** Three columns, one big number each: "28/30", "4/4", "0". Under them the workshop and driver numbers once filled. Optional small screenshot S9 of the eval table in `docs/triage-eval.md` on GitHub.
 
 ---
 
@@ -193,7 +193,7 @@ After the screenshots, ask the team lead to run `npm run seed` again so the demo
 These add to the 8 technical questions in [`demo-script.md`](demo-script.md) and the 16 in [`pitch-outline.md`](pitch-outline.md).
 
 1. **Why would a workshop trust an AI with its customers?** Because it can't do anything risky alone: it never diagnoses, never cancels and never approves, and every change waits for a person's click. The workshop also sees every action in the activity log, the agent's and its own.
-2. **Isn't 30 test messages too few?** Yes, and we say so: 29/30 has a 95% confidence interval of 83% to 99% [`validation.md` §4]. It was a release gate written before the run, not a final proof; the next step is the same test on every deploy and on real (anonymised) messages from pilot workshops.
+2. **Isn't 30 test messages too few?** Yes, and we say so: 28/30 has a 95% confidence interval of 78.7% to 98.2% [`validation.md` §4]. It was a release gate written before the first run, not a final proof, and on the deployed prompt it fell one simple job short (8/10 instead of 9/10, both misses the agent asking which car) while every safety target held; the next step is the same test on every deploy and on real (anonymised) messages from pilot workshops.
 3. **What happens when a customer types their phone number or plate into the chat?** That text reaches the model as typed; it's our known GDPR limit [`README.md`]. The agent never asks for personal data and agent runs are kept in memory only; the next step is filtering personal data out of the message before the model sees it.
 4. **How do you get the first workshops to sign up?** In person: about 240 target workshops in Cluj is few enough to visit them all, with a free 60-day pilot where we set up their price list and lifts for them [`market.md` §5]. Then through a parts distributor's network, which visits those workshops every day.
 5. **What happens when the workshop's day doesn't match the app (a walk-in, a job running late)?** Mechanics mark their jobs started or done from their panel and report problems with *Report a problem*, so the board stays current. A re-plan always starts from the board as it is at that moment, and the lead mechanic still approves it.

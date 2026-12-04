@@ -7,9 +7,10 @@
 // (POST /api/session), then for each message POST a RunAgentInput to
 // /api/copilotkit/agent/frontdesk/run (the route CopilotKit 1.91's fetch router
 // maps to "agent/run") on a fresh thread, and read the event stream until
-// RUN_FINISHED. The browser-side confirm_booking tool is declared in the run's
-// tools so the model can call it, but this script never answers it, so no
-// booking is ever made. Messages run one at a time.
+// RUN_FINISHED. The browser-side confirm_booking and confirm_move tools are
+// declared in the run's tools, as the website declares them, so the model can
+// call them, but this script never answers either, so nothing is ever booked
+// or moved. Messages run one at a time.
 
 import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
@@ -34,8 +35,12 @@ const ONLY = opt("only") ? opt("only").split(",").map((n) => Number(n.trim())) :
 const DELAY_MS = Number(opt("delay", "2000"));
 const OUT = resolve(opt("out", resolve(ROOT, "docs/triage-eval-results.json")));
 
-// The frontend tool, as registered by src/app/request/request-view.tsx
-// (useHumanInTheLoop "confirm_booking"), with its zod schema as JSON schema.
+// The frontend tools, as registered by src/components/frontdesk-tools.tsx
+// (useHumanInTheLoop "confirm_booking" and "confirm_move", used by /request and
+// /my-car), with their zod schemas as JSON schema. CopilotKit 1.91 strips every
+// additionalProperties key before it sends a tool schema (createToolSchema in
+// @copilotkit/core), so these schemas carry none either: extra keys such as a
+// slot's weekday pass, as they do on the website.
 const CONFIRM_BOOKING_TOOL = {
   name: "confirm_booking",
   description:
@@ -51,13 +56,33 @@ const CONFIRM_BOOKING_TOOL = {
           type: "object",
           properties: { day: { type: "string" }, start: { type: "string" }, end: { type: "string" } },
           required: ["day", "start", "end"],
-          additionalProperties: false,
         },
       },
       symptoms: { type: "string", description: "For a diagnostic appointment: the customer's description" },
     },
     required: ["catalogId", "vehicleId", "slots"],
-    additionalProperties: false,
+  },
+};
+
+const CONFIRM_MOVE_TOOL = {
+  name: "confirm_move",
+  description:
+    "Show the customer a card to move one of their own bookings to one of the times from find_new_times, and wait. Only the customer's click moves it.",
+  parameters: {
+    type: "object",
+    properties: {
+      jobId: { type: "string" },
+      service: { type: "string", description: "What the booking is for, e.g. 'Clutch replacement, Ford Focus 2015'" },
+      slots: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: { day: { type: "string" }, start: { type: "string" }, end: { type: "string" } },
+          required: ["day", "start", "end"],
+        },
+      },
+    },
+    required: ["jobId", "service", "slots"],
   },
 };
 
@@ -128,7 +153,7 @@ async function runOnce(message, cookie) {
     threadId,
     runId,
     messages: [{ id: randomUUID(), role: "user", content: message }],
-    tools: [CONFIRM_BOOKING_TOOL],
+    tools: [CONFIRM_BOOKING_TOOL, CONFIRM_MOVE_TOOL],
     context: [],
     state: {},
     forwardedProps: {},
