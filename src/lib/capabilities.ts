@@ -36,7 +36,8 @@ export type CapabilityId =
   | "message.send"
   | "estimate.change_accepted"
   | "job.cancel"
-  | "proposal.approve";
+  | "proposal.approve"
+  | "demo.reset";
 
 export interface Capability {
   id: CapabilityId;
@@ -148,6 +149,12 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: "proposal.approve",
     label: "Approve a re-plan of the workshop's day",
+    access: { customer: "no", mechanic: "no", lead: "yes" },
+    agent: "never",
+  },
+  {
+    id: "demo.reset",
+    label: "Reset the demo data to the starting day",
     access: { customer: "no", mechanic: "no", lead: "yes" },
     agent: "never",
   },
