@@ -135,15 +135,18 @@ function ApprovalCard({
   );
 }
 
-/** Registers the request_approval tool: the agent's run pauses until the advisor decides. */
+/** Registers the request_approval tool: the agent's run pauses until the lead mechanic decides. */
 export function useApprovalTool() {
   useHumanInTheLoop({
     name: "request_approval",
     description:
-      "Show a saved proposal to the service advisor and wait for their decision. Call this right after propose_replan succeeds.",
+      "Show a saved proposal to the lead mechanic and wait for their decision. Call this right after propose_replan succeeds.",
     parameters: z.object({ proposalId: z.string() }),
     render: ({ args, status, respond }) => {
-      if (!args.proposalId) return <></>;
+      // While the call is still streaming, the id is incomplete: wait for it.
+      if (status === ToolCallStatus.InProgress || !args.proposalId) {
+        return <Skeleton className="h-16 w-full" />;
+      }
       return (
         <ApprovalCard
           proposalId={args.proposalId}

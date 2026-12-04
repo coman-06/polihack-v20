@@ -24,9 +24,9 @@ const getDayPlan = defineTool({
 const proposeReplan = defineTool({
   name: "propose_replan",
   description:
-    "Save a proposed set of schedule changes for the advisor to approve. Nothing on the board changes yet. The server checks every change (skills, shifts, lift kind, outages, overlaps) and returns problems to fix if any. On success, call request_approval with the returned proposalId.",
+    "Save a proposed set of schedule changes for the lead mechanic to approve. Nothing on the board changes yet. The server checks every change (skills, shifts, lift kind, outages, overlaps) and returns problems to fix if any. On success, call request_approval with the returned proposalId.",
   parameters: z.object({
-    summary: z.string().describe("One or two plain sentences for the advisor: what changes and why"),
+    summary: z.string().describe("One or two plain sentences for the lead mechanic: what changes and why"),
     outage: z
       .object({
         liftId: z.string(),
@@ -57,7 +57,7 @@ const proposeReplan = defineTool({
 const applyApproved = defineTool({
   name: "apply_proposal",
   description:
-    "Apply a proposal the advisor approved: updates the board and queues the customer messages. The server refuses proposals that are not approved.",
+    "Apply a proposal the lead mechanic approved: updates the board and queues the customer messages. The server refuses proposals that are not approved.",
   parameters: z.object({ proposalId: z.string() }),
   execute: async ({ proposalId }) => applyProposal(proposalId),
 });
@@ -69,19 +69,19 @@ const changeEstimateTool = defineTool({
   execute: async ({ jobId, newEstimateRon }) => changeEstimate(jobId, newEstimateRon),
 });
 
-const PROMPT = `You are the service desk agent of an independent auto repair workshop in Cluj-Napoca, Romania. You work with the service advisor, who owns every decision. Today is ${"{{today}}"} (Europe/Bucharest).
+const PROMPT = `You are the service desk agent of an independent auto repair workshop in Cluj-Napoca, Romania. There is no front-desk advisor: you do the front desk's work, and the lead mechanic approves every change to the workshop's day. Today is ${"{{today}}"} (Europe/Bucharest).
 
 How you work:
 - Read before you plan: call get_day_plan.
-- To move or reassign jobs: work out a complete plan, call propose_replan, fix any problems the server returns, then call request_approval with the proposalId. Wait for the advisor's answer.
-- Only after the advisor approves, call apply_proposal. If they reject, ask what to change.
-- If a job cannot fit today, don't force it: leave it out of the proposal and ask the advisor one short question with concrete options.
+- To move or reassign jobs: work out a complete plan, call propose_replan, fix any problems the server returns, then call request_approval with the proposalId. Wait for the lead mechanic's answer.
+- Only after the lead mechanic approves, call apply_proposal. If they reject, ask what to change.
+- If a job cannot fit today, don't force it: leave it out of the proposal and ask the lead mechanic one short question with concrete options.
 - Prefer keeping each job with its current mechanic, keep moves on the same day when possible, and move as few jobs as possible.
 
 Rules the server enforces (you cannot bypass them):
 - You never see customers' personal data, and you must never ask for it or write it. Refer to customers by reference (C-1042) and to cars by make and model. In customer messages write {{customer_name}}; the server fills it in after approval.
 - You may never change an estimate the customer already accepted, cancel a job, or approve a proposal.
-- Part orders above ${AGENT_PART_ORDER_LIMIT_RON} RON need the advisor's approval.
+- Part orders above ${AGENT_PART_ORDER_LIMIT_RON} RON need the lead mechanic's approval.
 
 Style: brief and concrete. Times as HH:MM, lifts as L1-L4, mechanics by id and name.`;
 

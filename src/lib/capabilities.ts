@@ -1,22 +1,36 @@
 // The single table of who may do what. The server enforces it (see `check`),
 // and the Capabilities page, the README and the deck render it.
+//
+// There is no front-desk advisor: customers use the website themselves, the
+// agent does the front desk's work, and the lead mechanic approves changes to
+// the workshop's day.
 
-export type Role = "advisor" | "mechanic";
+export type Role = "customer" | "mechanic" | "lead";
 export type Actor = Role | "agent";
 
-/** What the agent may do with a capability. */
-export type AgentLevel = "allowed" | "needs_approval" | "never";
+/** The human roles, in the order the capability table shows them. */
+export const ROLES: readonly { id: Role; label: string }[] = [
+  { id: "customer", label: "Customer" },
+  { id: "mechanic", label: "Mechanic" },
+  { id: "lead", label: "Lead mechanic" },
+];
 
-/** What a human role may do. "own" = only on their own jobs. */
+/** What a human role may do. "own" = only their own car, bookings or jobs. */
 export type RoleAccess = "yes" | "own" | "no";
+
+/** What the agent may do. "needs_approval" = it may only propose; a human confirms. */
+export type AgentLevel = "allowed" | "needs_approval" | "never";
 
 export type CapabilityId =
   | "customer.view_personal"
   | "customer.edit"
   | "board.view"
-  | "job.create"
-  | "job.reschedule"
-  | "job.report_delay"
+  | "booking.simple"
+  | "booking.diagnostic"
+  | "booking.move_own"
+  | "diagnosis.give"
+  | "disruption.report"
+  | "job.replan"
   | "part.order"
   | "message.send"
   | "estimate.change_accepted"
@@ -26,96 +40,107 @@ export type CapabilityId =
 export interface Capability {
   id: CapabilityId;
   label: string;
-  advisor: RoleAccess;
-  mechanic: RoleAccess;
+  access: Record<Role, RoleAccess>;
   agent: AgentLevel;
-  /** Shown in the table under the agent column. */
+  /** One line under the agent column: whose approval, or what the agent sees. */
   agentNote?: string;
 }
 
-/** The most a part order can cost before the agent needs the advisor's approval. */
+/** The most a part order can cost before the agent needs the lead mechanic's approval. */
 export const AGENT_PART_ORDER_LIMIT_RON = 300;
 
 export const CAPABILITIES: readonly Capability[] = [
   {
     id: "customer.view_personal",
-    label: "View customer personal data (name, phone, email, plate)",
-    advisor: "yes",
-    mechanic: "no",
+    label: "See customer personal data (name, phone, email, plate)",
+    access: { customer: "own", mechanic: "no", lead: "yes" },
     agent: "never",
     agentNote: "Sees references such as C-1042 only (GDPR)",
   },
   {
     id: "customer.edit",
-    label: "Create or edit a customer record",
-    advisor: "yes",
-    mechanic: "no",
+    label: "Create or edit customer details",
+    access: { customer: "own", mechanic: "no", lead: "yes" },
     agent: "never",
   },
   {
     id: "board.view",
-    label: "View the board and jobs",
-    advisor: "yes",
-    mechanic: "own",
+    label: "See jobs and the workshop board",
+    access: { customer: "own", mechanic: "own", lead: "yes" },
     agent: "allowed",
     agentNote: "Customers as references only",
   },
   {
-    id: "job.create",
-    label: "Create a work order",
-    advisor: "yes",
-    mechanic: "no",
+    id: "booking.simple",
+    label: "Book a simple job from the service catalog",
+    access: { customer: "own", mechanic: "no", lead: "yes" },
     agent: "needs_approval",
+    agentNote: "Offers a price range and slots; the customer confirms",
   },
   {
-    id: "job.reschedule",
-    label: "Reschedule or reassign a job",
-    advisor: "yes",
-    mechanic: "no",
+    id: "booking.diagnostic",
+    label: "Book a diagnostic appointment with a mechanic",
+    access: { customer: "own", mechanic: "no", lead: "yes" },
     agent: "needs_approval",
+    agentNote: "Used for every complex or vague problem; the customer confirms",
   },
   {
-    id: "job.report_delay",
-    label: "Report a delay on a job",
-    advisor: "yes",
-    mechanic: "own",
+    id: "booking.move_own",
+    label: "Move an appointment",
+    access: { customer: "own", mechanic: "no", lead: "yes" },
+    agent: "needs_approval",
+    agentNote: "The customer confirms the new time",
+  },
+  {
+    id: "diagnosis.give",
+    label: "Diagnose a complex or vague fault",
+    access: { customer: "no", mechanic: "yes", lead: "yes" },
     agent: "never",
+    agentNote: "Redirects to a mechanic instead of guessing",
+  },
+  {
+    id: "disruption.report",
+    label: "Report a disruption (lift down, delay, absence)",
+    access: { customer: "no", mechanic: "yes", lead: "yes" },
+    agent: "never",
+  },
+  {
+    id: "job.replan",
+    label: "Re-plan the workshop's jobs",
+    access: { customer: "no", mechanic: "no", lead: "yes" },
+    agent: "needs_approval",
+    agentNote: "The lead mechanic approves",
   },
   {
     id: "part.order",
     label: "Order a part",
-    advisor: "yes",
-    mechanic: "no",
+    access: { customer: "no", mechanic: "yes", lead: "yes" },
     agent: "needs_approval",
-    agentNote: `Alone up to ${AGENT_PART_ORDER_LIMIT_RON} RON per order, approval above`,
+    agentNote: `Alone up to ${AGENT_PART_ORDER_LIMIT_RON} RON; the lead mechanic approves above`,
   },
   {
     id: "message.send",
     label: "Send a customer message",
-    advisor: "yes",
-    mechanic: "no",
+    access: { customer: "no", mechanic: "no", lead: "yes" },
     agent: "needs_approval",
-    agentNote: "Drafts only, with {{customer_name}} placeholders",
+    agentNote: "Drafts with {{customer_name}}; sent when the change is approved",
   },
   {
     id: "estimate.change_accepted",
-    label: "Change an estimate the customer already accepted",
-    advisor: "yes",
-    mechanic: "no",
+    label: "Change an estimate the customer accepted",
+    access: { customer: "no", mechanic: "no", lead: "yes" },
     agent: "never",
   },
   {
     id: "job.cancel",
-    label: "Cancel a job",
-    advisor: "yes",
-    mechanic: "no",
+    label: "Cancel a booking",
+    access: { customer: "own", mechanic: "no", lead: "yes" },
     agent: "never",
   },
   {
     id: "proposal.approve",
-    label: "Approve a proposal",
-    advisor: "yes",
-    mechanic: "no",
+    label: "Approve a re-plan of the workshop's day",
+    access: { customer: "no", mechanic: "no", lead: "yes" },
     agent: "never",
   },
 ];
@@ -125,14 +150,14 @@ export type Decision =
   | { ok: false; reason: string };
 
 /**
- * May `actor` exercise `capabilityId`? For the agent, `ok: true` with
- * `needsApproval: true` means it may only propose; the write happens only
- * after the advisor approves.
+ * May `actor` exercise `capabilityId`? Pass `own: true` when the target is the
+ * actor's own car, booking or job. For the agent, `needsApproval: true` means
+ * it may only propose; the write happens after a human confirms.
  */
 export function check(
   actor: Actor,
   capabilityId: CapabilityId,
-  opts: { ownJob?: boolean } = {},
+  opts: { own?: boolean } = {},
 ): Decision {
   const cap = CAPABILITIES.find((c) => c.id === capabilityId);
   if (!cap) return { ok: false, reason: `Unknown capability ${capabilityId}` };
@@ -144,8 +169,9 @@ export function check(
     return { ok: true, needsApproval: cap.agent === "needs_approval" };
   }
 
-  const access = cap[actor];
+  const access = cap.access[actor];
   if (access === "yes") return { ok: true, needsApproval: false };
-  if (access === "own" && opts.ownJob) return { ok: true, needsApproval: false };
-  return { ok: false, reason: `A ${actor} may not: ${cap.label.toLowerCase()}.` };
+  if (access === "own" && opts.own) return { ok: true, needsApproval: false };
+  const who = ROLES.find((r) => r.id === actor)?.label.toLowerCase() ?? actor;
+  return { ok: false, reason: `A ${who} may not: ${cap.label.toLowerCase()}.` };
 }

@@ -5,7 +5,8 @@ let client: SupabaseClient | undefined;
 
 /** Server-only Supabase client with the service role key. Never import from client code. */
 export function db(): SupabaseClient {
-  const url = process.env.SUPABASE_URL;
+  // Accept the project URL with or without a trailing /rest/v1/.
+  const url = process.env.SUPABASE_URL?.trim().replace(/\/rest\/v1\/?$/, "").replace(/\/$/, "");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) {
     throw new Error(

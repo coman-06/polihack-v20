@@ -4,12 +4,13 @@ import type { Role } from "./capabilities";
 
 // Demo users: the role switcher sets a cookie. The server reads the role from it
 // and enforces capabilities.ts on every request.
+// Customer sign-in comes with the customer pages; until then the switcher offers staff roles.
 export const DEMO_USERS = {
-  advisor: { role: "advisor" as const, name: "Service advisor", mechanicId: undefined },
+  lead: { role: "lead" as const, name: "Radu C. (lead mechanic)", mechanicId: "M3" },
   mechanic: { role: "mechanic" as const, name: "Andrei P. (mechanic)", mechanicId: "M1" },
 };
 
 export async function currentUser() {
   const role = (await cookies()).get("role")?.value as Role | undefined;
-  return role === "mechanic" ? DEMO_USERS.mechanic : DEMO_USERS.advisor;
+  return role === "mechanic" ? DEMO_USERS.mechanic : DEMO_USERS.lead;
 }

@@ -8,7 +8,7 @@ const Body = z.object({
   rejectedChangeIds: z.array(z.string()).optional(),
 });
 
-// The advisor's click lands here directly: the approval never passes through the model.
+// The lead mechanic's click lands here directly: the approval never passes through the model.
 export async function POST(request: Request, ctx: RouteContext<"/api/proposals/[id]/decision">) {
   const { id } = await ctx.params;
   const user = await currentUser();

@@ -173,7 +173,7 @@ export async function agentDayPlan(day: string): Promise<DayPlan<AgentJob>> {
 
 /** The day plan for the advisor's board, including customer names and plates. */
 export async function advisorBoard(day: string, role: Role, mechanicId?: string): Promise<DayPlan<BoardJob>> {
-  const view = check(role, "board.view", { ownJob: true });
+  const view = check(role, "board.view", { own: true });
   if (!view.ok) throw new Error(view.reason);
   const seesPersonal = check(role, "customer.view_personal").ok;
 
@@ -304,7 +304,7 @@ export async function createReplanProposal(input: {
   outage?: OutageInput;
   changes: ChangeInput[];
 }): Promise<{ ok: true; proposalId: string } | { ok: false; problems: string[] }> {
-  const perm = check("agent", "job.reschedule");
+  const perm = check("agent", "job.replan");
   if (!perm.ok) return { ok: false, problems: [perm.reason] };
 
   const texts = [input.summary, ...input.changes.map((c) => c.messageDraft ?? "")];
@@ -418,14 +418,14 @@ export async function decideProposal(id: string, role: Role, decision: { approve
 
 /** The agent applies an approved proposal. The server refuses anything not approved. */
 export async function applyProposal(id: string): Promise<{ ok: true; applied: string[] } | { ok: false; reason: string }> {
-  const perm = check("agent", "job.reschedule");
+  const perm = check("agent", "job.replan");
   if (!perm.ok) return { ok: false, reason: perm.reason };
 
   const { data: p, error } = await db().from("proposals").select("id, status, payload").eq("id", id).single();
   if (error) return { ok: false, reason: `No proposal ${id}.` };
   if (p.status !== "approved") {
     await logActivity({ actor: "agent", action: "apply_proposal", target: id, allowed: false, detail: `Refused: proposal is ${p.status}, not approved` });
-    return { ok: false, reason: `The proposal is ${p.status}. Only an approved proposal can be applied; ask the advisor.` };
+    return { ok: false, reason: `The proposal is ${p.status}. Only an approved proposal can be applied; ask the lead mechanic.` };
   }
 
   const { data: rows, error: e2 } = await db()
@@ -480,7 +480,7 @@ export async function changeEstimate(jobId: string, newEstimateRon: number) {
     const perm = check("agent", "estimate.change_accepted");
     const reason = perm.ok ? "" : perm.reason;
     await logActivity({ actor: "agent", action: "change_estimate", target: jobId, allowed: false, detail: `Refused: ${reason} Requested ${newEstimateRon} RON.` });
-    return { ok: false as const, reason: `${reason} Only the service advisor can change it, with the customer.` };
+    return { ok: false as const, reason: `${reason} Only the lead mechanic can change it, with the customer.` };
   }
-  return { ok: false as const, reason: "Estimates that are not yet accepted are changed through a work-order proposal, which the advisor approves." };
+  return { ok: false as const, reason: "Estimates that are not yet accepted are changed by the lead mechanic." };
 }
