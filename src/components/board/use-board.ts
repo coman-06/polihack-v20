@@ -17,8 +17,12 @@ async function loadSample(name: SampleName): Promise<Plan> {
   return mod.default as Plan;
 }
 
+/** GET /api/board answered 401: the staff session has ended. */
+class SignedOutError extends Error {}
+
 async function fetchBoard(): Promise<Plan> {
   const r = await fetch("/api/board", { cache: "no-store" });
+  if (r.status === 401) throw new SignedOutError("Signed out");
   const body = await r.json().catch(() => null);
   if (!r.ok || !body || !Array.isArray(body.jobs)) throw new Error(body?.error ?? `HTTP ${r.status}`);
   return body as Plan;
@@ -32,6 +36,7 @@ async function fetchBoard(): Promise<Plan> {
 export function useBoard(onBeforeChange: (prev: Plan | null, next: Plan) => void) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
   const [sample, setSample] = useState<SampleName | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -61,6 +66,7 @@ export function useBoard(onBeforeChange: (prev: Plan | null, next: Plan) => void
         if (!alive) return;
         show(next);
         setError(null);
+        setSignedOut(false);
       } catch (e) {
         if (!alive) return;
         if (IS_DEV && !planRef.current) {
@@ -69,6 +75,7 @@ export function useBoard(onBeforeChange: (prev: Plan | null, next: Plan) => void
           show(await loadSample("before"));
           return;
         }
+        setSignedOut(e instanceof SignedOutError);
         setError(e instanceof Error ? e.message : String(e));
       }
     };
@@ -94,5 +101,5 @@ export function useBoard(onBeforeChange: (prev: Plan | null, next: Plan) => void
     [show],
   );
 
-  return { plan, error, retry, sample, switchSample };
+  return { plan, error, signedOut, retry, sample, switchSample };
 }

@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Flip } from "gsap/Flip";
 import { useGSAP } from "@gsap/react";
-import { Ban, PackageOpen, WifiOff } from "lucide-react";
+import { Ban, LogIn, PackageOpen, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { JobBlock } from "@/components/board/job-block";
-import { BoardEmpty, BoardError, BoardSkeleton } from "@/components/board/states";
+import { BoardEmpty, BoardError, BoardSignedOut, BoardSkeleton, SIGN_IN_HREF } from "@/components/board/states";
 import { useBoard, type SampleName } from "@/components/board/use-board";
 import {
   type Plan,
@@ -50,7 +50,7 @@ export function Board() {
   }, []);
   useEffect(() => () => clearTimeout(highlightTimer.current), []);
 
-  const { plan, error, retry, sample, switchSample } = useBoard(beforeChange);
+  const { plan, error, signedOut, retry, sample, switchSample } = useBoard(beforeChange);
 
   // Reduced motion: no glide, only the highlight. The context reverts this on unmount.
   useGSAP(() => {
@@ -81,12 +81,15 @@ export function Board() {
     { dependencies: [plan], scope: root },
   );
 
-  if (!plan) return error ? <BoardError message={error} onRetry={retry} /> : <BoardSkeleton />;
+  if (!plan) {
+    if (signedOut) return <BoardSignedOut />;
+    return error ? <BoardError message={error} onRetry={retry} /> : <BoardSkeleton />;
+  }
 
   return (
     <TooltipProvider delay={150}>
       <section ref={root} aria-label={`Workshop board for ${longDay(plan.day)}`} className="min-w-0 rounded-xl border bg-card text-card-foreground shadow-xs">
-        <Toolbar plan={plan} stale={Boolean(error)} sample={sample} onSample={switchSample} />
+        <Toolbar plan={plan} stale={Boolean(error)} signedOut={signedOut} sample={sample} onSample={switchSample} />
         <Timeline plan={plan} changes={changes} />
         <Legend plan={plan} />
       </section>
@@ -97,11 +100,13 @@ export function Board() {
 function Toolbar({
   plan,
   stale,
+  signedOut,
   sample,
   onSample,
 }: {
   plan: Plan;
   stale: boolean;
+  signedOut: boolean;
   sample: SampleName | null;
   onSample: (s: SampleName) => void;
 }) {
@@ -145,7 +150,11 @@ function Toolbar({
         </div>
       )}
       {!sample &&
-        (stale ? (
+        (signedOut ? (
+          <a href={SIGN_IN_HREF} className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive underline-offset-4 hover:underline">
+            <LogIn className="size-3.5" /> Signed out · sign in again
+          </a>
+        ) : stale ? (
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
             <WifiOff className="size-3.5" /> Reconnecting…
           </span>

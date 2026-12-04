@@ -1,6 +1,9 @@
-import { CalendarX2, RotateCw, TriangleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { CalendarX2, LogIn, RotateCw, TriangleAlert } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+
+/** Where a signed-out board sends staff: sign in, then back to the board. */
+export const SIGN_IN_HREF = "/sign-in?next=/workshop";
 
 export function BoardSkeleton() {
   return (
@@ -53,6 +56,22 @@ export function BoardError({ message, onRetry }: { message: string; onRetry: () 
         <RotateCw data-icon="inline-start" />
         Try again
       </Button>
+    </div>
+  );
+}
+
+/** GET /api/board answered 401: the staff session ended (the board is staff only). */
+export function BoardSignedOut() {
+  return (
+    <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card px-6 py-14 text-center">
+      <LogIn className="size-8 text-muted-foreground" />
+      <div>
+        <p className="font-medium">You&apos;ve been signed out</p>
+        <p className="mt-1 text-sm text-muted-foreground">The board is for workshop staff. Sign in again to see today&apos;s plan.</p>
+      </div>
+      <a href={SIGN_IN_HREF} className={buttonVariants({ variant: "outline", size: "sm" })}>
+        Sign in
+      </a>
     </div>
   );
 }
