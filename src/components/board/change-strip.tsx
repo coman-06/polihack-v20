@@ -2,10 +2,10 @@
 
 import { ArrowRight, ArrowRightLeft, Ban, CalendarX2, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { type BoardJob, type ChangeReport, type Plan, liftShort, shortDay } from "./model";
+import { type ChangeReport, type ViewJob, type ViewPlan, liftShort, shortDay } from "./model";
 
 /** "Dacia Sandero 2018" -> "Dacia Sandero": the year adds nothing from the back of the room. */
-const car = (j: BoardJob) => j.vehicle.replace(/\s+\d{4}$/, "");
+const car = (j: ViewJob) => j.vehicle.replace(/\s+\d{4}$/, "");
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -20,9 +20,9 @@ export function ChangeStrip({
   onDismiss,
 }: {
   report: ChangeReport;
-  plan: Plan;
+  plan: ViewPlan;
   /** Jobs still on a lift that's out of service today. */
-  stuck: BoardJob[];
+  stuck: ViewJob[];
   onDismiss: () => void;
 }) {
   const lift = (id: string) => plan.lifts.find((l) => l.id === id)?.name ?? id;

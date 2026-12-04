@@ -1,8 +1,15 @@
 // Shapes and helpers for the workshop board. Types only from the server module.
-import type { BoardJob, DayPlan, Outage } from "@/lib/workshop";
+import type { AgentJob, BoardJob, DayPlan, Outage } from "@/lib/workshop";
 
 export type Plan = DayPlan<BoardJob>;
 export type { BoardJob };
+
+/**
+ * A job as the board draws it: from /api/board (with the customer's name and plate, for
+ * staff) or from /api/board/agent-view (exactly what the agent's tools get: no name, no plate).
+ */
+export type ViewJob = AgentJob & { customerName?: string; plate?: string };
+export type ViewPlan = DayPlan<ViewJob>;
 
 export const DAY_START = 8 * 60;
 export const DAY_END = 18 * 60;
@@ -36,14 +43,14 @@ export function workshopNow() {
   return { day: `${get("year")}-${get("month")}-${get("day")}`, min: Number(get("hour")) * 60 + Number(get("minute")) };
 }
 
-export function activeOutage(plan: Plan, liftId: string): Outage | undefined {
+export function activeOutage(plan: ViewPlan, liftId: string): Outage | undefined {
   return plan.outages.find((o) => o.liftId === liftId && o.fromDay <= plan.day && plan.day <= o.untilDay);
 }
 
-export const isPlaced = (j: BoardJob) => Boolean(j.liftId && j.start && j.end);
+export const isPlaced = (j: ViewJob) => Boolean(j.liftId && j.start && j.end);
 
 /** What changed between two polls: moved jobs (lift, time, mechanic or day) and new ones. */
-export function diffJobs(prev: Plan, next: Plan): Map<string, "moved" | "new"> {
+export function diffJobs(prev: ViewPlan, next: ViewPlan): Map<string, "moved" | "new"> {
   const before = new Map(prev.jobs.map((j) => [j.id, j]));
   const changes = new Map<string, "moved" | "new">();
   for (const j of next.jobs) {
@@ -79,7 +86,7 @@ const ACCENTS = [
   "bg-pink-500",
   "bg-teal-500",
 ];
-export function mechanicAccent(plan: Plan, mechanicId: string | null) {
+export function mechanicAccent(plan: ViewPlan, mechanicId: string | null) {
   const i = plan.mechanics.findIndex((m) => m.id === mechanicId);
   return i < 0 ? "bg-muted-foreground/40" : ACCENTS[i % ACCENTS.length];
 }
@@ -87,7 +94,7 @@ export function mechanicAccent(plan: Plan, mechanicId: string | null) {
 export const ron = (n: number) => `${new Intl.NumberFormat("en-GB").format(n)} RON`;
 
 /** A lift's short name for one-line summaries: "Lift 2" -> "L2", other names as they are. */
-export function liftShort(plan: Plan, liftId: string | null) {
+export function liftShort(plan: ViewPlan, liftId: string | null) {
   if (!liftId) return "no lift";
   const name = plan.lifts.find((l) => l.id === liftId)?.name ?? liftId;
   const m = /^Lift\s+(\w+)$/i.exec(name);
@@ -95,12 +102,12 @@ export function liftShort(plan: Plan, liftId: string | null) {
 }
 
 /** Jobs drawn on a lift that's out of service on the plan's day: they need a new time. */
-export function needsNewTime(plan: Plan): BoardJob[] {
+export function needsNewTime(plan: ViewPlan): ViewJob[] {
   return plan.jobs.filter((j) => isPlaced(j) && j.status !== "done" && activeOutage(plan, j.liftId!));
 }
 
 export interface MovedJob {
-  job: BoardJob;
+  job: ViewJob;
   from: { day: string; start: string | null; liftId: string | null; mechanicId: string | null };
 }
 
@@ -109,18 +116,18 @@ export interface ChangeReport {
   /** When the change landed (ms), so a newer report replaces an older one. */
   at: number;
   moved: MovedJob[];
-  added: BoardJob[];
+  added: ViewJob[];
   /** Jobs that were on today's plan and no longer are (moved to another day or cancelled). */
-  leftToday: BoardJob[];
+  leftToday: ViewJob[];
   /** Outages that started applying to this day with this change. */
   newOutages: Outage[];
 }
 
-export function changeReport(prev: Plan, next: Plan): ChangeReport | null {
+export function changeReport(prev: ViewPlan, next: ViewPlan): ChangeReport | null {
   const before = new Map(prev.jobs.map((j) => [j.id, j]));
   const after = new Set(next.jobs.map((j) => j.id));
   const moved: MovedJob[] = [];
-  const added: BoardJob[] = [];
+  const added: ViewJob[] = [];
   for (const j of next.jobs) {
     const old = before.get(j.id);
     if (!old) added.push(j);

@@ -3,11 +3,12 @@
 import { ArrowRightLeft, CalendarX2, PackageOpen, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { type BoardJob, type Plan, mechanicAccent, pct, ron, statusLabel, toMin } from "./model";
+import { type ViewJob, type ViewPlan, mechanicAccent, pct, ron, statusLabel, toMin } from "./model";
 
 interface Props {
-  job: BoardJob;
-  plan: Plan;
+  /** From /api/board, or from the agent's view: then there is no name or plate, only the reference. */
+  job: ViewJob;
+  plan: ViewPlan;
   /** "moved" or "new" for ~15 seconds after a re-plan lands. */
   change?: "moved" | "new";
   /** The job sits on a lift that is out of service today. */
@@ -56,7 +57,7 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
           <span className="flex min-w-0 items-center gap-1 text-muted-foreground">
             <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", mechanicAccent(plan, job.mechanicId))} />
             <span className="truncate">
-              {mechanic?.name ?? "No mechanic"} · {job.customerName}
+              {mechanic?.name ?? "No mechanic"} · {job.customerName ?? job.customerRef}
             </span>
           </span>
           {stuck && (
@@ -89,8 +90,15 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
           <Detail label="Lift">{lift?.name ?? job.liftId}</Detail>
           <Detail label="Mechanic">{mechanic?.name ?? "Not assigned"}</Detail>
           <Detail label="Customer">
-            {job.customerName}
-            {job.plate ? ` · ${job.plate}` : ""}
+            {job.customerName !== undefined ? (
+              <>
+                {job.customerName}
+                {job.plate ? ` · ${job.plate}` : ""}
+              </>
+            ) : (
+              // Agent's view: the reference and the car, as the agent's tools return them.
+              `${job.customerRef} · ${job.vehicle}`
+            )}
           </Detail>
           <Detail label="Status">{statusLabel(job.status)}</Detail>
           <Detail label="Estimate">

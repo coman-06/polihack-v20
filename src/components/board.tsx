@@ -4,16 +4,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Flip } from "gsap/Flip";
 import { useGSAP } from "@gsap/react";
-import { Ban, CalendarX2, LogIn, PackageOpen, WifiOff } from "lucide-react";
+import { Ban, Bot, CalendarX2, LogIn, PackageOpen, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { AgentViewBanner } from "@/components/board/agent-view-banner";
 import { ChangeStrip } from "@/components/board/change-strip";
 import { JobBlock } from "@/components/board/job-block";
 import { BoardEmpty, BoardError, BoardSignedOut, BoardSkeleton, SIGN_IN_HREF } from "@/components/board/states";
+import { useAgentViewAccess } from "@/components/board/use-agent-view-access";
 import { useBoard, type SampleName } from "@/components/board/use-board";
 import {
   type ChangeReport,
-  type Plan,
+  type ViewPlan,
   DAY_END,
   DAY_START,
   HOURS,
@@ -50,13 +53,13 @@ export function Board() {
   const flipTop = useRef(0);
   const reducedMotion = useRef(false);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const reportBase = useRef<Plan | null>(null);
+  const reportBase = useRef<ViewPlan | null>(null);
   const lastChangeAt = useRef(0);
   const [changes, setChanges] = useState<Map<string, "moved" | "new">>(new Map());
   const [report, setReport] = useState<ChangeReport | null>(null);
 
   // Runs right before a new plan renders: remember where every block is, and what changed.
-  const beforeChange = useCallback((prev: Plan | null, next: Plan) => {
+  const beforeChange = useCallback((prev: ViewPlan | null, next: ViewPlan) => {
     if (!prev || prev.day !== next.day) {
       // First load or a new day: the last summary no longer applies.
       reportBase.current = null;
@@ -88,7 +91,12 @@ export function Board() {
   }, []);
   useEffect(() => () => clearTimeout(highlightTimer.current), []);
 
-  const { plan, error, signedOut, retry, sample, switchSample } = useBoard(beforeChange);
+  // "Agent's view": the same day drawn from exactly what the agent's tools receive.
+  // Only for roles with whole-board access (the lead); off by default.
+  const canAgentView = useAgentViewAccess();
+  const [agentViewOn, setAgentViewOn] = useState(false);
+  const agentView = agentViewOn && canAgentView;
+  const { plan, error, signedOut, retry, sample, switchSample } = useBoard(beforeChange, agentView ? "agent" : "board");
 
   // Reduced motion: no glide, only the highlight. The context reverts this on unmount.
   useGSAP(() => {
@@ -127,15 +135,32 @@ export function Board() {
   );
 
   if (!plan) {
-    if (signedOut) return <BoardSignedOut />;
-    return error ? <BoardError message={error} onRetry={retry} /> : <BoardSkeleton />;
+    const state = signedOut ? <BoardSignedOut /> : error ? <BoardError message={error} onRetry={retry} /> : <BoardSkeleton />;
+    if (!agentView) return state;
+    // The toolbar needs a plan, so keep a way back while the agent's view loads or fails.
+    return (
+      <div className="flex flex-col gap-2">
+        {state}
+        <Button variant="ghost" size="sm" className="self-start" onClick={() => setAgentViewOn(false)}>
+          Back to the normal board
+        </Button>
+      </div>
+    );
   }
 
   return (
     <TooltipProvider delay={150}>
       <section ref={root} aria-label={`Workshop board for ${longDay(plan.day)}`} className="min-w-0 rounded-xl border bg-card text-card-foreground shadow-xs">
-        <Toolbar plan={plan} stale={Boolean(error)} signedOut={signedOut} sample={sample} onSample={switchSample} />
+        <Toolbar
+          plan={plan}
+          stale={Boolean(error)}
+          signedOut={signedOut}
+          sample={sample}
+          onSample={switchSample}
+          agentView={canAgentView && !sample ? { on: agentView, set: setAgentViewOn } : null}
+        />
         {report && <ChangeStrip report={report} plan={plan} stuck={needsNewTime(plan)} onDismiss={() => setReport(null)} />}
+        {agentView && <AgentViewBanner plan={plan} />}
         <Timeline plan={plan} changes={changes} />
         <Legend plan={plan} />
       </section>
@@ -149,12 +174,15 @@ function Toolbar({
   signedOut,
   sample,
   onSample,
+  agentView,
 }: {
-  plan: Plan;
+  plan: ViewPlan;
   stale: boolean;
   signedOut: boolean;
   sample: SampleName | null;
   onSample: (s: SampleName) => void;
+  /** The "Agent's view" switch, or null when this user may not use it. */
+  agentView: { on: boolean; set: (on: boolean) => void } | null;
 }) {
   const waiting = plan.jobs.filter((j) => j.status === "waiting_parts").length;
   const out = plan.lifts.filter((l) => activeOutage(plan, l.id)).length;
@@ -205,6 +233,25 @@ function Toolbar({
           </div>
         </div>
       )}
+      {agentView && (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant={agentView.on ? "default" : "outline"}
+                size="xs"
+                aria-pressed={agentView.on}
+                onClick={() => agentView.set(!agentView.on)}
+                className={cn(agentView.on && "bg-emerald-700 text-white hover:bg-emerald-700/90 dark:bg-emerald-600")}
+              />
+            }
+          >
+            <Bot data-icon="inline-start" aria-hidden />
+            Agent&apos;s view
+          </TooltipTrigger>
+          <TooltipContent side="bottom">Exactly what the agent&apos;s tools receive</TooltipContent>
+        </Tooltip>
+      )}
       {!sample &&
         (signedOut ? (
           <a href={SIGN_IN_HREF} className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive underline-offset-4 hover:underline">
@@ -238,7 +285,7 @@ function useNowMinute(day: string) {
   return now;
 }
 
-function Timeline({ plan, changes }: { plan: Plan; changes: Map<string, "moved" | "new"> }) {
+function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "moved" | "new"> }) {
   const now = useNowMinute(plan.day);
   const placed = plan.jobs.filter(isPlaced);
   const unplaced = plan.jobs.filter((j) => !isPlaced(j));
@@ -340,7 +387,7 @@ function Timeline({ plan, changes }: { plan: Plan; changes: Map<string, "moved" 
   );
 }
 
-function Legend({ plan }: { plan: Plan }) {
+function Legend({ plan }: { plan: ViewPlan }) {
   if (!plan.mechanics.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t px-4 py-2 text-xs text-muted-foreground">
