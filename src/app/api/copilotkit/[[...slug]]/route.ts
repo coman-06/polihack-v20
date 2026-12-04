@@ -29,7 +29,57 @@ const handler = createCopilotRuntimeHandler({
   basePath: "/api/copilotkit",
 });
 
+// Light protection for a public endpoint that spends model tokens: a per-IP
+// limit on agent runs and a cap on message length. It lives in memory per
+// function instance, so it stops a script or a stuck client during the
+// event; it is not a firewall.
+const WINDOW_MS = 60_000;
+const MAX_RUNS_PER_WINDOW = 30;
+const MAX_MESSAGE_CHARS = 2_000;
+const runsByIp = new Map<string, number[]>();
+
+function clientIp(request: Request) {
+  return request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+}
+
+type IncomingMessage = { role?: string; content?: unknown };
+
+function messageLength(m: IncomingMessage): number {
+  if (typeof m.content === "string") return m.content.length;
+  if (Array.isArray(m.content))
+    return m.content.reduce((n: number, part: { text?: unknown }) => n + (typeof part?.text === "string" ? part.text.length : 0), 0);
+  return 0;
+}
+
+async function guard(request: Request): Promise<Response | null> {
+  if (!new URL(request.url).pathname.endsWith("/run")) return null;
+
+  const ip = clientIp(request);
+  const now = Date.now();
+  const recent = (runsByIp.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
+  recent.push(now);
+  if (runsByIp.size > 5_000) runsByIp.clear();
+  runsByIp.set(ip, recent);
+  if (recent.length > MAX_RUNS_PER_WINDOW) {
+    return Response.json(
+      { error: "Too many requests to the assistant. Please wait a minute and try again." },
+      { status: 429, headers: { "retry-after": "60" } },
+    );
+  }
+
+  try {
+    const body = (await request.clone().json()) as { messages?: IncomingMessage[] };
+    const tooLong = (body.messages ?? []).some((m) => m?.role === "user" && messageLength(m) > MAX_MESSAGE_CHARS);
+    if (tooLong) {
+      return Response.json({ error: `Please keep messages under ${MAX_MESSAGE_CHARS} characters.` }, { status: 413 });
+    }
+  } catch {
+    // Not JSON: the runtime answers it.
+  }
+  return null;
+}
+
 export const GET = handler;
-export const POST = handler;
+export const POST = async (request: Request) => (await guard(request)) ?? handler(request);
 export const PATCH = handler;
 export const DELETE = handler;
