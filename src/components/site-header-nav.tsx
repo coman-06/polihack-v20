@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { APP_NAME } from "@/lib/brand";
+import { ThemeToggle } from "./theme-toggle";
 
 const LINKS = [
   { href: "/request", label: "Request a repair" },
@@ -82,14 +83,18 @@ export function SiteHeaderNav({ session }: { session: ReactNode }) {
           </ul>
         </nav>
 
-        <div className="hidden shrink-0 border-l pl-4 whitespace-nowrap lg:block">{session}</div>
+        <div className="hidden shrink-0 items-center gap-3 border-l pl-4 whitespace-nowrap lg:flex">
+          {session}
+          <ThemeToggle className="-mr-2" />
+        </div>
 
+        <ThemeToggle className="ml-auto lg:hidden" />
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-controls="site-menu"
-          className="-mr-2 ml-auto inline-flex size-10 items-center justify-center rounded-md text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 lg:hidden"
+          className="-mr-2 inline-flex size-10 items-center justify-center rounded-md text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 lg:hidden"
         >
           {open ? <X aria-hidden className="size-5" /> : <Menu aria-hidden className="size-5" />}
           <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
