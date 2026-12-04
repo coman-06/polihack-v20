@@ -59,7 +59,8 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
             </span>
           </span>
           {stuck && (
-            <span className="mt-0.5 inline-flex w-fit max-w-full items-center gap-1 rounded-sm bg-destructive px-1 py-px text-[10px] font-semibold text-white">
+            // red-600, not bg-destructive: the dark theme's destructive is too light for white 10 px text.
+            <span className="mt-0.5 inline-flex w-fit max-w-full items-center gap-1 rounded-sm bg-red-600 px-1 py-px text-[10px] font-semibold text-white">
               <CalendarX2 className="size-3 shrink-0" />
               <span className="hidden truncate @[7.5rem]:inline">Needs a new time</span>
               <span className="hidden truncate @[5rem]:inline @[7.5rem]:hidden">New time</span>
