@@ -1,0 +1,60 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Bot, ListChecks } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+// Lead mechanic only: the demo's safety net. When the AI agent misbehaves or the
+// model API is down, this switches this browser's workshop chat to a scripted
+// agent with no AI model (same server tools, same approvals, same permissions).
+// The chat says so on every step; switch back with one click.
+const COOKIE = "agent_mode";
+
+function readOn() {
+  return document.cookie.split(";").some((c) => c.trim() === `${COOKIE}=scripted`);
+}
+
+export function AgentModeToggle() {
+  const [on, setOn] = useState(false);
+  useEffect(() => setOn(readOn()), []);
+
+  function toggle() {
+    const next = !on;
+    document.cookie = next
+      ? `${COOKIE}=scripted; path=/; max-age=${60 * 60 * 24}; samesite=lax`
+      : `${COOKIE}=; path=/; max-age=0; samesite=lax`;
+    setOn(next);
+    toast(next ? "Scripted fallback on" : "AI agent back on", {
+      id: "agent-mode",
+      description: next
+        ? "The chat now runs the server's re-plan in a fixed order, with no AI model. It handles lift outages only."
+        : "Your next message goes to the AI agent.",
+    });
+  }
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant={on ? "secondary" : "ghost"}
+            size="sm"
+            onClick={toggle}
+            aria-pressed={on}
+            className={on ? "border border-amber-500/60 text-amber-700 dark:text-amber-300" : "text-muted-foreground"}
+          />
+        }
+      >
+        {on ? <ListChecks data-icon="inline-start" /> : <Bot data-icon="inline-start" />}
+        {on ? "Scripted fallback on" : "AI agent"}
+      </TooltipTrigger>
+      <TooltipContent>
+        {on
+          ? "No AI model: lift outages run as a fixed script. Click to switch the AI agent back on."
+          : "Switch to the scripted fallback (no AI model) if the agent misbehaves during the demo."}
+      </TooltipContent>
+    </Tooltip>
+  );
+}

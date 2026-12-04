@@ -1,0 +1,209 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { BuiltInAgent, type BuiltInAgentCustomFactoryConfig } from "@copilotkit/runtime/v2";
+import { suggestReplan, type ReplanSuggestion } from "./replan";
+import { applyProposal, createReplanProposal, today } from "./workshop";
+
+// The demo's fallback when the model misbehaves or the API is down: a scripted
+// workshop agent with no AI model. It handles one disruption, a lift out of
+// service, by calling the same server tools as the real agent in a fixed order
+// (plan, propose, wait for the lead mechanic's approval, apply, then offer the
+// jobs that didn't fit their earliest real slot). It speaks AG-UI like the real
+// agent, so the chat shows the same tool lines, approval cards and board moves,
+// and the server enforces the same permissions. It says it is a fallback.
+
+type Factory = BuiltInAgentCustomFactoryConfig["factory"];
+type Ctx = Parameters<Factory>[0];
+type AgEvent = Awaited<ReturnType<Factory>> extends AsyncIterable<infer E> ? E : never;
+type InputMessage = Ctx["input"]["messages"][number];
+type ToolCall = { id: string; function: { name: string; arguments: string } };
+
+const ev = (e: Record<string, unknown>) => e as unknown as AgEvent;
+
+export const FALLBACK_NOTE = "Scripted fallback, no AI model: the same server tools run in a fixed order.";
+
+const HELP = `${FALLBACK_NOTE} In this mode I handle one kind of disruption, a lift out of service. Try: "Lift 2 is broken until Thursday." Switch the AI agent back on for anything else.`;
+
+function* say(text: string) {
+  const messageId = randomUUID();
+  yield ev({ type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
+  yield ev({ type: "TEXT_MESSAGE_CONTENT", messageId, delta: text });
+  yield ev({ type: "TEXT_MESSAGE_END", messageId });
+}
+
+/** One tool call with its arguments, plus its result when the server ran it. */
+function* call(name: string, args: unknown, result?: unknown) {
+  const toolCallId = randomUUID();
+  yield ev({ type: "TOOL_CALL_START", toolCallId, toolCallName: name, parentMessageId: randomUUID() });
+  yield ev({ type: "TOOL_CALL_ARGS", toolCallId, delta: JSON.stringify(args) });
+  yield ev({ type: "TOOL_CALL_END", toolCallId });
+  if (result !== undefined)
+    yield ev({ type: "TOOL_CALL_RESULT", messageId: randomUUID(), toolCallId, role: "tool", content: JSON.stringify(result) });
+}
+
+function text(m: InputMessage): string {
+  const content = (m as { content?: unknown }).content;
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) return content.map((p: { text?: unknown }) => (typeof p?.text === "string" ? p.text : "")).join(" ");
+  return "";
+}
+
+function toolCalls(messages: InputMessage[]): ToolCall[] {
+  return messages.flatMap((m) => (m.role === "assistant" ? (((m as { toolCalls?: ToolCall[] }).toolCalls ?? []) as ToolCall[]) : []));
+}
+
+function resultOf<T>(messages: InputMessage[], toolCallId: string): T | null {
+  const m = messages.find((x) => x.role === "tool" && (x as { toolCallId?: string }).toolCallId === toolCallId);
+  try {
+    return m ? (JSON.parse(text(m)) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+// ---- Understanding "Lift 2 is broken until Thursday" (English or Romanian) ----
+
+const DAY_NAMES: Array<[RegExp, number]> = [
+  [/\b(sunday|sun|duminic[aă])\b/i, 0],
+  [/\b(monday|mon|luni)\b/i, 1],
+  [/\b(tuesday|tue|tues|mar[tț]i)\b/i, 2],
+  [/\b(wednesday|wed|miercuri)\b/i, 3],
+  [/\b(thursday|thu|thurs|joi)\b/i, 4],
+  [/\b(friday|fri|vineri)\b/i, 5],
+  [/\b(saturday|sat|s[aâ]mb[aă]t[aă])\b/i, 6],
+];
+
+function addDays(day: string, n: number) {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+export function parseOutage(message: string, from = today()): { liftId: string; untilDay: string; reason: string } | null {
+  const lift = message.match(/\b(?:lift|l|ridic[aă]torul|ridic[aă]tor|elevatorul|elevator|rampa)\s*(?:nr\.?|no\.?|#)?\s*([1-4])\b/i);
+  if (!lift) return null;
+  let untilDay = from;
+  const iso = message.match(/\b(20\d\d-\d\d-\d\d)\b/);
+  const dm = message.match(/\b(\d{1,2})[./](\d{1,2})\b/);
+  if (iso) untilDay = iso[1];
+  else if (/\b(tomorrow|m[aâ]ine)\b/i.test(message)) untilDay = addDays(from, 1);
+  else if (dm) untilDay = `${from.slice(0, 4)}-${dm[2].padStart(2, "0")}-${dm[1].padStart(2, "0")}`;
+  else {
+    const named = DAY_NAMES.find(([re]) => re.test(message));
+    if (named) {
+      const now = new Date(`${from}T12:00:00Z`).getUTCDay();
+      untilDay = addDays(from, (named[1] - now + 7) % 7);
+    }
+  }
+  if (untilDay < from) untilDay = from;
+  const reason = message.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s/)[0].slice(0, 80) || "reported by staff";
+  return { liftId: `L${lift[1]}`, untilDay, reason };
+}
+
+// ---- The script ----
+
+async function* plan(message: string) {
+  const outage = parseOutage(message);
+  if (!outage) {
+    yield* say(HELP);
+    return;
+  }
+  const suggestion = await suggestReplan(outage);
+  yield* call("plan_around_outage", outage, suggestion);
+  if ("error" in suggestion) {
+    yield* say(`${FALLBACK_NOTE} The server couldn't plan this: ${(suggestion as { error: string }).error}`);
+    return;
+  }
+  const s = suggestion as ReplanSuggestion;
+  if (!s.changes.length) {
+    yield* say(`${FALLBACK_NOTE} ${s.summary}`);
+    return;
+  }
+  yield* propose(s.summary, s.outage, s.changes);
+}
+
+async function* propose(
+  summary: string,
+  outage: ReplanSuggestion["outage"] | undefined,
+  changes: Array<{ jobId: string; day: string; start: string; liftId: string; mechanicId: string; messageDraft?: string }>,
+) {
+  const args = {
+    summary,
+    ...(outage ? { outage } : {}),
+    changes: changes.map(({ jobId, day, start, liftId, mechanicId, messageDraft }) => ({ jobId, day, start, liftId, mechanicId, messageDraft })),
+  };
+  const saved = await createReplanProposal(args);
+  yield* call("propose_replan", args, saved);
+  if (!saved.ok) {
+    yield* say(`${FALLBACK_NOTE} The server rejected the plan: ${(saved.problems ?? []).slice(0, 3).join("; ")}`);
+    return;
+  }
+  yield* say(`${FALLBACK_NOTE} Here is the plan for your approval.`);
+  yield* call("request_approval", { proposalId: saved.proposalId });
+}
+
+async function* afterDecision(messages: InputMessage[], decision: { decision?: string; proposalId?: string }) {
+  if (decision.decision !== "approved" || !decision.proposalId) {
+    yield* say("Rejected: nothing on the board changed. Tell me what to change, or switch the AI agent back on.");
+    return;
+  }
+  const applied = await applyProposal(decision.proposalId);
+  yield* call("apply_proposal", { proposalId: decision.proposalId }, applied);
+  if (!applied.ok) {
+    yield* say(`The server refused to apply it: ${applied.reason}`);
+    return;
+  }
+  yield* say(
+    `Applied: ${applied.applied.length} jobs moved${applied.outageRecorded ? ", outage recorded" : ""}, ${applied.messagesQueued} customer message(s) queued.`,
+  );
+
+  // After the outage plan, offer the jobs that didn't fit their earliest real slot,
+  // once. The lead mechanic can untick any of them on the approval card.
+  const calls = toolCalls(messages);
+  const lastPlanAt = calls.map((c) => c.function.name).lastIndexOf("plan_around_outage");
+  if (lastPlanAt < 0) return;
+  const proposalsSincePlan = calls.slice(lastPlanAt).filter((c) => c.function.name === "propose_replan").length;
+  if (proposalsSincePlan !== 1) return;
+  const s = resultOf<ReplanSuggestion>(messages, calls[lastPlanAt].id);
+  const offers = (s?.unplaced ?? []).filter((u) => u.options[0]);
+  if (!offers.length) return;
+  const changes = offers.map((u) => {
+    const o = u.options[0];
+    const when = o.label.split(" on ")[0]; // "Mon 07.12 at 10:30"
+    return {
+      jobId: u.jobId,
+      day: o.day,
+      start: o.start,
+      liftId: o.liftId,
+      mechanicId: o.mechanicId,
+      messageDraft: `Hello {{customer_name}}, one of our lifts is out of service, so your ${u.vehicle} (${u.work}) is now booked for ${when}. If that time doesn't suit you, ask for another one on your My car page.`,
+    };
+  });
+  const summary = `${offers.map((u) => `${u.jobId} (${u.vehicle})`).join(" and ")} ${offers.length === 1 ? "doesn't" : "don't"} fit before ${s!.outage.liftId} is back. Earliest real slots: ${offers.map((u) => `${u.jobId} ${u.options[0].label}`).join("; ")}.`;
+  yield* propose(summary, undefined, changes);
+}
+
+async function* script(ctx: Ctx) {
+  const messages = ctx.input.messages;
+  const last = messages[messages.length - 1];
+  if (!last) return;
+  if (last.role === "tool") {
+    const id = (last as { toolCallId?: string }).toolCallId;
+    const answered = toolCalls(messages).find((c) => c.id === id);
+    if (answered?.function.name === "request_approval") {
+      yield* afterDecision(messages, resultOf(messages, id!) ?? {});
+    }
+    return;
+  }
+  if (last.role === "user") yield* plan(text(last));
+}
+
+export function createScriptedWorkshopAgent() {
+  return new BuiltInAgent({ type: "custom", name: "Workshop agent (scripted fallback)", factory: (ctx) => script(ctx) });
+}
+
+/** The fallback is on when the env says so (API down), or for one browser via a cookie the lead mechanic sets. */
+export function scriptedFallbackOn(request: Request) {
+  if (process.env.AGENT_FALLBACK === "scripted") return true;
+  return /(?:^|;\s*)agent_mode=scripted(?:;|$)/.test(request.headers.get("cookie") ?? "");
+}
