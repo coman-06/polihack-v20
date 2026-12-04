@@ -1,6 +1,7 @@
 "use client";
 
 import { CopilotChat, randomUUID, useAgent, useCopilotKit } from "@copilotkit/react-core/v2";
+import { useEffect, useRef } from "react";
 import { EyeOff, Sparkles, Stethoscope, Tag } from "lucide-react";
 import { FRONTDESK, useFrontDeskTools } from "@/components/frontdesk-tools";
 
@@ -23,12 +24,25 @@ export function RequestView({ firstName }: { firstName: string }) {
   const { agent } = useAgent({ agentId: FRONTDESK });
   const { copilotkit } = useCopilotKit();
   const empty = agent.messages.length === 0;
+  const chatRef = useRef<HTMLDivElement>(null);
+
+  // The chat swaps its input for a new one when the first message moves it out of the
+  // welcome view, and keyboard focus falls to the page. Put it back in the new input.
+  useEffect(() => {
+    if (empty || document.activeElement !== document.body) return;
+    const id = requestAnimationFrame(() => chatRef.current?.querySelector("textarea")?.focus());
+    return () => cancelAnimationFrame(id);
+  }, [empty]);
   const name = firstName.split(" ")[0];
 
   async function send(text: string) {
     if (agent.isRunning) return;
     agent.addMessage({ id: randomUUID(), role: "user", content: text });
-    await copilotkit.runAgent({ agent });
+    try {
+      await copilotkit.runAgent({ agent });
+    } catch {
+      // The chat shows its own friendly error; nothing else to do here.
+    }
   }
 
   return (
@@ -73,7 +87,7 @@ export function RequestView({ firstName }: { firstName: string }) {
         </section>
       )}
 
-      <div className="flex min-h-[32rem] flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-xs">
+      <div ref={chatRef} className="flex min-h-[32rem] flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-xs">
         <CopilotChat
           agentId={FRONTDESK}
           className="h-full min-h-0 flex-1"

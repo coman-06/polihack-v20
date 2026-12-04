@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ToolCallStatus, useHumanInTheLoop, useRenderTool } from "@copilotkit/react-core/v2";
 import { z } from "zod";
-import { AlertTriangle, CalendarCheck, CalendarClock, CheckCircle2, Loader2, Search, Wrench } from "lucide-react";
+import { AlertTriangle, CalendarCheck, CalendarClock, Check, CheckCircle2, Loader2, Search, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { CATALOG, priceLabel } from "@/lib/catalog";
@@ -36,20 +36,31 @@ function SlotPicker({
   onPick: (s: SlotOption) => Promise<{ ok: true; result: unknown } | { ok: false; error: string }>;
   doneLabel: string;
 }) {
-  const [busy, setBusy] = useState<string | null>(null);
+  const id = useId();
+  const [selected, setSelected] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const doneRef = useRef<HTMLParagraphElement>(null);
+  const chosen = slots.find((s) => slotKey(s) === selected) ?? null;
 
-  async function pick(s: SlotOption) {
-    setBusy(`${s.day} ${s.start}`);
+  // The time buttons disappear once it's saved: move focus to the confirmation so
+  // keyboard and screen reader users aren't left on nothing.
+  useEffect(() => {
+    if (done) doneRef.current?.focus();
+  }, [done]);
+
+  async function confirm() {
+    if (!chosen || busy) return;
+    setBusy(true);
     setError(null);
-    const r = await onPick(s);
-    setBusy(null);
+    const r = await onPick(chosen);
+    setBusy(false);
     if (!r.ok) {
       setError(r.error);
       return;
     }
-    setDone(`${fmtDay(s.day)} at ${s.start}`);
+    setDone(`${fmtDay(chosen.day)} at ${chosen.start}`);
     await respond?.(r.result);
   }
 
@@ -60,62 +71,107 @@ function SlotPicker({
           <Icon className="size-4" aria-hidden />
         </span>
         <div className="min-w-0">
-          <p className="font-medium text-pretty">{title}</p>
+          <p id={`${id}-title`} className="font-medium text-pretty">
+            {title}
+          </p>
           <p className="text-pretty text-muted-foreground">{subtitle}</p>
         </div>
       </div>
       <div className="flex flex-col gap-3 px-3.5 py-3">
         {done ? (
-          <p className="flex items-center gap-2 font-medium text-emerald-700 dark:text-emerald-300" role="status">
+          <p
+            ref={doneRef}
+            tabIndex={-1}
+            role="status"
+            className="flex items-center gap-2 rounded font-medium text-emerald-700 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-emerald-300"
+          >
             <CheckCircle2 className="size-4 shrink-0" aria-hidden />
             {doneLabel} {done}.
           </p>
         ) : respond ? (
           <>
             {slots.length ? (
-              <>
-                <p className="text-xs font-medium text-muted-foreground">Pick a time</p>
+              // Native radios: Tab reaches the group, arrow keys choose, and the choice is announced.
+              <fieldset disabled={busy} className="flex flex-col gap-2">
+                <legend className="mb-2 text-xs font-medium text-muted-foreground">
+                  Pick a time<span className="sr-only"> for {title}</span>
+                </legend>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {slots.map((s) => {
-                    const key = `${s.day} ${s.start}`;
+                    const key = slotKey(s);
                     return (
-                      <button
-                        key={`${s.day}${s.start}`}
-                        type="button"
-                        disabled={busy !== null}
-                        onClick={() => pick(s)}
+                      <label
+                        key={key}
                         className={cn(
-                          "flex flex-col items-start rounded-lg border px-3 py-2 text-left transition-colors outline-none hover:border-emerald-600/50 hover:bg-emerald-500/5 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
-                          busy === key && "border-emerald-600/60 bg-emerald-500/10 opacity-100",
+                          "relative flex cursor-pointer flex-col items-start rounded-lg border px-3 py-2 transition-colors hover:border-emerald-600/50 hover:bg-emerald-500/5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[:disabled]:cursor-default has-[:disabled]:opacity-60",
+                          selected === key &&
+                            "border-emerald-600 bg-emerald-500/10 ring-1 ring-emerald-600 dark:border-emerald-400 dark:ring-emerald-400",
                         )}
                       >
-                        <span className="text-xs text-muted-foreground">{fmtDay(s.day)}</span>
-                        <span className="flex items-center gap-1.5 font-medium tabular-nums">
-                          {busy === key && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
-                          {busy === key ? "Saving…" : s.start}
+                        <input
+                          type="radio"
+                          name={`${id}-slot`}
+                          value={key}
+                          checked={selected === key}
+                          onChange={() => setSelected(key)}
+                          className="sr-only"
+                        />
+                        <span aria-hidden className="text-xs text-muted-foreground">
+                          {fmtDay(s.day)}
                         </span>
-                      </button>
+                        <span aria-hidden className="flex items-center gap-1.5 font-medium tabular-nums">
+                          {selected === key && <Check className="size-3.5 text-emerald-700 dark:text-emerald-300" />}
+                          {s.start}
+                        </span>
+                        <span className="sr-only">
+                          {fmtLongDay(s.day)}, {s.start}
+                        </span>
+                      </label>
                     );
                   })}
                 </div>
-              </>
+              </fieldset>
             ) : (
               <p className="text-muted-foreground">No free times in the next few days.</p>
             )}
-            <Button
-              size="sm"
-              variant="ghost"
-              className="self-start text-muted-foreground"
-              disabled={busy !== null}
-              onClick={() => respond({ done: false, reason: "The customer wants another time" })}
-            >
-              None of these work
-            </Button>
             {error && (
-              <p role="alert" className="text-destructive">
-                {error}
-              </p>
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-red-700 dark:text-red-300"
+              >
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <p className="text-pretty">
+                  {error}
+                </p>
+              </div>
             )}
+            <div className="flex flex-wrap items-center gap-2">
+              {slots.length > 0 && (
+                <Button size="sm" disabled={!chosen || busy} onClick={confirm} aria-describedby={`${id}-title`}>
+                  {busy ? (
+                    <>
+                      <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden />
+                      Saving…
+                    </>
+                  ) : chosen ? (
+                    <>
+                      {error ? "Try again:" : "Confirm"} {fmtDay(chosen.day)} at {chosen.start}
+                    </>
+                  ) : (
+                    "Pick a time first"
+                  )}
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-muted-foreground"
+                disabled={busy}
+                onClick={() => respond({ done: false, reason: "The customer wants another time" })}
+              >
+                None of these work
+              </Button>
+            </div>
           </>
         ) : (
           <p className="text-xs text-muted-foreground">Closed.</p>
@@ -125,22 +181,36 @@ function SlotPicker({
   );
 }
 
+const slotKey = (s: SlotOption) => `${s.day} ${s.start}`;
+
+/** "Monday 7 December": what a screen reader says for a slot. */
+const fmtLongDay = (day: string) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+
 async function post(url: string, body: unknown) {
-  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const json = await res.json().catch(() => ({}));
-  return res.ok ? ({ ok: true, json } as const) : ({ ok: false, error: (json.error as string) ?? "Something went wrong, try again." } as const);
+  try {
+    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const json = await res.json().catch(() => ({}));
+    return res.ok
+      ? ({ ok: true, json } as const)
+      : ({ ok: false, error: (json.error as string) ?? "Something went wrong on our side." } as const);
+  } catch {
+    // Offline, or the request never reached us: nothing was saved.
+    return { ok: false, error: "We couldn't reach the workshop, so nothing was saved. Check your connection." } as const;
+  }
 }
 
 const Skeleton = () => (
-  <div className="overflow-hidden rounded-xl border bg-card" aria-busy="true" aria-label="Preparing your booking card">
-    <div className="flex items-center gap-3 border-b px-3.5 py-3">
+  <div role="status" className="overflow-hidden rounded-xl border bg-card" aria-busy="true">
+    <span className="sr-only">Preparing your booking card…</span>
+    <div aria-hidden className="flex items-center gap-3 border-b px-3.5 py-3">
       <div className="size-8 animate-pulse rounded-lg bg-muted" />
       <div className="flex-1 space-y-1.5">
         <div className="h-3.5 w-40 animate-pulse rounded bg-muted" />
         <div className="h-3 w-56 max-w-full animate-pulse rounded bg-muted" />
       </div>
     </div>
-    <div className="grid grid-cols-2 gap-2 px-3.5 py-3 sm:grid-cols-3">
+    <div aria-hidden className="grid grid-cols-2 gap-2 px-3.5 py-3 sm:grid-cols-3">
       {[0, 1, 2].map((i) => (
         <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />
       ))}
@@ -163,7 +233,12 @@ export function useFrontDeskTools() {
     render: ({ args, status, respond }) => {
       if (status === ToolCallStatus.InProgress || !args.catalogId || !args.slots) return <Skeleton />;
       const entry = CATALOG.find((e) => e.id === args.catalogId);
-      if (!entry) return <p className="text-sm text-destructive">Unknown service.</p>;
+      if (!entry)
+        return (
+          <p className="rounded-lg border bg-card px-3.5 py-3 text-sm text-muted-foreground">
+            We couldn&apos;t show this booking card. Ask again, or describe the problem in other words.
+          </p>
+        );
       return (
         <SlotPicker
           icon={CalendarCheck}
@@ -236,7 +311,7 @@ export function useFrontDeskTools() {
         {parameters?.safety && (
           <p
             role="alert"
-            className="flex items-start gap-3 border-t border-destructive/30 bg-destructive/10 px-3.5 py-3 font-medium text-pretty text-destructive"
+            className="flex items-start gap-3 border-t border-destructive/30 bg-destructive/10 px-3.5 py-3 font-medium text-pretty text-red-700 dark:text-red-300"
           >
             <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
             For your safety, don&apos;t drive the car if braking, steering or visibility feel wrong, or if you notice smoke or a

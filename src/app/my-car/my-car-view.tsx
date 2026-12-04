@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CopilotSidebar, randomUUID, useAgent, useCopilotKit } from "@copilotkit/react-core/v2";
 import { ArrowRight, Bell, CalendarClock, CalendarPlus, Car, Clock, RotateCw, TriangleAlert } from "lucide-react";
@@ -34,6 +34,23 @@ const STATUS: Record<string, string> = {
   done: "Ready",
 };
 
+type LoadError = "network" | "server" | "signed-out";
+
+const LOAD_ERROR: Record<LoadError, { title: string; body: string }> = {
+  network: {
+    title: "We couldn't reach the workshop",
+    body: "Check your connection and try again. Your bookings are safe; nothing changed.",
+  },
+  server: {
+    title: "Your bookings couldn't load",
+    body: "Something went wrong on our side. Try again in a moment; your bookings are safe.",
+  },
+  "signed-out": {
+    title: "You're signed out",
+    body: "Sign in again to see your bookings and the workshop's messages.",
+  },
+};
+
 /** A message from the last 24 hours counts as new. */
 const isFresh = (m: { at: string }) => Date.now() - new Date(m.at).getTime() < 24 * 60 * 60 * 1000;
 
@@ -42,17 +59,38 @@ export function MyCarView() {
   const { agent } = useAgent({ agentId: FRONTDESK });
   const { copilotkit } = useCopilotKit();
   const [data, setData] = useState<MyCar | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LoadError | null>(null);
+  const [retrying, setRetrying] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const sidebarRef = useRef<HTMLDivElement>(null);
 
+  // The closed sidebar is hidden from screen readers but its input and buttons stay
+  // in the Tab order (axe: aria-hidden-focus). Make it inert while closed.
+  useEffect(() => {
+    sidebarRef.current?.querySelector("aside")?.toggleAttribute("inert", !chatOpen);
+  }, [chatOpen, data]);
+
+  // Never shows the raw error: a friendly message for each kind of failure.
   const load = useCallback(
     () =>
-      fetch("/api/my-car")
-        .then(async (r) => (r.ok ? r.json() : Promise.reject((await r.json()).error)))
-        .then((d) => (setData(d), setError(null)))
-        .catch((e) => setError(String(e))),
+      fetch("/api/my-car", { cache: "no-store" })
+        .then(async (r): Promise<LoadError | MyCar> =>
+          r.status === 401 ? "signed-out" : r.ok ? ((await r.json()) as MyCar) : "server",
+        )
+        .catch((): LoadError => "network")
+        .then((result) => {
+          if (typeof result === "string") return setError(result);
+          setData(result);
+          setError(null);
+        }),
     [],
   );
+
+  async function retry() {
+    setRetrying(true);
+    await load();
+    setRetrying(false);
+  }
 
   useEffect(() => {
     load();
@@ -67,24 +105,34 @@ export function MyCarView() {
       role: "user",
       content: `I'd like another time for booking ${b.jobId} (${b.service}, ${b.car}, now ${b.start ? `${fmtDay(b.day)} ${b.start}` : "not scheduled"}).`,
     });
-    await copilotkit.runAgent({ agent });
+    try {
+      await copilotkit.runAgent({ agent });
+    } catch {
+      // The chat shows its own error; the page stays as it is.
+    }
     load();
   }
 
   if (error && !data) {
+    const copy = LOAD_ERROR[error];
     return (
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-10 sm:px-6 sm:py-14">
         <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card px-6 py-14 text-center">
-          <TriangleAlert className="size-8 text-destructive" aria-hidden />
+          <TriangleAlert className="size-8 text-red-700 dark:text-red-300" aria-hidden />
           <div>
-            <p className="font-medium">Your bookings couldn&apos;t load</p>
-            <p className="mt-1 text-sm text-muted-foreground">Check your connection and try again. Your bookings are safe.</p>
-            <p className="mt-1 font-mono text-xs text-muted-foreground/80">{error}</p>
+            <h1 className="font-medium">{copy.title}</h1>
+            <p className="mt-1 max-w-[44ch] text-sm text-pretty text-muted-foreground">{copy.body}</p>
           </div>
-          <Button size="sm" variant="outline" onClick={load}>
-            <RotateCw data-icon="inline-start" />
-            Try again
-          </Button>
+          {error === "signed-out" ? (
+            <Link href="/sign-in?next=/my-car" className={buttonVariants({ size: "sm" })}>
+              Sign in again
+            </Link>
+          ) : (
+            <Button size="sm" variant="outline" onClick={retry} disabled={retrying}>
+              <RotateCw data-icon="inline-start" aria-hidden className={cn(retrying && "animate-spin")} />
+              {retrying ? "Trying again…" : "Try again"}
+            </Button>
+          )}
         </div>
       </main>
     );
@@ -104,6 +152,31 @@ export function MyCarView() {
           another one.
         </p>
       </header>
+
+      {data && error && (
+        // A later refresh failed: keep what we have, and say so.
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm"
+        >
+          <TriangleAlert className="size-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden />
+          <p className="min-w-0 flex-1 text-pretty">
+            {error === "signed-out"
+              ? "You're signed out, so this page can't update."
+              : "We couldn't refresh this page. You're seeing your bookings as they were a moment ago."}
+          </p>
+          {error === "signed-out" ? (
+            <Link href="/sign-in?next=/my-car" className={buttonVariants({ size: "sm", variant: "outline" })}>
+              Sign in again
+            </Link>
+          ) : (
+            <Button size="sm" variant="outline" onClick={retry} disabled={retrying}>
+              <RotateCw data-icon="inline-start" aria-hidden className={cn(retrying && "animate-spin")} />
+              {retrying ? "Trying again…" : "Try again"}
+            </Button>
+          )}
+        </div>
+      )}
 
       {!data ? (
         <MyCarSkeleton />
@@ -131,7 +204,7 @@ export function MyCarView() {
                   From the workshop
                 </h2>
                 {fresh.length > 0 && (
-                  <span className="ml-auto rounded-full bg-amber-500 px-2 py-0.5 text-xs font-medium text-white dark:text-amber-950">
+                  <span className="ml-auto rounded-full bg-amber-400 px-2 py-0.5 text-xs font-medium text-amber-950">
                     {fresh.length} new
                   </span>
                 )}
@@ -204,7 +277,7 @@ export function MyCarView() {
                       <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/30 px-4 py-2.5">
                         <p className="text-xs text-muted-foreground">Doesn&apos;t suit you?</p>
                         <Button size="sm" variant="outline" disabled={agent.isRunning} onClick={() => askForAnotherTime(b)}>
-                          <CalendarClock data-icon="inline-start" />
+                          <CalendarClock data-icon="inline-start" aria-hidden />
                           Ask for another time
                         </Button>
                       </div>
@@ -238,7 +311,9 @@ export function MyCarView() {
         </>
       )}
 
-      <CopilotSidebar agentId={FRONTDESK} open={chatOpen} onOpenChange={setChatOpen} />
+      <div ref={sidebarRef} className="contents">
+        <CopilotSidebar agentId={FRONTDESK} open={chatOpen} onOpenChange={setChatOpen} />
+      </div>
     </main>
   );
 }
@@ -266,7 +341,8 @@ function StatusPill({ status }: { status: string }) {
 
 function MyCarSkeleton() {
   return (
-    <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading your bookings">
+    <div role="status" aria-busy="true" className="flex flex-col gap-3">
+      <span className="sr-only">Loading your bookings…</span>
       <Skeleton className="h-6 w-28" />
       {[0, 1].map((i) => (
         <div key={i} className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:justify-between">
