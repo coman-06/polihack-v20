@@ -1,44 +1,61 @@
 # Workshop desk
 
-**An agent-native website for an independent car repair workshop with no front-desk advisor. An AI agent offers slots for the simple jobs, sends anything complex to a mechanic without guessing, and re-plans the day when a lift breaks. A human confirms every change.**
-
-**Live:** https://polihack-v20-afgan-king-kebab.vercel.app (demo accounts on `/sign-in`)
-
+An agent-native website for an independent car repair workshop with no front-desk advisor.
+An AI agent offers price ranges and free slots for simple jobs, and sends anything complex to a mechanic without guessing.
+When a lift breaks, it re-plans the day. A human confirms every change, and the agents never see customers' personal data.
 Built in 48 hours at PoliHack v.20 (WebDev with AI category, Dec 4–6, 2026).
+
+> [!TIP]
+> **Try it in 2 minutes** on the live site: **https://polihack-v20-afgan-king-kebab.vercel.app**
+>
+> Demo accounts, one click each on `/sign-in`: **Demo customer · Dorin** (a Ford Focus), **Mechanic · Andrei P.**, **Lead mechanic · Ioana M.**
+>
+> 1. Sign in as **Demo customer · Dorin**. On *Request a repair*, send `mi s-a ars becul de la stop`: the agent shows a price range and free slots on a booking card. Don't click Confirm; that books a real slot in the shared demo.
+> 2. Reload the page for a fresh chat and send `the car shakes and smells burnt when braking`: no diagnosis and no repair price. It shows a fixed safety notice and offers a diagnostic appointment with a mechanic.
+> 3. Click **Sign out** and sign in as **Lead mechanic · Ioana M.** On `/workshop`, look at the day's board: lifts, mechanics and every job.
+> 4. Open `/capabilities`: who may do what, and what the agent may never do. The server enforces this same table.
+> 5. Open `/activity`: every proposal, approval and change, and under **Refused**, what the server turned down and why.
+>
+> A re-plan (`Lift 2 is broken until Thursday` in the workshop chat, then **Approve**) changes the shared demo day for everyone. If you try it, put the day back with **Reset demo data** in the `/workshop` header (lead mechanic only).
+
+**Contents:** [Purpose](#purpose) · [Capability mapping](#capability-mapping) · [Agent execution](#agent-execution) · [Interoperability: AG-UI and A2UI](#interoperability-ag-ui-and-a2ui) · [Architecture](#architecture) · [GDPR by design](#gdpr-by-design) · [Testing](#testing) · [Tech stack](#tech-stack) · [Run locally](#run-locally)
 
 <!-- screenshot: board after re-plan -->
 
-## The problem, and how it's solved today
+## Purpose
+
+### The problem, and how it's solved today
 
 Small independent workshops often have no front desk. The phone is answered by a mechanic between jobs, and bookings live in a notebook, a wall calendar or workshop software. When a lift breaks or a mechanic is out, someone works out by hand which jobs move, then phones every customer. Booking platforms let people pick a time online, but none of the tools we found decides what moves and asks a human to approve ([our research](docs/research.md)).
 
 - In the US, auto repair businesses drop the ball on **nearly 30%** of calls from customers asking for service, and **68%** of callers who don't get through on the first try don't call back (8.7 million calls to 11 brands, 2019). [Marchex, via Auto Service World](https://www.autoserviceworld.com/phone-fails-lead-to-missed-automotive-service-revenue-report/)
 - Romanian drivers use online booking when it exists: **65+ online bookings a day** in BMW's Romanian service network. [Newsweek România](https://newsweek.ro/auto/o-aplicatie-inventata-si-dezvoltata-in-romania-digitalizeaza-serviceurile-auto-din-intreaga-lume)
 
-## What the app does
+### What the app does
 
 - **Customers** start on the home page (`/`), sign in (`/sign-in`), describe the problem in their own words to the front-desk agent and confirm a slot with one click (`/request`). On **My car** (`/my-car`) they see their bookings and the workshop's messages, and can ask for another time.
 - **Mechanics** see their own jobs in a panel on `/workshop`, mark them started or done (done queues a "ready for pickup" message), and report a problem from a dialog ("Lift 2 is broken", "running 30 minutes late", "parts didn't arrive") that goes to the workshop agent.
 - **The lead mechanic** sees the whole board, including customers' names, approves or rejects every re-plan the agent proposes, and can reset the demo data from the `/workshop` header.
-- **Everyone on staff** can read the **activity log** (`/activity`): every proposal, approval, change and refusal, by references only.
+- **Everyone on staff** can read the **activity log** (`/activity`): every proposal, approval, change and refusal, by references only, with filters for All, Agent, People and Refused.
+- **The lead mechanic** can also switch the workshop chat to a **scripted fallback** with no AI model if the model API fails during the demo (see [Agent execution](#agent-execution)).
 - **Judges and visitors** can read **How it works** (`/how-it-works`: the agents, the protocols, the approval flow, GDPR) and the live **Capabilities** table (`/capabilities`).
 - **The agent** does the front desk's work: it sorts requests, finds free slots, re-plans the day and drafts the customer messages. It never diagnoses, and it never sees personal data.
 
-### Workflow 1: a customer request, with the diagnosis failsafe
+#### Workflow 1: a customer request, with the diagnosis failsafe
 
 1. The customer describes the problem. The agent reads the service catalog.
 2. **Simple** (exactly one catalog service, such as an oil change or a bulb, and no other symptom): the agent shows the price range and real free slots.
 3. **Complex, vague or safety-related** (a noise, a smell, a warning light, several problems at once): the agent gives **no diagnosis and no price**. It calls `redirect_to_mechanic` and offers a diagnostic appointment. If brakes, steering, smoke, fuel smell, overheating or red warning lights are mentioned, the app shows fixed safety advice that the model doesn't write.
 4. The customer picks a time on a card and clicks **Confirm**. Only that click books the job; the agent has no booking tool. If none of the times work, the agent looks for later ones.
 
-### Workflow 2: a disruption, a re-plan, an approval, the customer told
+#### Workflow 2: a disruption, a re-plan, an approval, the customer told
 
 1. A mechanic or the lead mechanic reports a disruption, in the workshop chat or with the mechanic panel's **Report a problem**.
-2. For a lift outage, the agent calls `plan_around_outage`: the server places every job it can on another lift (same day, same mechanic first, the nearest later time), checks the result with the same rules as any proposal, drafts the customer messages, and lists the jobs that don't fit with 3 real options each. For other disruptions the agent reads the day (`get_day_plan`) and works the plan out itself.
+2. For a lift outage, the agent calls `plan_around_outage`: the server places every job it can on another lift (same day, same mechanic first, the nearest later time), checks the result with the same rules as any proposal, drafts the customer messages, and lists the jobs that don't fit with up to 3 real options each. For other disruptions the agent reads the day (`get_day_plan`) and works the plan out itself.
 3. The agent saves the proposal (`propose_replan`). The server checks every change (skills, shifts, lift kind, outages, overlaps) and returns problems for the agent to fix.
-4. The run **pauses** on an approval card (`request_approval`). The lead mechanic approves, rejects, or leaves out single changes. On the live site the card is up about 6 seconds after "Lift 2 is broken until Thursday".
+4. The run **pauses** on an approval card (`request_approval`). The lead mechanic approves, rejects, or leaves out single changes. On the live site the card is up about 7 seconds after "Lift 2 is broken until Thursday" ([demo script](docs/demo-script.md)).
 5. Only after approval does the agent call `apply_proposal`: the board animates to the new plan, the lift outage is recorded, and the server fills each customer's first name into the agent's draft and queues the message.
-6. For each job that didn't fit, the agent draws an options card (A2UI) with the 3 options as buttons. A click sends the choice back to the agent, which proposes that move the same way (approval, then apply).
+6. For each job that didn't fit, the agent draws an options card (A2UI) with its options as buttons. A click sends the choice back to the agent, which proposes that move the same way (approval, then apply).
 7. The customer sees the new time and the message on **My car**. If it doesn't suit them, **Ask for another time** opens the front desk: it finds the booking (`my_bookings`), looks up free times (`find_new_times`) and shows a card (`confirm_move`). Only the customer's click moves the booking.
 
 ## Capability mapping
@@ -55,6 +72,7 @@ Who may do what. **Own only** = only their own car, booking or job. **Needs appr
 | Move an appointment | Own only | No | Yes | **Needs approval** (the customer confirms the new time) |
 | Diagnose a complex or vague fault | No | Yes | Yes | **Never** (redirects to a mechanic instead of guessing) |
 | Report a disruption (lift down, delay, absence) | No | Yes | Yes | **Never** |
+| Mark a job as started or done | No | Own only | Yes | **Never** (the customer is told automatically when their car is ready) |
 | Re-plan the workshop's jobs | No | No | Yes | **Needs approval** (the lead mechanic approves) |
 | Order a part | No | Yes | Yes | **Needs approval** (alone up to 300 RON; the lead mechanic approves above) |
 | Send a customer message | No | No | Yes | **Needs approval** (drafts with `{{customer_name}}`; sent when the change is approved) |
@@ -73,7 +91,7 @@ There are two agents. Each is built per request from the signed session cookie, 
 
 | Tool | Runs on | What it does |
 | --- | --- | --- |
-| `plan_around_outage` | Server | For a lift that's out of service: computes a complete re-plan (every affected job that fits, same day and same mechanic first), checks it with the same rules as `propose_replan`, drafts the customer messages, and returns the jobs that don't fit with 3 real options each. Nothing changes yet. |
+| `plan_around_outage` | Server | For a lift that's out of service: computes a complete re-plan (every affected job that fits, same day and same mechanic first), checks it with the same rules as `propose_replan`, drafts the customer messages, and returns the jobs that don't fit with up to 3 real options each. Nothing changes yet. |
 | `get_day_plan` | Server | Reads lifts, mechanics (skills, shifts), outages and every job. Customers appear as references only. |
 | `propose_replan` | Server | Saves a proposal. Nothing on the board changes. The server checks skills, shifts, lift kind, outages and overlaps, and refuses texts containing phone numbers, emails or plates. |
 | `request_approval` | Browser | Shows the proposal to the lead mechanic and **pauses the run** until they decide. |
@@ -108,16 +126,16 @@ The front desk has no tool that books, moves, prices outside the catalog or diag
 - Approval by anyone except the lead mechanic.
 - A booking or a move to a slot that was just taken, a move of someone else's booking, and a move of a job that has already started.
 
-**Activity log:** every action by the agent or a person, allowed or refused, is written to the `activity_log` table with references only (who, what, target, allowed, why). Staff read it through `/api/activity`.
+**Activity log:** the agent's and people's actions, allowed or refused, are written to the `activity_log` table with references only (who, what, target, allowed, why). Staff read it on `/activity` (through `/api/activity`), where the **Refused** filter lists the refused ones with the server's reason.
 
-**If the model fails: the scripted fallback.** A live demo can't depend on a model API answering. The lead mechanic can click **AI agent** in the `/workshop` header to switch their own browser to **Scripted fallback on** (a cookie; `AGENT_FALLBACK=scripted` does it for everyone if the API is down). The workshop chat then runs a scripted agent with no AI model ([`scripted-agent.ts`](src/lib/scripted-agent.ts)). It handles one disruption, a lift out of service ("Lift 2 is broken until Thursday"), by calling the same server tools in a fixed order: `plan_around_outage`, `propose_replan`, `request_approval`, `apply_proposal`, then one more proposal with the earliest real slot for each job that didn't fit, approved the same way. It speaks AG-UI like the real agent, so the chat shows the same tool lines and approval cards and the board moves the same way, and the server enforces the same permissions. Every step says it's the scripted fallback, and one click switches the AI agent back on.
+**If the model fails: the scripted fallback.** A live demo can't depend on a model API answering. The lead mechanic can click **AI agent** in the `/workshop` header to switch their own browser to **Scripted fallback on** (a cookie; `AGENT_FALLBACK=scripted` does it for everyone if the API is down). The workshop chat then runs a scripted agent with no AI model ([`scripted-agent.ts`](src/lib/scripted-agent.ts)). It handles one disruption, a lift out of service ("Lift 2 is broken until Thursday"), by calling the same server tools in a fixed order: `plan_around_outage`, `propose_replan`, `request_approval`, `apply_proposal`, then one more proposal with the earliest real slot for each job that didn't fit, approved the same way. It speaks AG-UI like the real agent, so the chat shows the same tool lines and approval cards and the board moves the same way, and the server enforces the same permissions. The header switch reads "Scripted fallback on", every plan it proposes says "Scripted fallback, no AI model", and one click switches the AI agent back on.
 
-## Interoperability
+## Interoperability: AG-UI and A2UI
 
 | Protocol | Its role in the app |
 | --- | --- |
 | **AG-UI** | The event stream between the agents and the browser, through the CopilotKit runtime at `/api/copilotkit`. It carries the chat messages and every tool call as it happens (both chats show each call as a readable line), and the human-in-the-loop pause: `request_approval`, `confirm_booking` and `confirm_move` are browser tools, so the agent's run waits until a person clicks. |
-| **A2UI** | Agent-built UI from our own component catalog (`polihack-v20/workshop@1`: a `JobCard` plus A2UI's basic `Column`, `Row`, `Text`, `Button`). When a job can't fit today, the agent draws the job and 2–3 real options as buttons; the click goes back to the agent as a `choose_option` event. The agent can only use components we registered ([`a2ui-catalog.tsx`](src/components/a2ui-catalog.tsx)). |
+| **A2UI** | Agent-built UI from our own component catalog (`polihack-v20/workshop@1`: a `JobCard` plus A2UI's basic `Column`, `Row`, `Text`, `Button`). When a job can't fit today, the agent draws the job and up to 3 real options as buttons; the click goes back to the agent as a `choose_option` event. The agent can only use components we registered ([`a2ui-catalog.tsx`](src/components/a2ui-catalog.tsx)). |
 
 **Why not A2A:** our two agents serve different people and never need to talk to each other, so an agent-to-agent protocol would add a network hop without changing anything a user sees.
 
