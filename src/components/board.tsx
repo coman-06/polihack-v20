@@ -4,23 +4,27 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Flip } from "gsap/Flip";
 import { useGSAP } from "@gsap/react";
-import { Ban, LogIn, PackageOpen, WifiOff } from "lucide-react";
+import { Ban, CalendarX2, LogIn, PackageOpen, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ChangeStrip } from "@/components/board/change-strip";
 import { JobBlock } from "@/components/board/job-block";
 import { BoardEmpty, BoardError, BoardSignedOut, BoardSkeleton, SIGN_IN_HREF } from "@/components/board/states";
 import { useBoard, type SampleName } from "@/components/board/use-board";
 import {
+  type ChangeReport,
   type Plan,
   DAY_END,
   DAY_START,
   HOURS,
   LIFT_KIND,
   activeOutage,
+  changeReport,
   diffJobs,
   isPlaced,
   longDay,
   mechanicAccent,
+  needsNewTime,
   pct,
   shortDay,
   workshopNow,
@@ -28,23 +32,57 @@ import {
 
 if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, Flip);
 
-const HIGHLIGHT_MS = 3000;
+/** How long moved and new blocks keep their mark: long enough to talk over. */
+const HIGHLIGHT_MS = 15_000;
+
+/**
+ * Changes this close together are one change. The server writes a re-plan row by
+ * row, so it can land over two polls; the strip and the marks should still show all of it.
+ */
+const SAME_CHANGE_MS = 12_000;
+
+const timelineOf = (root: HTMLElement | null) => root?.querySelector<HTMLElement>("[data-board-timeline]") ?? null;
 
 /** The workshop board: today's jobs by lift, re-arranging itself when a re-plan lands. */
 export function Board() {
   const root = useRef<HTMLDivElement>(null);
   const flipState = useRef<Flip.FlipState | null>(null);
+  const flipTop = useRef(0);
   const reducedMotion = useRef(false);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const reportBase = useRef<Plan | null>(null);
+  const lastChangeAt = useRef(0);
   const [changes, setChanges] = useState<Map<string, "moved" | "new">>(new Map());
+  const [report, setReport] = useState<ChangeReport | null>(null);
 
   // Runs right before a new plan renders: remember where every block is, and what changed.
   const beforeChange = useCallback((prev: Plan | null, next: Plan) => {
-    if (!prev || prev.day !== next.day) return;
+    if (!prev || prev.day !== next.day) {
+      // First load or a new day: the last summary no longer applies.
+      reportBase.current = null;
+      setReport(null);
+      return;
+    }
+    // The strip stays until dismissed or replaced by the next change. A change that lands
+    // soon after the last one is reported together with it, against the plan before both.
+    if (changeReport(prev, next)) {
+      const now = Date.now();
+      if (!reportBase.current || now - lastChangeAt.current > SAME_CHANGE_MS) reportBase.current = prev;
+      lastChangeAt.current = now;
+      setReport(changeReport(reportBase.current, next));
+    }
     const diff = diffJobs(prev, next);
     if (!diff.size) return;
-    if (root.current) flipState.current = Flip.getState(root.current.querySelectorAll(".board-job"));
-    setChanges(diff);
+    if (root.current) {
+      flipState.current = Flip.getState(root.current.querySelectorAll(".board-job"));
+      flipTop.current = timelineOf(root.current)?.getBoundingClientRect().top ?? 0;
+    }
+    // Marks still showing from a change a moment ago stay; "new" wins over "moved".
+    setChanges((current) => {
+      const merged = new Map(current);
+      for (const [id, change] of diff) if (merged.get(id) !== "new") merged.set(id, change);
+      return merged;
+    });
     clearTimeout(highlightTimer.current);
     highlightTimer.current = setTimeout(() => setChanges(new Map()), HIGHLIGHT_MS);
   }, []);
@@ -69,6 +107,12 @@ export function Board() {
       const state = flipState.current;
       flipState.current = null;
       if (!state || !root.current || reducedMotion.current) return;
+      // The "What changed" strip can appear (or change height) with the same plan and push
+      // the whole timeline down. That isn't a move: measure the new places as if the
+      // timeline hadn't shifted, so only the jobs that really moved glide.
+      const timeline = timelineOf(root.current);
+      const shift = timeline ? timeline.getBoundingClientRect().top - flipTop.current : 0;
+      if (shift) gsap.set(timeline, { y: -shift });
       Flip.from(state, {
         targets: root.current.querySelectorAll(".board-job"),
         duration: 0.85,
@@ -77,6 +121,7 @@ export function Board() {
         zIndex: 30,
         onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.4, delay: 0.5, ease: "power2.out" }),
       });
+      if (shift) gsap.set(timeline, { clearProps: "transform" });
     },
     { dependencies: [plan], scope: root },
   );
@@ -90,6 +135,7 @@ export function Board() {
     <TooltipProvider delay={150}>
       <section ref={root} aria-label={`Workshop board for ${longDay(plan.day)}`} className="min-w-0 rounded-xl border bg-card text-card-foreground shadow-xs">
         <Toolbar plan={plan} stale={Boolean(error)} signedOut={signedOut} sample={sample} onSample={switchSample} />
+        {report && <ChangeStrip report={report} plan={plan} stuck={needsNewTime(plan)} onDismiss={() => setReport(null)} />}
         <Timeline plan={plan} changes={changes} />
         <Legend plan={plan} />
       </section>
@@ -112,6 +158,7 @@ function Toolbar({
 }) {
   const waiting = plan.jobs.filter((j) => j.status === "waiting_parts").length;
   const out = plan.lifts.filter((l) => activeOutage(plan, l.id)).length;
+  const stuck = needsNewTime(plan).length;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-3">
       <div className="mr-auto">
@@ -123,6 +170,13 @@ function Toolbar({
             <span className="text-destructive">
               {" "}
               · {out} {out === 1 ? "lift" : "lifts"} out of service
+            </span>
+          )}
+          {stuck > 0 && (
+            <span className="font-medium text-destructive">
+              {" "}
+              · <CalendarX2 className="inline size-3.5 align-[-2px]" aria-hidden /> {stuck} {stuck === 1 ? "needs" : "need"} a
+              new time
             </span>
           )}
         </p>
@@ -188,7 +242,7 @@ function Timeline({ plan, changes }: { plan: Plan; changes: Map<string, "moved" 
   const unplaced = plan.jobs.filter((j) => !isPlaced(j));
 
   return (
-    <div className="p-4">
+    <div className="p-4" data-board-timeline>
       {plan.jobs.length === 0 && (
         <div className="mb-4">
           <BoardEmpty day={longDay(plan.day)} />

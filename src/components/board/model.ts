@@ -85,3 +85,53 @@ export function mechanicAccent(plan: Plan, mechanicId: string | null) {
 }
 
 export const ron = (n: number) => `${new Intl.NumberFormat("en-GB").format(n)} RON`;
+
+/** A lift's short name for one-line summaries: "Lift 2" -> "L2", other names as they are. */
+export function liftShort(plan: Plan, liftId: string | null) {
+  if (!liftId) return "no lift";
+  const name = plan.lifts.find((l) => l.id === liftId)?.name ?? liftId;
+  const m = /^Lift\s+(\w+)$/i.exec(name);
+  return m ? `L${m[1]}` : name;
+}
+
+/** Jobs drawn on a lift that's out of service on the plan's day: they need a new time. */
+export function needsNewTime(plan: Plan): BoardJob[] {
+  return plan.jobs.filter((j) => isPlaced(j) && j.status !== "done" && activeOutage(plan, j.liftId!));
+}
+
+export interface MovedJob {
+  job: BoardJob;
+  from: { day: string; start: string | null; liftId: string | null; mechanicId: string | null };
+}
+
+/** What a re-plan changed between two polls, for the "What changed" strip. */
+export interface ChangeReport {
+  /** When the change landed (ms), so a newer report replaces an older one. */
+  at: number;
+  moved: MovedJob[];
+  added: BoardJob[];
+  /** Jobs that were on today's plan and no longer are (moved to another day or cancelled). */
+  leftToday: BoardJob[];
+  /** Outages that started applying to this day with this change. */
+  newOutages: Outage[];
+}
+
+export function changeReport(prev: Plan, next: Plan): ChangeReport | null {
+  const before = new Map(prev.jobs.map((j) => [j.id, j]));
+  const after = new Set(next.jobs.map((j) => j.id));
+  const moved: MovedJob[] = [];
+  const added: BoardJob[] = [];
+  for (const j of next.jobs) {
+    const old = before.get(j.id);
+    if (!old) added.push(j);
+    else if (old.liftId !== j.liftId || old.start !== j.start || old.mechanicId !== j.mechanicId || old.day !== j.day)
+      moved.push({ job: j, from: { day: old.day, start: old.start, liftId: old.liftId, mechanicId: old.mechanicId } });
+  }
+  const leftToday = prev.jobs.filter((j) => !after.has(j.id));
+  const key = (o: Outage) => `${o.liftId}|${o.fromDay}|${o.untilDay}`;
+  const had = new Set(prev.outages.filter((o) => o.fromDay <= next.day && next.day <= o.untilDay).map(key));
+  const newOutages = next.outages.filter((o) => o.fromDay <= next.day && next.day <= o.untilDay && !had.has(key(o)));
+  if (!moved.length && !added.length && !leftToday.length && !newOutages.length) return null;
+  moved.sort((a, b) => (a.job.start ?? "").localeCompare(b.job.start ?? ""));
+  return { at: Date.now(), moved, added, leftToday, newOutages };
+}
