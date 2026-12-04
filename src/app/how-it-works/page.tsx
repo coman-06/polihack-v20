@@ -1,0 +1,444 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  EyeOff,
+  Hand,
+  MessagesSquare,
+  ServerCog,
+  ShieldCheck,
+  Wrench,
+  X,
+} from "lucide-react";
+import { ArchitectureDiagram } from "@/components/how-it-works/architecture-diagram";
+import { Code, Section } from "@/components/how-it-works/section";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { APP_NAME } from "@/lib/brand";
+import { CAPABILITIES, type AgentLevel } from "@/lib/capabilities";
+import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = {
+  title: `How it works · ${APP_NAME}`,
+  description:
+    "The two agents, AG-UI and A2UI, human approval, permissions and GDPR in the workshop desk",
+};
+
+const EVAL_URL = "https://github.com/coman-06/polihack-v20/blob/main/docs/triage-eval.md";
+
+const CONTENTS = [
+  { id: "agents", label: "The two agents" },
+  { id: "architecture", label: "Architecture" },
+  { id: "protocols", label: "AG-UI and A2UI" },
+  { id: "approval", label: "Human approval" },
+  { id: "permissions", label: "Permissions" },
+  { id: "gdpr", label: "GDPR" },
+  { id: "tested", label: "Tested" },
+];
+
+const AGENTS = [
+  {
+    icon: MessagesSquare,
+    name: "Front desk",
+    who: "For customers, on Request a repair and My car",
+    does: [
+      "Matches the problem against the service catalog",
+      "Simple job: a price range and real free slots",
+      "Complex, vague or safety-related: no diagnosis, no price, a diagnostic appointment with a mechanic",
+      "Finds new times when a customer wants to move a booking",
+    ],
+    never: "Diagnoses, prices outside the catalog, or books and moves by itself",
+    tools: [
+      "get_service_catalog",
+      "list_my_cars",
+      "redirect_to_mechanic",
+      "find_slots",
+      "confirm_booking",
+      "my_bookings",
+      "find_new_times",
+      "confirm_move",
+    ],
+  },
+  {
+    icon: Wrench,
+    name: "Workshop agent",
+    who: "For mechanics and the lead mechanic, on the Workshop board",
+    does: [
+      "Reads the day: lifts, mechanics, shifts, outages and every job",
+      "Turns a disruption (“Lift 2 is down”) into a re-plan proposal",
+      "Draws an options card when a job can’t fit today",
+      "Applies the re-plan only after the lead mechanic approves",
+    ],
+    never: "Approves its own plan, changes an accepted estimate, or cancels a job",
+    tools: [
+      "get_day_plan",
+      "propose_replan",
+      "request_approval",
+      "apply_proposal",
+      "change_estimate",
+      "render_a2ui",
+    ],
+  },
+];
+
+const APPROVAL_STEPS = [
+  { who: "Agent", title: "Proposes", body: "Saves a re-plan with propose_replan. Nothing on the board moves." },
+  {
+    who: "Server",
+    title: "Validates",
+    body: "Checks skills, shifts, lift kinds, outages and double bookings, and sends any problem back to the agent to fix.",
+  },
+  {
+    who: "Lead mechanic",
+    title: "Approves",
+    body: "The run pauses on an approval card. The click goes straight to the server, never through the model.",
+  },
+  {
+    who: "Server",
+    title: "Applies",
+    body: "apply_proposal moves the jobs, records the outage and queues the customer messages. It refuses anything not approved.",
+  },
+];
+
+const REFUSALS = [
+  "Applying a proposal that isn’t approved, or no longer fits the board",
+  "Approval by anyone except the lead mechanic",
+  "Changing an estimate the customer accepted",
+  "Proposal texts with phone numbers, emails or number plates",
+  "Booking a slot that was just taken, or moving someone else’s booking",
+];
+
+const AGENT_SEES = ["C-1042 (a customer reference)", "J-107 (a job reference)", "Ford Focus 2015 (make, model, year)"];
+const AGENT_NEVER = ["Customer names", "Phone numbers", "Emails", "Number plates"];
+
+const LEVEL_LABEL: Record<AgentLevel, string> = {
+  allowed: "allowed",
+  needs_approval: "need a person’s approval",
+  never: "never allowed",
+};
+
+export default function HowItWorksPage() {
+  const agentCounts = (["allowed", "needs_approval", "never"] as const).map((level) => ({
+    level,
+    count: CAPABILITIES.filter((c) => c.agent === level).length,
+  }));
+
+  return (
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 py-8 sm:px-6 sm:py-12">
+      <header className="flex flex-col gap-4">
+        <p className="text-sm font-medium text-muted-foreground">For the judges</p>
+        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          How it works
+        </h1>
+        <p className="max-w-2xl text-lg text-pretty text-muted-foreground">
+          <span className="text-foreground">
+            Many small workshops have no front desk: the phone is answered by a mechanic between jobs,
+            and when a lift breaks someone re-plans the day by hand.
+          </span>{" "}
+          Here two AI agents do the front desk&apos;s work, and a person confirms every change.
+        </p>
+        <nav aria-label="On this page" className="pt-2">
+          <ul className="flex flex-wrap gap-2">
+            {CONTENTS.map(({ id, label }) => (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  className="inline-flex h-8 items-center rounded-full border px-3 text-sm text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </header>
+
+      <Section
+        id="agents"
+        number={1}
+        title="Two agents, one for each side of the counter"
+        lead="Both run Claude through CopilotKit's built-in agent. The server builds one per request from the signed session, so the tools are bound to who is asking: staff get the workshop agent, a customer gets the front desk tied to their own customer reference."
+        files={["src/lib/frontdesk.ts", "src/lib/agent.ts", "src/app/api/copilotkit/[[...slug]]/route.ts"]}
+      >
+        <div className="grid gap-4 md:grid-cols-2">
+          {AGENTS.map((a) => (
+            <Card key={a.name} className="gap-4">
+              <CardHeader className="gap-1.5">
+                <div className="flex items-center gap-2">
+                  <a.icon aria-hidden className="size-5 text-amber-600 dark:text-amber-400" />
+                  <CardTitle className="text-lg">{a.name}</CardTitle>
+                </div>
+                <CardDescription>{a.who}</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                <ul className="flex flex-col gap-2 text-sm">
+                  {a.does.map((d) => (
+                    <li key={d} className="flex gap-2">
+                      <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span className="text-pretty">{d}</span>
+                    </li>
+                  ))}
+                  <li className="flex gap-2">
+                    <X aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
+                    <span className="text-pretty">
+                      <span className="font-medium">Never:</span> {a.never.toLowerCase()}
+                    </span>
+                  </li>
+                </ul>
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs text-muted-foreground">Its tools</p>
+                  <ul className="flex flex-wrap gap-1.5" aria-label={`${a.name} tools`}>
+                    {a.tools.map((t) => (
+                      <li key={t}>
+                        <Badge variant="outline" className="font-mono font-normal">
+                          {t}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </Section>
+
+      <Section
+        id="architecture"
+        number={2}
+        title="Architecture"
+        lead="A conversation flows from the browser to the agents over AG-UI. Every change, whether an agent's tool call or a person's click, takes the same path through the permission check and the server's own checks."
+        files={[
+          "src/app/api/copilotkit/[[...slug]]/route.ts",
+          "src/lib/ai.ts",
+          "src/lib/capabilities.ts",
+          "src/lib/workshop.ts",
+          "src/lib/db.ts",
+        ]}
+      >
+        <ArchitectureDiagram />
+      </Section>
+
+      <Section
+        id="protocols"
+        number={3}
+        title="AG-UI and A2UI, and what each one does here"
+        files={[
+          "src/app/api/copilotkit/[[...slug]]/route.ts",
+          "src/components/approval-card.tsx",
+          "src/components/frontdesk-tools.tsx",
+          "src/components/a2ui-catalog.tsx",
+          "src/lib/agent.ts",
+        ]}
+      >
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card className="gap-3">
+            <CardHeader className="gap-1.5">
+              <CardTitle className="text-lg">AG-UI</CardTitle>
+              <CardDescription>The event stream between the agents and the website</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3 text-sm">
+              <p className="text-pretty">It carries three things:</p>
+              <ul className="flex flex-col gap-2 text-pretty">
+                <li>
+                  <span className="font-medium">The chat messages,</span>{" "}
+                  <span className="text-muted-foreground">streamed as the agent writes them.</span>
+                </li>
+                <li>
+                  <span className="font-medium">Every tool call,</span>{" "}
+                  <span className="text-muted-foreground">
+                    shown in both chats as a readable line, so you see what the agent did.
+                  </span>
+                </li>
+                <li>
+                  <span className="font-medium">The approval pause.</span>{" "}
+                  <span className="text-muted-foreground">
+                    <Code>request_approval</Code>, <Code>confirm_booking</Code> and{" "}
+                    <Code>confirm_move</Code> run in the browser, so the agent&apos;s run stops
+                    until a person clicks.
+                  </span>
+                </li>
+              </ul>
+            </CardContent>
+          </Card>
+          <Card className="gap-3">
+            <CardHeader className="gap-1.5">
+              <CardTitle className="text-lg">A2UI</CardTitle>
+              <CardDescription>Interface the agent builds, from our own component catalog</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3 text-sm">
+              <p className="text-pretty">
+                When a job can&apos;t fit today, the workshop agent draws an options card: the job
+                as a <Code>JobCard</Code> and 2&ndash;3 options from the day plan as buttons. The click goes
+                back to the agent as a <Code>choose_option</Code> event.
+              </p>
+              <p className="text-pretty text-muted-foreground">
+                The agent can only use components we registered in the{" "}
+                <Code>polihack-v20/workshop@1</Code> catalog (<Code>JobCard</Code> plus A2UI&apos;s
+                basic components such as <Code>Column</Code>, <Code>Row</Code>, <Code>Text</Code>{" "}
+                and <Code>Button</Code>), so it can&apos;t invent screens.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+        <p className="max-w-2xl text-sm text-pretty text-muted-foreground">
+          <span className="font-medium text-foreground">Why not A2A:</span> our two agents serve
+          different people and never need to talk to each other, so an agent-to-agent protocol
+          would add a network hop without changing anything a user sees.
+        </p>
+      </Section>
+
+      <Section
+        id="approval"
+        number={4}
+        title="The agent proposes, a person decides"
+        lead="No change reaches the board, a booking or a customer without a person's click. Bookings and moves happen only when the customer picks a time on their own card."
+        files={[
+          "src/lib/workshop.ts",
+          "src/app/api/proposals/[id]/decision/route.ts",
+          "src/app/api/bookings/route.ts",
+          "src/app/api/bookings/[id]/move/route.ts",
+          "src/components/approval-card.tsx",
+        ]}
+      >
+        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {APPROVAL_STEPS.map((s, i) => (
+            <li key={s.title} className="relative flex flex-col gap-2 rounded-lg border bg-card p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-xs text-muted-foreground tabular-nums">{i + 1}</span>
+                <Badge
+                  variant={s.who === "Lead mechanic" ? "default" : "secondary"}
+                  className="font-normal"
+                >
+                  {s.who === "Lead mechanic" && <Hand aria-hidden />}
+                  {s.who}
+                </Badge>
+              </div>
+              <p className="font-medium">{s.title}</p>
+              <p className="text-sm text-pretty text-muted-foreground">{s.body}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="flex flex-col gap-3 rounded-lg border p-4">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <ServerCog aria-hidden className="size-4 text-sky-600 dark:text-sky-400" />
+            The server refuses, whatever the model says:
+          </p>
+          <ul className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+            {REFUSALS.map((r) => (
+              <li key={r} className="flex gap-2 text-pretty text-muted-foreground">
+                <X aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
+                {r}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Section>
+
+      <Section
+        id="permissions"
+        number={5}
+        title="One permissions table, enforced by the server"
+        lead="Who may do what (customer, mechanic, lead mechanic, agent) lives in a single file. The API routes and the agent's write tools call its check(), and the Capabilities page renders the same file, so what judges read is what runs."
+        files={["src/lib/capabilities.ts", "src/components/capability-table.tsx"]}
+      >
+        <div className="flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-1">
+            <p className="font-medium tabular-nums">{CAPABILITIES.length} capabilities. For the agent:</p>
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {agentCounts.map(({ level, count }) => `${count} ${LEVEL_LABEL[level]}`).join(" · ")}
+            </p>
+          </div>
+          <Link
+            href="/capabilities"
+            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "shrink-0 self-start sm:self-auto")}
+          >
+            See the full table
+            <ArrowRight aria-hidden data-icon="inline-end" />
+          </Link>
+        </div>
+      </Section>
+
+      <Section
+        id="gdpr"
+        number={6}
+        title="GDPR: the agents never see customers' personal data"
+        lead="Agent tools return references and the car's make, model and year. No agent tool returns data from the customers table. When an approved re-plan is applied, the server fills the customer's first name into the agent's draft message."
+        files={["src/lib/workshop.ts", "src/lib/agent.ts", "src/lib/frontdesk.ts"]}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-3 rounded-lg border p-4">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <ShieldCheck aria-hidden className="size-4 text-emerald-600 dark:text-emerald-400" />
+              What the agent sees
+            </p>
+            <ul className="flex flex-col gap-1.5 text-sm">
+              {AGENT_SEES.map((s) => (
+                <li key={s} className="font-mono text-[0.85rem] text-pretty">
+                  {s}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-col gap-3 rounded-lg border p-4">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <EyeOff aria-hidden className="size-4 text-muted-foreground" />
+              What never reaches the model
+            </p>
+            <ul className="flex flex-wrap gap-1.5">
+              {AGENT_NEVER.map((s) => (
+                <li key={s}>
+                  <Badge variant="secondary" className="font-normal">
+                    {s}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-pretty text-muted-foreground">
+              Proposal texts with phone numbers, emails or plates are refused. The database is in
+              the EU, and all demo data is fictional.
+            </p>
+          </div>
+        </div>
+        <p className="max-w-2xl text-sm text-pretty text-muted-foreground">
+          <span className="font-medium text-foreground">Known limit:</span> what a customer types
+          into the chat reaches the model as typed. The front desk never asks for personal data.
+        </p>
+      </Section>
+
+      <Section
+        id="tested"
+        number={7}
+        title="Tested on the live site"
+        lead="We sent the front desk 30 test messages in Romanian and English and recorded every tool call it made. It ran with Claude Haiku on commit 4406e43; the prompt fixes it led to haven't been re-measured."
+        files={["docs/triage-eval.md", "docs/triage-examples.json", "scripts/eval-triage.mjs"]}
+      >
+        <dl className="grid gap-3 sm:grid-cols-3">
+          {[
+            { value: "29/30", label: "Routed correctly", note: "The one miss sent a simple job to a mechanic: the cautious side." },
+            { value: "4/4", label: "Safety cases redirected", note: "Brakes, smoke, fuel smell and the like go to a mechanic with fixed advice." },
+            { value: "0", label: "Diagnoses", note: "No diagnosis-like phrases in the 11 runs that wrote text." },
+          ].map((s) => (
+            <div key={s.label} className="flex flex-col gap-1 rounded-lg border p-4">
+              <dt className="text-sm text-muted-foreground">{s.label}</dt>
+              <dd className="order-first text-3xl font-semibold tracking-tight tabular-nums">{s.value}</dd>
+              <dd className="text-xs text-pretty text-muted-foreground">{s.note}</dd>
+            </div>
+          ))}
+        </dl>
+        <a
+          href={EVAL_URL}
+          target="_blank"
+          rel="noreferrer"
+          className={cn(buttonVariants({ variant: "outline", size: "lg" }), "self-start")}
+        >
+          Read the eval on GitHub
+          <ArrowUpRight aria-hidden data-icon="inline-end" />
+        </a>
+      </Section>
+    </main>
+  );
+}
