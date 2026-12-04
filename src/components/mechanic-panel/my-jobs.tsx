@@ -67,7 +67,7 @@ function JobRow({ job, onStatus }: { job: BoardJob; onStatus: (jobId: string, st
     <li className={cn("px-4 py-2.5", job.status === "done" && "opacity-70")}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 @xl:flex-nowrap @xl:gap-x-4">
         <div className="flex shrink-0 items-center gap-1.5 font-mono text-sm whitespace-nowrap tabular-nums @xl:w-28">
-          <Clock className="size-3.5 text-muted-foreground" aria-hidden />
+          <Clock className="hidden size-3.5 text-muted-foreground @sm:block" aria-hidden />
           {job.start ? (
             <span>
               {job.start}
@@ -94,7 +94,8 @@ function JobRow({ job, onStatus }: { job: BoardJob; onStatus: (jobId: string, st
         >
           {statusLabel(job.status)}
         </span>
-        <div className="ml-auto w-24 shrink-0 text-right">
+        {/* Sized to its label on phones, so time, status and the button share one line. */}
+        <div className="ml-auto shrink-0 text-right @xl:w-24">
           {action && Icon && (
             <Button
               size="sm"
@@ -102,7 +103,7 @@ function JobRow({ job, onStatus }: { job: BoardJob; onStatus: (jobId: string, st
               onClick={run}
               disabled={pending}
               aria-label={`${action.label} ${job.id}, ${job.vehicle}`}
-              className="w-full"
+              className="@xl:w-full"
             >
               {pending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Icon data-icon="inline-start" />}
               {pending ? "Saving" : action.label}
