@@ -112,7 +112,7 @@ const REFUSALS = [
 ];
 
 const AGENT_SEES = ["C-1042 (a customer reference)", "J-107 (a job reference)", "Ford Focus 2015 (make, model, year)"];
-const AGENT_NEVER = ["Names", "Phone numbers", "Emails", "Number plates"];
+const AGENT_NEVER = ["Customer names", "Phone numbers", "Emails", "Number plates"];
 
 const LEVEL_LABEL: Record<AgentLevel, string> = {
   allowed: "allowed",
@@ -135,7 +135,7 @@ export default function HowItWorksPage() {
         </h1>
         <p className="max-w-2xl text-lg text-pretty text-muted-foreground">
           <span className="text-foreground">
-            Small workshops have no front desk: the phone is answered by a mechanic between jobs,
+            Many small workshops have no front desk: the phone is answered by a mechanic between jobs,
             and when a lift breaks someone re-plans the day by hand.
           </span>{" "}
           Here two AI agents do the front desk&apos;s work, and a person confirms every change.
@@ -272,14 +272,14 @@ export default function HowItWorksPage() {
             <CardContent className="flex flex-col gap-3 text-sm">
               <p className="text-pretty">
                 When a job can&apos;t fit today, the workshop agent draws an options card: the job
-                as a <Code>JobCard</Code> and 2&ndash;3 real alternatives as buttons. The click goes
+                as a <Code>JobCard</Code> and 2&ndash;3 options from the day plan as buttons. The click goes
                 back to the agent as a <Code>choose_option</Code> event.
               </p>
               <p className="text-pretty text-muted-foreground">
                 The agent can only use components we registered in the{" "}
                 <Code>polihack-v20/workshop@1</Code> catalog (<Code>JobCard</Code> plus A2UI&apos;s
-                basic <Code>Column</Code>, <Code>Row</Code>, <Code>Text</Code>,{" "}
-                <Code>Button</Code>), so it can&apos;t invent screens.
+                basic components such as <Code>Column</Code>, <Code>Row</Code>, <Code>Text</Code>{" "}
+                and <Code>Button</Code>), so it can&apos;t invent screens.
               </p>
             </CardContent>
           </Card>
@@ -295,7 +295,7 @@ export default function HowItWorksPage() {
         id="approval"
         number={4}
         title="The agent proposes, a person decides"
-        lead="No change reaches the board, a booking or a customer without a person's click. Bookings and moves happen only when the customer clicks Confirm on their own card."
+        lead="No change reaches the board, a booking or a customer without a person's click. Bookings and moves happen only when the customer picks a time on their own card."
         files={[
           "src/lib/workshop.ts",
           "src/app/api/proposals/[id]/decision/route.ts",
@@ -365,8 +365,8 @@ export default function HowItWorksPage() {
       <Section
         id="gdpr"
         number={6}
-        title="GDPR: the agents never see personal data"
-        lead="Agent tools return references and the car's make, model and year. No agent tool reads the customers table. When an approved re-plan is applied, the server fills the customer's first name into the agent's draft message."
+        title="GDPR: the agents never see customers' personal data"
+        lead="Agent tools return references and the car's make, model and year. No agent tool returns data from the customers table. When an approved re-plan is applied, the server fills the customer's first name into the agent's draft message."
         files={["src/lib/workshop.ts", "src/lib/agent.ts", "src/lib/frontdesk.ts"]}
       >
         <div className="grid gap-4 sm:grid-cols-2">
@@ -398,8 +398,8 @@ export default function HowItWorksPage() {
               ))}
             </ul>
             <p className="text-xs text-pretty text-muted-foreground">
-              Proposal texts containing them are refused. The database is in the EU, and all demo
-              data is fictional.
+              Proposal texts with phone numbers, emails or plates are refused. The database is in
+              the EU, and all demo data is fictional.
             </p>
           </div>
         </div>
@@ -413,7 +413,7 @@ export default function HowItWorksPage() {
         id="tested"
         number={7}
         title="Tested on the live site"
-        lead="We sent the front desk 30 test messages in Romanian and English and recorded every tool call it made."
+        lead="We sent the front desk 30 test messages in Romanian and English and recorded every tool call it made. It ran with Claude Haiku on commit 4406e43; the prompt fixes it led to haven't been re-measured."
         files={["docs/triage-eval.md", "docs/triage-examples.json", "scripts/eval-triage.mjs"]}
       >
         <dl className="grid gap-3 sm:grid-cols-3">
