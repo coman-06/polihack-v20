@@ -68,3 +68,6 @@ next-env.d.ts
 
 # The env example lists variable names only; it must stay committed (keep this line last)
 !.env.example
+
+# Claude Code agent worktrees
+.claude/worktrees/
