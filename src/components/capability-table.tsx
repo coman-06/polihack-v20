@@ -1,7 +1,6 @@
 import { Ban, Check, CircleUserRound, Hand, Minus, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
-  Table,
   TableBody,
   TableCaption,
   TableCell,
@@ -55,7 +54,8 @@ export const AGENT_LEVEL: Record<AgentLevel, Level> = {
     label: "Never",
     icon: Ban,
     className:
-      "bg-destructive/10 text-destructive border-destructive/20 dark:bg-destructive/15",
+      // red-700, not the destructive token: the token is 4.0:1 on this tint, below WCAG AA.
+      "bg-destructive/10 text-red-700 border-destructive/20 dark:bg-destructive/15 dark:text-red-300",
   },
 };
 
@@ -72,48 +72,57 @@ export function LevelBadge({ level }: { level: Level }) {
 /** Renders `CAPABILITIES` × `ROLES` + the agent, straight from `capabilities.ts`. */
 export function CapabilityTable() {
   return (
-    <Table className="min-w-[44rem]">
-      <TableCaption className="sr-only">
-        What each role and the agent may do, one row per capability
-      </TableCaption>
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <TableHead className="sticky left-0 z-10 w-[18rem] bg-card pl-4">
-            Capability
-          </TableHead>
-          {ROLES.map((role) => (
-            <TableHead key={role.id}>{role.label}</TableHead>
-          ))}
-          <TableHead className="border-l pl-4">Agent</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {CAPABILITIES.map((cap) => (
-          <TableRow key={cap.id} className="group">
-            <TableHead
-              scope="row"
-              className="sticky left-0 z-10 h-auto bg-card py-2 pl-4 whitespace-normal transition-colors group-hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] max-sm:w-[11rem] max-sm:min-w-[11rem]"
-            >
-              {cap.label}
+    // Our own scroll region instead of <Table>'s wrapper: on a phone the table scrolls
+    // sideways, so the region takes keyboard focus (WCAG 2.1.1) and has a name.
+    <div
+      role="region"
+      aria-label="Capabilities table"
+      tabIndex={0}
+      className="relative w-full overflow-x-auto outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+    >
+      <table data-slot="table" className="w-full min-w-[44rem] caption-bottom text-sm">
+        <TableCaption className="sr-only">
+          What each role and the agent may do, one row per capability
+        </TableCaption>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead scope="col" className="sticky left-0 z-10 w-[18rem] bg-card pl-4">
+              Capability
             </TableHead>
             {ROLES.map((role) => (
-              <TableCell key={role.id}>
-                <LevelBadge level={ROLE_ACCESS[cap.access[role.id]]} />
-              </TableCell>
+              <TableHead scope="col" key={role.id}>{role.label}</TableHead>
             ))}
-            <TableCell className="border-l pl-4 whitespace-normal">
-              <div className="flex min-w-[12rem] flex-col items-start gap-1 py-0.5">
-                <LevelBadge level={AGENT_LEVEL[cap.agent]} />
-                {cap.agentNote && (
-                  <span className="text-xs text-pretty text-muted-foreground">
-                    {cap.agentNote}
-                  </span>
-                )}
-              </div>
-            </TableCell>
+            <TableHead scope="col" className="border-l pl-4">Agent</TableHead>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {CAPABILITIES.map((cap) => (
+            <TableRow key={cap.id} className="group">
+              <TableHead
+                scope="row"
+                className="sticky left-0 z-10 h-auto bg-card py-2 pl-4 whitespace-normal transition-colors group-hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] max-sm:w-[11rem] max-sm:min-w-[11rem]"
+              >
+                {cap.label}
+              </TableHead>
+              {ROLES.map((role) => (
+                <TableCell key={role.id}>
+                  <LevelBadge level={ROLE_ACCESS[cap.access[role.id]]} />
+                </TableCell>
+              ))}
+              <TableCell className="border-l pl-4 whitespace-normal">
+                <div className="flex min-w-[12rem] flex-col items-start gap-1 py-0.5">
+                  <LevelBadge level={AGENT_LEVEL[cap.agent]} />
+                  {cap.agentNote && (
+                    <span className="text-xs text-pretty text-muted-foreground">
+                      {cap.agentNote}
+                    </span>
+                  )}
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </table>
+    </div>
   );
 }
