@@ -135,40 +135,43 @@ export function SignInForm({ next }: { next: string }) {
   }
 
   const account = (as: As, initial: string, title: string, who: string, can: string, fallback: string) => (
-    <div className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:p-5">
-      <div className="flex min-w-0 flex-1 items-start gap-3">
-        <span
-          aria-hidden
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold"
-        >
-          {initial}
-        </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="font-medium">
-            {title} <span className="font-normal text-muted-foreground">· {who}</span>
-          </p>
-          <p className="text-sm text-pretty text-muted-foreground">{can}</p>
+    // A container query, not a breakpoint: the staff column is narrow on wide screens.
+    <div className="@container rounded-xl border bg-card">
+      <div className="flex flex-col gap-4 p-4 sm:p-5 @md:flex-row @md:items-center">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span
+            aria-hidden
+            className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold"
+          >
+            {initial}
+          </span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="font-medium">
+              {title} <span className="font-normal text-muted-foreground">· {who}</span>
+            </p>
+            <p className="text-sm text-pretty text-muted-foreground">{can}</p>
+          </div>
         </div>
+        <Button
+          size="lg"
+          className="shrink-0 @md:self-center"
+          onClick={() => signIn({ as }, fallback)}
+          disabled={busy !== null}
+          aria-label={busy === as ? `Signing in as ${title}` : `Continue as ${title}`}
+        >
+          {busy === as ? (
+            <>
+              <Spinner />
+              Signing in…
+            </>
+          ) : (
+            <>
+              Continue
+              <ArrowRight aria-hidden data-icon="inline-end" />
+            </>
+          )}
+        </Button>
       </div>
-      <Button
-        size="lg"
-        className="shrink-0 sm:self-center"
-        onClick={() => signIn({ as }, fallback)}
-        disabled={busy !== null}
-        aria-label={busy === as ? `Signing in as ${title}` : `Continue as ${title}`}
-      >
-        {busy === as ? (
-          <>
-            <Spinner />
-            Signing in…
-          </>
-        ) : (
-          <>
-            Continue
-            <ArrowRight aria-hidden data-icon="inline-end" />
-          </>
-        )}
-      </Button>
     </div>
   );
 
