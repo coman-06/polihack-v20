@@ -36,7 +36,8 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
           "hover:z-10 hover:shadow-md",
           waiting && "border-dashed border-amber-500/70 dark:border-amber-400/60",
           blocked && "border-destructive/70",
-          stuck && "border-2 border-dashed border-destructive bg-red-50 dark:bg-red-950/60",
+          // dark:border-destructive too, or a waiting job's dark:border-amber wins in dark mode.
+          stuck && "border-2 border-dashed border-destructive bg-red-50 dark:border-destructive dark:bg-red-950/60",
           change && "z-10 border-amber-500 bg-amber-50 shadow-md ring-1 ring-amber-500 dark:border-amber-400 dark:bg-amber-950/60 dark:ring-amber-400",
         )}
         style={{ left: `${left}%`, width: `${width}%` }}
@@ -61,9 +62,10 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
           {stuck && (
             // red-600, not bg-destructive: the dark theme's destructive is too light for white 10 px text.
             <span className="mt-0.5 inline-flex w-fit max-w-full items-center gap-1 rounded-sm bg-red-600 px-1 py-px text-[10px] font-semibold text-white">
-              <CalendarX2 className="size-3 shrink-0" />
-              <span className="hidden truncate @[7.5rem]:inline">Needs a new time</span>
-              <span className="hidden truncate @[5rem]:inline @[7.5rem]:hidden">New time</span>
+              {/* Sized so no label truncates: icon only, then "New time" alone, then icon and the full label. */}
+              <CalendarX2 className="size-3 shrink-0 @[5rem]:hidden @[8rem]:inline" />
+              <span className="hidden truncate @[8rem]:inline">Needs a new time</span>
+              <span className="hidden truncate @[5rem]:inline @[8rem]:hidden">New time</span>
               <span className="sr-only @[5rem]:hidden">Needs a new time</span>
             </span>
           )}
