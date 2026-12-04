@@ -253,7 +253,7 @@ function Timeline({ plan, changes }: { plan: Plan; changes: Map<string, "moved" 
         <div className="min-w-[34rem]">
           {/* Time axis */}
           <div className="flex" aria-hidden>
-            <div className="sticky left-0 z-20 w-20 shrink-0 bg-card sm:w-24" />
+            <div className="sticky left-0 z-20 w-20 shrink-0 bg-card sm:w-28" />
             <div className="relative mb-1 h-4 flex-1 text-[11px] tabular-nums text-muted-foreground">
               {HOURS.map((h, i) => (
                 <span
@@ -273,7 +273,7 @@ function Timeline({ plan, changes }: { plan: Plan; changes: Map<string, "moved" 
               const jobs = placed.filter((j) => j.liftId === lift.id);
               return (
                 <div key={lift.id} className="flex items-stretch">
-                  <div className="sticky left-0 z-20 flex w-20 shrink-0 flex-col justify-center bg-card pr-2 sm:w-24">
+                  <div className="sticky left-0 z-20 flex w-20 shrink-0 flex-col justify-center bg-card pr-2 sm:w-28">
                     <p className="text-sm font-medium">{lift.name}</p>
                     <p className="text-xs leading-tight text-muted-foreground">{LIFT_KIND[lift.kind] ?? lift.kind}</p>
                   </div>
