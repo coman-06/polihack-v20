@@ -1,0 +1,199 @@
+# Pitch deck content (Sun Dec 6, 17:30)
+
+Issue #30. **5 minutes of pitch, then 2 minutes of questions.** This file is the deck's content, ready to paste: for each slide, the title, the on-slide text, the speaker notes and the visual. The slides themselves get built from it, with the screenshots listed at the end.
+
+**Timing: 12 slides, 4:40 planned (280 s), about 4:35 estimated read-aloud.** The estimate counts the speaker notes' words (688, without the source brackets) at 150 words a minute. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
+
+Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`validation.md`](validation.md), [`triage-eval.md`](triage-eval.md), [`brief.md`](brief.md), [`demo-script.md`](demo-script.md), [`README.md`](../README.md), `src/lib/capabilities.ts`, and the live site (/how-it-works, /capabilities). The source of each number is in brackets after it in the speaker notes; take the brackets out when you speak.
+
+**Judging weights** (from [`brief.md`](brief.md)): technical 50%, pitch 25%, validation 12.5%, market 12.5%. Slides 4–8 carry the technical half; slides 9–11 carry validation and market, sized to their weight.
+
+**Placeholders:** slide 9 has two lines marked _to fill_ for Saturday's workshop interviews and driver survey. Fill them from [`validation.md`](validation.md) section 3.4. If the numbers aren't in by Sunday 12:30, delete those lines; never put a made-up number on a slide.
+
+---
+
+## 1. The phone nobody answers (20 s)
+
+**On slide:**
+> **Nearly 1 in 3** service calls to US repair shops go unanswered or unbooked.
+> **68%** of those callers never call back.
+
+**Speaker notes:**
+"The phone rings in a workshop. The mechanic has both hands in an engine, and the customer hangs up. In the US, repair businesses drop nearly a third of the calls asking for service [Marchex, 8.7 million calls, 2019; `market.md` §3]. Sixty-eight percent of those callers don't try again [same]. That's a booked job going to the competitor."
+
+**Visual:** Just the two numbers, huge, on a dark background. Small source line: "Marchex, 8.7M calls to 11 US brands, 2019."
+
+---
+
+## 2. Who has this problem (20 s)
+
+**On slide:**
+> **20,848** repair businesses in Romania. **3 people** each, on average.
+> **8.8 million** cars, **15.6 years** old on average.
+
+**Speaker notes:**
+"In Romania it's worse: there are 20,848 repair businesses, three people each on average [Eurostat 2024; `market.md` §1]. Nobody's job is the front desk. They service 8.8 million cars [DGPCI, end of 2025; `market.md` §1] that are 15.6 years old on average, against 12.7 in the EU [ACEA; `market.md` §1]. Old cars, small teams, and a phone, a notebook and WhatsApp to run the day."
+
+**Visual:** Two big numbers side by side. Under them, a row of three small icons drawn as shapes: phone, notebook, chat bubble ("how it's done today").
+
+---
+
+## 3. The agent is the front desk (15 s)
+
+**On slide:**
+> A website where an **AI agent does the front desk's work**, and **people approve every change**.
+
+**Speaker notes:**
+"We built Workshop desk: a website for an independent workshop with no front-desk advisor. The agent books simple jobs, sends anything complex to a mechanic, and re-plans the day when a lift breaks. A person approves every change."
+
+**Visual:** Screenshot S3, the home page hero, cropped to the headline and the two outcome cards.
+
+---
+
+## 4. It knows when not to answer (30 s)
+
+**On slide:**
+> Simple job → **price range and real slots**.
+> Complex or unsafe → **no diagnosis, a mechanic's appointment**.
+
+**Speaker notes:**
+"A brake light bulb is on the price list, so the agent shows 40 to 120 lei and real free slots; only the customer's click books it. 'The car shakes and smells burnt when braking' is different. You told us an AI can misdiagnose from text, so ours doesn't try: no diagnosis, no price, a fixed safety notice and a mechanic's appointment [`brief.md`, judges' feedback; `validation.md` §2.1]."
+
+**Visual:** Two screenshots side by side: S4a (the bulb booking card) and S4b (the "A mechanic will look at this" card with the red safety notice and diagnostic slots).
+
+---
+
+## 5. Lift 2 breaks: re-planned in seconds, approved by a person (30 s)
+
+**On slide:**
+> Approval card in **~7 s**. Board moves only after **Approve**.
+> Jobs that don't fit get **real options**.
+
+**Speaker notes:**
+"Lift 2 breaks. The server computes a plan that passes every rule, the agent proposes it, and the approval card is there in about seven seconds [`demo-script.md`, dry run 0b]. Only after the lead mechanic approves does the board move. Jobs that don't fit get real options next week; one click, one more approval, and the customer sees the new time."
+
+**Visual:** Three screenshots in a row with arrows: S5a (approval card), S5b (board after Approve with the red Lift 2 band), S5c (Dorin's My car with the workshop's message).
+
+---
+
+## 6. Agent-native, not a chatbot (20 s)
+
+**On slide:**
+> The agent **does the work**: reads the day, proposes, waits, applies, messages.
+> Remove it and the workshop has **no front desk**.
+
+**Speaker notes:**
+"This isn't a chatbot on top of a booking form. The agent reads the workshop's day, saves proposals, pauses for a person, writes the approved plan to the database and queues the customer messages. Remove the chat from an ordinary app and nothing breaks; remove our agent and the workshop has no front desk again."
+
+**Visual:** A simple loop diagram drawn with boxes: Customer or mechanic → Agent → Server checks → Person approves → Board and messages. Can be redrawn from the "Every change" lane on `/how-it-works` (screenshot S6 as reference).
+
+---
+
+## 7. Two open protocols, each with a job (20 s)
+
+**On slide:**
+> **AG-UI**: the live stream, every tool call, the approval pause.
+> **A2UI**: the agent draws cards from components we allow.
+
+**Speaker notes:**
+"We use two open protocols through CopilotKit. AG-UI is the wire between the agents and the browser: it streams messages and every tool call, and it pauses the run until a person clicks Approve. A2UI lets the agent draw real interface, like the options card, but only from components we registered [`README.md`, Interoperability]."
+
+**Visual:** Screenshot S7, the "AG-UI and A2UI" section of `/how-it-works`, or the A2UI options card (S5 set) with a label on each part.
+
+---
+
+## 8. Who may do what, and what the agent never sees (30 s)
+
+**On slide:**
+> **16 capabilities** in one table the server enforces.
+> Agent: **9 never**, **6 need a person's approval**, **1 allowed**.
+> The model never sees **names, phones, emails or plates**.
+
+**Speaker notes:**
+"Every action is a row in one table: customer, mechanic, lead mechanic, agent. Of sixteen capabilities, the agent may never do nine, like diagnosing, cancelling or approving, and needs a person for six [`src/lib/capabilities.ts`]. The server checks this table on every request. For GDPR, the agent sees only references like J-107 and make and model; names are filled in after approval [`README.md`, GDPR by design]."
+
+**Visual:** Screenshot S8, `/capabilities`, cropped to the table header and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day".
+
+---
+
+## 9. Validated with experts, workshops and a test (30 s)
+
+**On slide:**
+> Live test, 30 messages: **29/30** routed right, **4/4** safety cases to a mechanic, **0** diagnoses.
+> Workshops: _to fill_. Drivers: _to fill_.
+
+**Speaker notes:**
+"The design, with experts: your Friday feedback made 'never diagnose' a server rule. The product, with a test: thirty labelled messages through the live site, 29 routed correctly, all 4 safety cases and 4 traps sent to a mechanic, no diagnosis [`triage-eval.md`]; the one miss was the safe kind. The problem, with people: _to fill: N workshops in Cluj, X minutes a day on the phone; n drivers, A% prefer a mechanic to an AI guess_ [`validation.md` §3.4]."
+
+**Visual:** Three columns, one big number each: "29/30", "4/4", "0". Under them the workshop and driver numbers once filled. Optional small screenshot S9 of the eval table in `docs/triage-eval.md` on GitHub.
+
+---
+
+## 10. The market (25 s)
+
+**On slide:**
+> **3,170** independent workshops with a team: **≈19M RON a year**.
+> Start: **240** in Cluj.
+
+**Speaker notes:**
+"All 20,848 Romanian repair businesses at our core price make about 125 million lei a year [`market.md` §2, TAM]. We count only what we can reach: about 3,170 independent workshops with a team, in cities, about 19 million lei a year [`market.md` §2, SAM]. We start with the roughly 240 in Cluj and aim for 90 paying workshops in two years, about half a million lei a year [`market.md` §2, SOM]."
+
+**Visual:** Three nested circles (TAM / SAM / SOM) with the numbers: 125M RON, 19M RON, 0.52M RON.
+
+---
+
+## 11. Business model and go-to-market (25 s)
+
+**On slide:**
+> **499 RON / month**. AI cost ≈ **2%** of it.
+> Sold through the parts distributors that visit workshops **every day**.
+
+**Speaker notes:**
+"A monthly subscription: 249, 499 or 899 lei by size [`market.md` §3]; AutoLeap's AI receptionist alone costs 99 dollars in the US [same]. On Claude Haiku, a workshop with 15 jobs a day costs us about 10 lei of AI a month, 2% of the price [`market.md` §3]. We sell in person in Cluj, then through parts distributors' networks like AD Garage, with over 120 locations in Romania [`market.md` §5]: ten paying workshops in six months."
+
+**Visual:** Three price tiers as cards (249 / 499 / 899 RON), the middle one highlighted. Under them one line: "Cluj → distributor networks → Romania".
+
+---
+
+## 12. The team, and what's next (15 s)
+
+**On slide:**
+> Next: the agent finds the **cheapest or closest second-hand part**.
+> _Team names and roles_
+
+**Speaker notes:**
+"Next, the agent tackles the other thing that eats a workshop's day: finding parts, the cheapest or the closest second-hand one, as you suggested on Friday [`brief.md`; `market.md` §5, Ovoko Pro]. We're [names]. Today the front desk, tomorrow the parts counter. Thank you."
+
+**Visual:** Team photo or one row of names with GitHub handles and one line each on what they built (from the README's Team table; each member must be able to explain their part, Art. 6.2). The live URL and a QR code to it in a corner.
+
+---
+
+## Screenshot list
+
+Take these on **Sunday morning, after the team lead runs `npm run seed`**, on the live site (https://polihack-v20-afgan-king-kebab.vercel.app), in the order below: the order matters, because steps change the data. Browser at **1440 × 900**, zoom 100%, light theme, no browser bars (full-screen with F11, or crop). Save as PNG, named with the ID. Don't commit them to the repo (drag them into the slides directly).
+
+| ID | Slide | Page | Account | State to capture | Width |
+| --- | --- | --- | --- | --- | --- |
+| S3 | 3 | `/` | Signed out | Top of the home page: headline and the two outcome cards | 1440 |
+| S4a | 4 | `/request` | Demo customer (Dorin) | After sending `mi s-a ars becul de la stop`: the booking card with price range and slots, **before** clicking a slot | 1440 |
+| S4b | 4 | `/request` (reload for a fresh chat) | Demo customer | After sending `the car shakes at 110 km/h and smells burnt when braking, what is it?`: the mechanic card, red safety notice and diagnostic slots | 1440 |
+| S5a | 5 | `/workshop` | Lead mechanic (Ioana M.) | After sending `Lift 2 is broken until Thursday. Re-plan today's jobs on it.`: the approval card, with the line "4 of 6 jobs placed" visible above it | 1440 |
+| S5b | 5 | `/workshop` | Lead mechanic | ~5 s after **Approve**: the board with the red "Out of service until Thu 10 Dec" band on Lift 2 | 1440 |
+| S5-opt | 5, 7 | `/workshop` | Lead mechanic | ~12 s after Approve: the A2UI options card for J-107 (Ford Focus) with its 3 buttons | 1440 |
+| S5c | 5 | `/my-car` | Demo customer | After picking Monday for J-107 and approving it as the lead: "From the workshop" with Dorin's message and the booking on Mon 7 Dec | 1440 |
+| S6 | 6 | `/how-it-works` | Any | The architecture diagram (section 02), both lanes | 1440 |
+| S7 | 7 | `/how-it-works` | Any | Section 03, the AG-UI and A2UI cards | 1440 |
+| S8 | 8 | `/capabilities` | Any | The table header, the summary line and the rows "Diagnose a complex or vague fault" and "Approve a re-plan" | 1440 |
+| S9 | 9 | GitHub: `docs/triage-eval.md` | n/a | The Summary table (optional) | 1440 |
+
+After the screenshots, ask the team lead to run `npm run seed` again so the demo at 14:05 starts clean.
+
+## Five likely judge questions (not in the demo script)
+
+These add to the 8 technical questions in [`demo-script.md`](demo-script.md) and the 16 in [`pitch-outline.md`](pitch-outline.md).
+
+1. **Why would a workshop trust an AI with its customers?** Because it can't do anything risky alone: it never diagnoses, never cancels and never approves, and every change waits for a person's click. The workshop also sees every action in the activity log, the agent's and its own.
+2. **Isn't 30 test messages too few?** Yes, and we say so: 29/30 has a 95% confidence interval of 83% to 99% [`validation.md` §4]. It was a release gate written before the run, not a final proof; the next step is the same test on every deploy and on real (anonymised) messages from pilot workshops.
+3. **What happens when a customer types their phone number or plate into the chat?** That text reaches the model as typed; it's our known GDPR limit [`README.md`]. The agent never asks for personal data and agent runs are kept in memory only; the next step is filtering personal data out of the message before the model sees it.
+4. **How do you get the first workshops to sign up?** In person: about 240 target workshops in Cluj is few enough to visit them all, with a free 60-day pilot where we set up their price list and lifts for them [`market.md` §5]. Then through a parts distributor's network, which visits those workshops every day.
+5. **What happens when the workshop's day doesn't match the app (a walk-in, a job running late)?** Mechanics mark their jobs started or done from their panel and report problems with *Report a problem*, so the board stays current. A re-plan always starts from the board as it is at that moment, and the lead mechanic still approves it.
