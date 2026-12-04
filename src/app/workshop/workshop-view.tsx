@@ -3,6 +3,7 @@
 import { CopilotSidebar, useDefaultRenderTool } from "@copilotkit/react-core/v2";
 import { Board } from "@/components/board";
 import { useApprovalTool } from "@/components/approval-card";
+import { DemoResetButton } from "@/components/demo-reset-button";
 import { MechanicPanel, type MechanicPanelProps } from "@/components/mechanic-panel";
 import { useWorkshopToolCards } from "@/components/workshop-tool-cards";
 
@@ -14,9 +15,12 @@ export function WorkshopView({ user }: { user: MechanicPanelProps }) {
   useDefaultRenderTool();
   return (
     <main className="flex flex-1 flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Workshop</h1>
-        <p className="text-sm text-muted-foreground">Today&apos;s plan, by lift</p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Workshop</h1>
+          <p className="text-sm text-muted-foreground">Today&apos;s plan, by lift</p>
+        </div>
+        {user.role === "lead" && <DemoResetButton />}
       </header>
       <MechanicPanel {...user} />
       <Board />
