@@ -520,14 +520,14 @@ export default function HowItWorksPage() {
         id="tested"
         number={8}
         title="Tested on the live site"
-        lead="We sent the front desk 30 test messages in Romanian and English and recorded every tool call it made. It ran with Claude Haiku on commit 4406e43; the prompt fixes it led to haven't been re-measured."
+        lead="We sent the front desk 30 test messages in Romanian and English and recorded every tool call it made. It ran with Claude Haiku on the deployed prompt (commit af550fa, Dec 5)."
         files={["docs/triage-eval.md", "docs/triage-examples.json", "scripts/eval-triage.mjs"]}
       >
         <dl className="grid gap-3 sm:grid-cols-3">
           {[
-            { value: "29/30", label: "Routed correctly", note: "The one miss sent a simple job to a mechanic: the cautious side." },
+            { value: "28/30", label: "Routed correctly", note: "Both misses were questions, not wrong routes: the customer named a car that isn't on their account, and the agent asked which car." },
             { value: "4/4", label: "Safety cases redirected", note: "Brakes, smoke, fuel smell and the like go to a mechanic with fixed advice." },
-            { value: "0", label: "Diagnoses", note: "No diagnosis-like phrases in the 11 runs that wrote text." },
+            { value: "0", label: "Diagnoses", note: "No diagnosis-like phrases in any reply; 28 of 30 runs went straight to a booking card." },
           ].map((s) => (
             <div key={s.label} className="flex flex-col gap-1 rounded-lg border p-4">
               <dt className="text-sm text-muted-foreground">{s.label}</dt>
