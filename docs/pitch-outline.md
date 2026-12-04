@@ -2,25 +2,40 @@
 
 Issue #5. The 5-minute pitch is on Sunday at 17:30, followed by 2 minutes of questions. This file holds the outline and the arguments; the deck gets built later from screenshots of the real app.
 
-Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `docs/research.md` (issue #4) and the code on `main` (`src/lib/capabilities.ts`, `src/lib/agent.ts`, `src/components/a2ui-catalog.tsx`, `src/components/approval-card.tsx`).
+Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `docs/research.md` (issue #4), [`docs/market.md`](market.md), [`docs/validation.md`](validation.md), [`docs/triage-eval.md`](triage-eval.md) and the code on `main` (`src/lib/capabilities.ts`, `src/lib/agent.ts`, `src/components/a2ui-catalog.tsx`, `src/components/approval-card.tsx`).
 
-**Timing:** 10 slides at about 25 seconds each is 4:10. That leaves about 50 seconds of slack for slide 6, the re-plan, which can run to 45 seconds.
+**Timing:** 11 slides in 4:50, which leaves 10 seconds of slack. Seconds per slide are in each slide's heading; slide 5, the re-plan, gets the most.
+
+## Judging weights, and where we earn them
+
+The organizers announced the weights (see [`brief.md`](brief.md)). The technical demo at 14:05 is judged separately, but the pitch has to show the technical depth again, because the jury weighs it most.
+
+Slides 2 and 4 serve two criteria each; the extra seconds in brackets are part of those slides' time, not added to it.
+
+| Criterion | Weight | Slides | Seconds | Share of the 290 s |
+| --- | --- | --- | --- | --- |
+| Technical | 50% | 3 Solution, 4 Failsafe, 5 Re-plan, 6 Capability table, 7 Protocols, 8 GDPR | 160 s | 55% |
+| Pitch (story, clarity, delivery) | 25% | 1 Hook, 2 Who suffers, 11 What's next and team, plus the delivery of every slide | 60 s | 21% |
+| Validation | 12.5% | **9 Validation**, plus the judges' feedback on 4 | 35 s (+10 s on 4) | 12–16% |
+| Market side | 12.5% | **10 Market and business model**, plus the market numbers on 2 | 35 s (+5 s on 2) | 12–14% |
+
+Validation and market each get a full slide, sized to their weight. Don't cut slides 9 and 10 to save time; cut words from slides 3 and 7 instead.
 
 ## The four mandatory requirements, and where they appear
 
 | Requirement (the brief's words) | Slides |
 | --- | --- |
-| **Purpose:** the problem, how it is solved conventionally, and how the user solves it with an agent-native application | 1, 2, 3, 4 |
-| **Capability Mapping:** which capabilities both agent and user can exercise, which only the user, and the rights and roles of each user and agent | 7 (also 5 and 9) |
-| **Agent Execution:** an agent that performs a real, demonstrable action, not just text (CRUD, HITL, a complete workflow) | 4, 5, 6 |
-| **Interoperability:** at least 2 of AG-UI, A2UI, A2A or MCP (via MCP Apps), and their role in the app | 8 |
-| GDPR (added by the organizers on Friday evening): agents should not save clients' personal information | 9 |
+| **Purpose:** the problem, how it is solved conventionally, and how the user solves it with an agent-native application | 1, 2, 3 |
+| **Capability Mapping:** which capabilities both agent and user can exercise, which only the user, and the rights and roles of each user and agent | 6 (also 4 and 8) |
+| **Agent Execution:** an agent that performs a real, demonstrable action, not just text (CRUD, HITL, a complete workflow) | 3, 4, 5 |
+| **Interoperability:** at least 2 of AG-UI, A2UI, A2A or MCP (via MCP Apps), and their role in the app | 7 |
+| GDPR (added by the organizers on Friday evening): agents should not save clients' personal information | 8 |
 
 ---
 
 ## Slides
 
-### 1. Hook
+### 1. Hook (20 s)
 
 **Headline:** In the US, car repair businesses drop nearly one call in three from customers asking for service, and 68% of callers who don't get through don't call back.
 
@@ -32,55 +47,43 @@ Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `doc
 
 **Covers:** Purpose (the problem).
 
-### 2. Who suffers and how much
+### 2. Who suffers and how much (25 s)
 
-**Headline:** Many small independent workshops have no front desk, so booking, pricing and re-planning eat the mechanics' working day.
+**Headline:** Romania has 20,848 car repair businesses with three people each on average, so in most of them nobody's job is the front desk.
 
+- Eurostat, 2024: 20,848 repair businesses, 53,156 people, 66% of businesses with 0–1 persons. They service 8.77 million cars, on average 15.6 years old against 12.7 in the EU (DGPCI, ACEA).
 - Today: phone, WhatsApp, a notebook or a wall calendar; when a lift breaks, someone works out by hand which jobs move, then phones every customer.
-- Drivers lose: unanswered calls, no idea when the car will be ready, a time that changes without warning.
 - Romanian drivers already book online when they can: BMW's Romanian service network takes 65+ online bookings a day (Newsweek România). Independent workshops have nothing like it.
 
-**Speaker note:** "This is how it's done conventionally: a mechanic doing the front desk's job between repairs, and the customer pays for it in waiting."
+**Speaker note:** "Old cars, small workshops, no receptionist: this is how it's done conventionally, a mechanic doing the front desk's job between repairs."
 
-**Covers:** Purpose (how it is solved conventionally).
+**Covers:** Purpose (how it is solved conventionally); Market side (the size of the problem).
 
-### 3. Our solution in one line
+### 3. Our solution: the agent is the front desk (30 s)
 
 **Headline:** We built a website for an auto repair workshop where an AI agent does the whole front desk's job, and humans keep every decision that matters.
 
-- Customers describe the problem, pick a slot and follow their car on a "my car" page.
-- The agent books simple catalog jobs, sends anything complex to a mechanic, and re-plans the day when something breaks.
-- The lead mechanic approves every change to the workshop's day.
+- Customers describe the problem, pick a slot and follow their car on a "my car" page. A simple problem that matches the service catalog gets a price range and free slots.
+- The agent isn't a chatbot bolted on: it reads the workshop's day (lifts, mechanics' skills and shifts, every job), uses tools and proposes changes; the server validates each one.
+- Every write is a real database change: a booking, a saved proposal, an updated board, queued customer messages. The lead mechanic approves every change to the workshop's day.
 
-**Speaker note:** "No advisor, no phone tag: the agent is the front desk, and the mechanics stay in charge."
+**Speaker note:** "No advisor, no phone tag: the agent interprets goals, uses tools and executes actions under clearly defined permissions, which is the brief's definition, and the mechanics stay in charge."
 
-**Covers:** Purpose (how the user solves it with an agent-native application).
+**Covers:** Purpose (how the user solves it with an agent-native application), Agent Execution.
 
-### 4. How it works: the agent replaces the front desk
-
-**Headline:** The agent isn't a chatbot bolted on; it reads the workshop's day, uses tools and writes real changes, under permissions the server enforces.
-
-- Customer side: a simple problem that matches the service catalog gets a price range and free slots; the customer confirms the booking.
-- Workshop side: the agent reads the day plan (lifts, mechanics' skills and shifts, every job), proposes changes, and the server validates each one.
-- Every write is a real database change: a booking, a saved proposal, an updated board, queued customer messages.
-
-**Speaker note:** "The brief asks for agents that interpret goals, use tools and execute actions under clearly defined permissions: that's literally the architecture."
-
-**Covers:** Purpose, Agent Execution.
-
-### 5. The judges' feedback that changed our design
+### 4. The judges' feedback that changed our design (25 s)
 
 **Headline:** On Friday you told us an AI can misdiagnose a car from a text description, so our agent knows when not to answer.
 
 - A complex or vague problem ("a strange noise when I brake, sometimes") gets no diagnosis and no price.
-- Instead the agent offers a diagnostic appointment with a mechanic and books it when the customer confirms.
+- Instead the agent offers a diagnostic appointment with a mechanic and books it when the customer confirms. Brakes, smoke, fuel smell or a red warning light also show a fixed safety notice.
 - "Diagnose a complex or vague fault" is `never` for the agent in the capability table, and the agent has no tool that prices anything outside the catalog.
 
 **Speaker note:** "We took your feedback literally: the agent's best answer to a hard question is a mechanic's time slot, not a guess."
 
-**Covers:** Agent Execution (books a diagnostic), Capability Mapping (`diagnosis.give`: agent `never`).
+**Covers:** Agent Execution (books a diagnostic), Capability Mapping (`diagnosis.give`: agent `never`), Validation (domain experts).
 
-### 6. The re-plan after a disruption (live demo moment)
+### 5. The re-plan after a disruption (live demo moment, 40 s)
 
 **Headline:** When Lift 2 goes down, the agent re-plans the affected jobs in seconds, and nothing changes until the lead mechanic approves.
 
@@ -92,7 +95,7 @@ Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `doc
 
 **Covers:** Agent Execution (CRUD, HITL and a complete workflow, the brief's own three examples).
 
-### 7. The capability table: who may do what
+### 6. The capability table: who may do what (25 s)
 
 **Headline:** One table decides what the customer, the mechanic, the lead mechanic and the agent may each do, and the server enforces exactly that table.
 
@@ -104,7 +107,7 @@ Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `doc
 
 **Covers:** Capability Mapping.
 
-### 8. Interoperability: AG-UI and A2UI
+### 7. Interoperability: AG-UI and A2UI (20 s)
 
 **Headline:** We use two open protocols: AG-UI connects the agent to the app, and A2UI lets the agent draw real interface instead of text.
 
@@ -116,7 +119,7 @@ Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `doc
 
 **Covers:** Interoperability.
 
-### 9. GDPR by design
+### 8. GDPR by design (20 s)
 
 **Headline:** The agent never sees a customer's name, phone, email or number plate; it works only with references like C-1042.
 
@@ -128,12 +131,39 @@ Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `doc
 
 **Covers:** GDPR (the organizers' Friday requirement), Capability Mapping (`customer.view_personal`: agent `never`).
 
-### 10. What's next, and the team
+### 9. Validation: experts, workshops, drivers, and a test (35 s)
 
-**Headline:** Next, the agent finds the cheapest or closest second-hand part, the second thing a workshop's day loses hours to.
+**Headline:** We checked the problem with workshops and drivers, the design with domain experts, and the failsafe on the live site.
 
-- Market gap: AI receptionists (AutoLeap AIR, Allo, Podium) answer the phone; none we found re-plans the day with a human approving.
-- Parts: no Romanian used-parts site has a public API for workshops; Ovoko, which calls itself Europe's largest used-parts marketplace, has a new B2B offer and is the first partner to approach.
+Four columns, one number each (built from [`validation.md`](validation.md) section 3.5; only real numbers):
+- **Experts:** the judges' Friday feedback changed the design: the agent never diagnoses (slide 4). Mentors: _Saturday's one-line takeaway_.
+- **Workshops:** "_N_ independent workshops in Cluj interviewed: _X_ minutes a day on the phone, _Y_ re-plans a week; _Z_ of _N_ would try a free pilot." (_to fill on Saturday_)
+- **Drivers:** "_n_ drivers surveyed: _A_% would rather have a mechanic check the car than get an AI guess." (_to fill on Saturday_; small print: convenience sample)
+- **Failsafe test (done):** 30 labelled messages through the live front desk on Claude Haiku 5.5: **29/30 routed correctly, 4/4 safety cases and 4/4 traps sent to a mechanic, 0 diagnoses.** The one miss was safe: an AC recharge sent to a diagnostic.
+- Bottom line: one quote from a workshop owner, with consent, attributed by role only.
+
+**Speaker note:** "We didn't just ask whether people like the idea: workshop owners told us how many minutes the phone costs them, and we tested the rule you gave us on thirty real messages; it never sent a safety case to a booking."
+
+**Covers:** Validation.
+
+### 10. Market and business model (35 s)
+
+**Headline:** A 499 RON monthly subscription for a market of about 3,200 independent Romanian workshops, starting with 240 in Cluj, and our AI costs about 2% of the price.
+
+- **Market:** TAM: 20,848 Romanian repair businesses ≈ 125M RON a year (≈€23M). SAM: ≈3,170 independent workshops with a team (2–19 people) in cities ≈ 19M RON (≈€3.6M). SOM: 90 paying workshops in 2 years, starting in Cluj ≈ 0.52M RON a year. Every line and assumption is in [`market.md`](market.md).
+- **Pricing:** Start 249, Workshop 499, Pro 899 RON a month. For comparison: AutoLeap's AI receptionist alone costs $99 a month in the US, and US shop software $179–215.
+- **Unit economics:** on Claude Haiku 5.5 a customer conversation costs $0.0025–0.004; a workshop with 15 jobs a day costs us ≈10 RON a month in AI, a gross margin of about 90% at 499 RON. The failsafe test passed on that same model.
+- **Go-to-market:** Cluj first, through the parts distributors' workshop networks (AD Garage has 120+ locations in Romania; Unix Auto opened its first Romanian branch in Cluj), 10 paying workshops in 6 months.
+
+**Speaker note:** "One recovered oil change a month pays for it, and because the safe behaviour holds on the small model, the business works at a 90% margin."
+
+**Covers:** Market side.
+
+### 11. What's next, and the team (15 s)
+
+**Headline:** Next, the agent finds the cheapest or closest second-hand part, the second thing a workshop's day loses hours to (your suggestion on Friday).
+
+- Parts: no Romanian used-parts site has a public API for workshops; Ovoko, which calls itself Europe's largest used-parts marketplace, launched Ovoko Pro for business buyers in 2026 and is the first partner to approach.
 - The team: each member and what they built.
 
 **Speaker note:** "Today the front desk, tomorrow the parts counter, and here are the people who built it."
@@ -145,7 +175,7 @@ Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `doc
 ## Likely judge questions
 
 **1. What if the agent misjudges a complex problem as simple?**
-It can only price jobs that match the closed service catalog, and the price is always a range, so the worst case is a booked catalog slot, not a wrong diagnosis. The mechanic sees the car before any work starts, and if it's something else, they diagnose it; the agent never can.
+It can only price jobs that match the closed service catalog, and the price is always a range, so the worst case is a booked catalog slot, not a wrong diagnosis. The mechanic sees the car before any work starts, and if it's something else, they diagnose it; the agent never can. In our live test of 30 labelled messages it never did this: 12/12 complex, 4/4 safety and 4/4 trap messages went to a mechanic. Its one mistake went the safe way: an AC recharge sent to a diagnostic.
 
 **2. Why is this agent-native and not a chatbot?**
 The agent does the work, not just the talking: it reads the workshop's day, saves proposals, waits for approval and writes the new plan to the database. Remove the agent and the workshop has no front desk; remove a chatbot from an ordinary app and nothing breaks.
@@ -154,7 +184,7 @@ The agent does the work, not just the talking: it reads the workshop's day, save
 The agent can't do anything the capability table forbids, and the server checks every tool call, not the prompt. Anything that changes the day needs a human's confirmation, and the agent may never cancel, approve or change an accepted estimate.
 
 **4. Why remove the advisor?**
-Many small independent workshops don't have one: whoever is free answers the phone, often a mechanic between repairs. Even large US service brands with staff on the phones drop nearly 30% of service calls (Marchex), so we don't replace a person; we give the workshop a front desk that is always on, and the mechanics keep every real decision.
+Many small independent workshops don't have one: Romania's 20,848 repair businesses have three people each on average (Eurostat 2024), so whoever is free answers the phone, often a mechanic between repairs. Even large US service brands with staff on the phones drop nearly 30% of service calls (Marchex), so we don't replace a person; we give the workshop a front desk that is always on, and the mechanics keep every real decision.
 
 **5. How is GDPR handled?**
 The model only ever receives references (C-1042, J-118) and make, model and year; names, phones, emails and plates stay on our server. Messages use a {{customer_name}} placeholder that the server fills in after approval, and the demo data is fictional.
@@ -163,7 +193,7 @@ The model only ever receives references (C-1042, J-118) and make, model and year
 Off the shelf: Next.js, shadcn, CopilotKit's agent runtime and its AG-UI and A2UI support, Claude, Supabase and Vercel. We built the capability table and its server enforcement, the workshop logic that validates every plan (skills, shifts, lift kinds, outages, overlaps), the agent's tools and rules, the approval flow, the A2UI JobCard and the board.
 
 **7. Isn't "the AI won't diagnose" already done by others?**
-Yes: Allo, an AI phone receptionist, has "never diagnose" in its example setup and books a drop-off instead, and we say so. What's new is that for us it's a rule in a table the server enforces, not only a line in a prompt, it works with no service advisor behind it, and it's one part of a front desk that also re-plans the day with the lead mechanic's approval.
+Yes: Allo, an AI phone receptionist, has "never diagnose" in its example setup and books a drop-off instead, and we say so. What's new is that for us it's a rule in a table the server enforces, not only a line in a prompt, it's tested on a labelled set, it works with no service advisor behind it, and it's one part of a front desk that also re-plans the day with the lead mechanic's approval.
 
 **8. What if the agent proposes an impossible plan?**
 The server checks every proposed change against mechanics' skills and shifts, lift types, outages and overlaps, and sends the problems back to the agent to fix. Nothing reaches the board until the plan passes and the lead mechanic approves it.
@@ -178,7 +208,19 @@ We have one agent serving people, so the protocols that matter are agent-to-inte
 Today the re-plan waits for their approval, which is the safe failure: nothing changes without a human. The fix is a named deputy approver, which is one row in the capability table.
 
 **12. Who pays for this, and against whom do you compete?**
-The workshop, per month, like existing workshop software (Tekmetric and AutoLeap start at $179 a month in the US). Those tools need a person to drive them; ours does the front desk's job itself, for the independent workshops the dealer apps don't serve.
+The workshop, per month: 249, 499 or 899 RON depending on size. US shop software (Tekmetric, AutoLeap) starts at $179 a month and AutoLeap's AI receptionist adds $99; Romanian options are a booking calendar (Anolla) or a one-off ERP licence (Zarina, €2,990). Some of them book appointments; none we found also refuses to diagnose under a server-enforced rule and re-plans the day with a human's approval, for a workshop with no front desk.
+
+**13. How big is the market, really?**
+Romania has 20,848 repair businesses (Eurostat 2024). We count as reachable only the ≈3,170 independent ones with 2–19 people in cities, about 19M RON a year at our core price; that's 0.12% of the sector's €2.85 billion turnover. The EU has 514,712 such businesses, so Romania is a test market, not the ceiling.
+
+**14. Why would a small workshop pay 499 RON a month?**
+One recovered oil change (350–750 RON in our catalog) or two diagnostic appointments pay for it. And if the phone and re-planning take a mechanic one hour a day, that's about 22 hours a month of workshop time. Saturday's interviews give the real minutes and the price they called a good deal: _to fill_.
+
+**15. What does the AI cost you, and does it scale?**
+Under half a US cent per customer conversation on Claude Haiku 5.5 ($0.0025–0.004 for 15–30k input and 2k output tokens), about 10 RON a month for a workshop doing 15 jobs a day. On Opus for everything it would be up to 407 RON, which is why we tested the failsafe on Haiku and it passed.
+
+**16. How did you validate this in 48 hours?**
+Three ways: the judges' feedback as domain experts changed our design on Friday; on Saturday we interviewed _N_ independent workshops in Cluj and surveyed _n_ drivers (_to fill_); and we ran 30 labelled messages through the live site: 29/30 routed correctly, all safety cases and traps went to a mechanic.
 
 ---
 
@@ -186,13 +228,17 @@ The workshop, per month, like existing workshop software (Tekmetric and AutoLeap
 
 Some claims depend on work that isn't on `main` yet. Before the deck is built, confirm each one in the deployed app, or cut it from the slides:
 
-- [ ] Customer booking with a price range and free slots, and the redirect to a diagnostic appointment (slides 3, 4, 5; Q1). Also that every price the agent gives comes from the catalog (slide 5)
+- [ ] Customer booking with a price range and free slots, and the redirect to a diagnostic appointment (slides 3, 4; Q1). Also that every price the agent gives comes from the catalog (slide 4)
 - [ ] The "my car" page (slide 3)
-- [ ] A mechanic reporting a disruption in the app (slide 6)
+- [ ] A mechanic reporting a disruption in the app (slide 5)
 - [ ] Ownership taken from the session, not from the agent's arguments (Q3); see the capability review in `docs/research.md`
-- [ ] Personal data typed into the problem description stripped before it reaches the model (slide 9, Q5); flagged as the biggest GDPR gap in `docs/research.md`
-- [ ] MCP Apps shipped or not (slide 8)
-- [ ] The Supabase project's region is the EU (slide 9)
+- [ ] Personal data typed into the problem description stripped before it reaches the model (slide 8, Q5); flagged as the biggest GDPR gap in `docs/research.md`
+- [ ] MCP Apps shipped or not (slide 7)
+- [ ] The Supabase project's region is the EU (slide 8)
 - [ ] The fallback to demo data when the AI call fails (Q9)
-- [ ] Team names and contributions for slide 10 (each member explains their own part, Art. 6.2)
+- [ ] Team names and contributions for slide 11 (each member explains their own part, Art. 6.2)
 - [ ] The research numbers are US data (Marchex); say "in the US" out loud on slide 1
+- [ ] Saturday's interview and survey numbers filled into `validation.md` and slide 9 (Q14, Q16); no placeholder left on a slide
+- [ ] The triage eval re-run on the deployed commit after the prompt changes in `e8c3d61`, and slide 9 updated if the numbers moved
+- [ ] Slide 10's prices checked against what workshops called "too expensive" and "a good deal" on Saturday
+- [ ] The activity log cleared of the 23 rows the triage eval wrote for C-1006, if the feed is on screen in the demo
