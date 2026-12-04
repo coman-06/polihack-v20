@@ -22,7 +22,7 @@ function Box({ node, className }: { node: Node; className?: string }) {
       )}
     >
       <p className="text-sm font-medium text-pretty">{node.title}</p>
-      <p className="text-xs text-pretty text-muted-foreground">{node.detail}</p>
+      <p className="text-xs text-pretty text-neutral-600 dark:text-neutral-300">{node.detail}</p>
     </div>
   );
 }
