@@ -71,6 +71,8 @@ const SENTENCES: Record<string, [Sentence, Sentence]> = {
     { verb: "tried to refer", tail: "to a mechanic" },
   ],
   book_job: [{ verb: "booked" }, { verb: "tried to book" }],
+  move_booking: [{ verb: "moved booking" }, { verb: "tried to move booking" }],
+  migration_check: [{ verb: "checked the database setup" }, { verb: "tried to check the database setup" }],
   register: [{ verb: "signed up as" }, { verb: "tried to sign up as" }],
   report_outage: [{ verb: "reported an outage on" }, { verb: "tried to report an outage on" }],
 };

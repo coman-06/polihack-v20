@@ -28,7 +28,7 @@ class SignedOut extends Error {}
 // a few seconds old, and from then on they age like real entries.
 let fixtureOffset: number | null = null;
 async function loadFixture(): Promise<ActivityEntry[]> {
-  const entries = (await import("./activity-log/fixture.json")).default as ActivityEntry[];
+  const entries = (await import("@/data/fixtures/activity.json")).default as ActivityEntry[];
   const newest = Math.max(...entries.map((e) => new Date(e.at).getTime()));
   fixtureOffset ??= Date.now() - 20_000 - newest;
   const offset = fixtureOffset;
@@ -115,7 +115,7 @@ export function ActivityLog() {
           <LiveDot state={stale ? "stale" : status === "ok" ? "live" : "idle"} />
           {stale ? "Reconnecting…" : "Live activity"}
           {sample && (
-            <Badge variant="outline" className="font-normal text-muted-foreground" title="The API isn't reachable locally; showing fixture.json">
+            <Badge variant="outline" className="font-normal text-muted-foreground" title="The API isn't reachable locally; showing src/data/fixtures/activity.json">
               Sample data
             </Badge>
           )}
@@ -292,9 +292,9 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
 function SignedOutState() {
   const pathname = usePathname();
   return (
-    <State icon={Lock} title="The activity log is for workshop staff.">
+    <State icon={Lock} title="Sign in as workshop staff to see the activity log.">
       <p className="-mt-2 max-w-xs text-sm text-pretty text-muted-foreground">
-        Sign in as a mechanic or the lead mechanic to see it.
+        Mechanics and the lead mechanic can see it.
       </p>
       <Link
         href={`/sign-in?next=${encodeURIComponent(pathname || "/activity")}`}
