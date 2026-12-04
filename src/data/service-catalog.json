@@ -1,0 +1,272 @@
+[
+  {
+    "id": "CAT-BULB",
+    "name": "Exterior bulb replacement",
+    "customerPhrases": [
+      "my tail light is broken",
+      "mi s-a ars un bec la stop",
+      "headlight bulb out on the passenger side",
+      "nu-mi merge farul stang, cred ca e becul",
+      "need a new bulb for the indicator",
+      "becul de la numar e ars"
+    ],
+    "skill": "electrical",
+    "needsLiftKind": "any",
+    "durationMin": 30,
+    "priceMinRon": 40,
+    "priceMaxRon": 120,
+    "note": "Halogen and standard bulbs only. Xenon or LED units that do not light up go to CAT-DIAG."
+  },
+  {
+    "id": "CAT-WIPER",
+    "name": "Wiper blade replacement",
+    "customerPhrases": [
+      "wipers leave streaks, want new blades",
+      "vreau stergatoare noi",
+      "change the wiper blades front and rear",
+      "lamelele de la stergator scartaie si nu mai sterg bine",
+      "new windshield wipers pls"
+    ],
+    "skill": "electrical",
+    "needsLiftKind": "any",
+    "durationMin": 15,
+    "priceMinRon": 60,
+    "priceMaxRon": 180,
+    "note": "Blades only. A wiper motor that does not move goes to CAT-DIAG."
+  },
+  {
+    "id": "CAT-BATTERY",
+    "name": "Battery replacement",
+    "customerPhrases": [
+      "replace my car battery, its 7 years old",
+      "vreau baterie noua inainte de iarna",
+      "need a new battery fitted",
+      "schimb acumulator, al meu e vechi",
+      "can you test and change the battery"
+    ],
+    "skill": "electrical",
+    "needsLiftKind": "any",
+    "durationMin": 30,
+    "priceMinRon": 450,
+    "priceMaxRon": 950,
+    "note": "Includes the battery test and the start-stop registration where needed. A new battery that keeps going flat is a fault: CAT-DIAG."
+  },
+  {
+    "id": "CAT-TYRE-SWAP",
+    "name": "Seasonal tyre change (wheels on rims)",
+    "customerPhrases": [
+      "vreau sa schimb pe roti de iarna",
+      "swap to my winter wheels",
+      "schimbare anvelope vara-iarna, le am pe jante",
+      "change summer tyres to winter ones, they're already on rims",
+      "montaj roti iarna"
+    ],
+    "skill": "tyres",
+    "needsLiftKind": "any",
+    "durationMin": 45,
+    "priceMinRon": 120,
+    "priceMaxRon": 200,
+    "note": "Four complete wheels swapped and torqued, pressures set. Tyres to be fitted onto rims: CAT-TYRE-FIT."
+  },
+  {
+    "id": "CAT-TYRE-FIT",
+    "name": "Tyre fitting and balancing",
+    "customerPhrases": [
+      "am cumparat cauciucuri noi, vreau montaj si echilibrare",
+      "fit and balance 4 new tyres",
+      "echilibrare roti",
+      "mount my new tires on the rims",
+      "vulcanizare, montaj anvelope pe jante"
+    ],
+    "skill": "tyres",
+    "needsLiftKind": "any",
+    "durationMin": 60,
+    "priceMinRon": 160,
+    "priceMaxRon": 300,
+    "note": "Price for four tyres up to 18 inch. Run-flat and 19 inch+ sit at the top of the range."
+  },
+  {
+    "id": "CAT-PUNCTURE",
+    "name": "Puncture repair",
+    "customerPhrases": [
+      "am un cui in cauciuc",
+      "slow puncture, tyre loses air over a few days",
+      "pana la roata din spate, vreau sa o petec",
+      "nail in my tyre can you fix it",
+      "mi-a intrat un surub in anvelopa"
+    ],
+    "skill": "tyres",
+    "needsLiftKind": "any",
+    "durationMin": 30,
+    "priceMinRon": 50,
+    "priceMaxRon": 120,
+    "note": "Tread punctures only. Sidewall damage cannot be repaired; the mechanic tells the customer on site."
+  },
+  {
+    "id": "CAT-OIL",
+    "name": "Oil and filter service",
+    "customerPhrases": [
+      "oil change pls",
+      "vreau schimb de ulei si filtru",
+      "it's time for the oil service, the dash says so",
+      "revizie ulei + filtre",
+      "schimb ulei, am facut 15000 km de la ultimul",
+      "change engine oil and oil filter"
+    ],
+    "skill": "engine",
+    "needsLiftKind": "any",
+    "durationMin": 60,
+    "priceMinRon": 350,
+    "priceMaxRon": 750,
+    "note": "Oil to the manufacturer's spec plus the oil filter, service light reset. Air, cabin and fuel filters are extra."
+  },
+  {
+    "id": "CAT-AIR-FILTER",
+    "name": "Engine air filter replacement",
+    "customerPhrases": [
+      "change the air filter",
+      "vreau filtru de aer nou",
+      "replace engine air filter, it's due",
+      "schimb filtru aer motor"
+    ],
+    "skill": "engine",
+    "needsLiftKind": "any",
+    "durationMin": 20,
+    "priceMinRon": 80,
+    "priceMaxRon": 220,
+    "note": ""
+  },
+  {
+    "id": "CAT-CABIN-FILTER",
+    "name": "Cabin filter replacement",
+    "customerPhrases": [
+      "replace the cabin filter",
+      "filtru polen, vreau sa-l schimb",
+      "pollen filter change please",
+      "schimb filtru habitaclu, e cu carbon activ"
+    ],
+    "skill": "ac",
+    "needsLiftKind": "any",
+    "durationMin": 20,
+    "priceMinRon": 80,
+    "priceMaxRon": 200,
+    "note": "Activated-carbon filters sit at the top of the range."
+  },
+  {
+    "id": "CAT-AC-RECHARGE",
+    "name": "AC recharge",
+    "customerPhrases": [
+      "AC recharge",
+      "incarcare freon la clima",
+      "ac needs regas, it's been 3 years",
+      "vreau sa incarc clima inainte de vara",
+      "aer conditionat incarcare + verificare"
+    ],
+    "skill": "ac",
+    "needsLiftKind": "any",
+    "durationMin": 60,
+    "priceMinRon": 250,
+    "priceMaxRon": 450,
+    "note": "Recharge with a pressure and leak test. An AC that stops cooling again soon after a recharge has a leak: CAT-DIAG."
+  },
+  {
+    "id": "CAT-AC-CLEAN",
+    "name": "AC disinfection",
+    "customerPhrases": [
+      "igienizare clima",
+      "disinfect the air con",
+      "clean the AC system, it smells a bit musty",
+      "dezinfectare aer conditionat cu ozon"
+    ],
+    "skill": "ac",
+    "needsLiftKind": "any",
+    "durationMin": 30,
+    "priceMinRon": 120,
+    "priceMaxRon": 220,
+    "note": "Ozone or foam treatment of the evaporator. Pairs well with CAT-CABIN-FILTER."
+  },
+  {
+    "id": "CAT-ALIGN",
+    "name": "Wheel alignment",
+    "customerPhrases": [
+      "wheel alignment please",
+      "vreau geometrie la roti",
+      "alignment after fitting new tyres",
+      "reglaj geometrie fata spate",
+      "do a 4 wheel alignment"
+    ],
+    "skill": "alignment",
+    "needsLiftKind": "alignment",
+    "durationMin": 60,
+    "priceMinRon": 150,
+    "priceMaxRon": 250,
+    "note": "Routine alignment only. A car that pulls, or a steering wheel that is off-centre or shakes, after an impact goes to CAT-DIAG."
+  },
+  {
+    "id": "CAT-BRAKE-PADS",
+    "name": "Brake pad replacement (on request)",
+    "customerPhrases": [
+      "replace front brake pads",
+      "vreau placute de frana noi fata",
+      "service said my rear pads are at 20 percent, change them",
+      "schimb placute frana spate, mi-a zis la revizie ca-s pe terminate",
+      "brake pads change, front axle"
+    ],
+    "skill": "brakes",
+    "needsLiftKind": "any",
+    "durationMin": 90,
+    "priceMinRon": 350,
+    "priceMaxRon": 800,
+    "note": "Only when the customer asks for pads by name and reports no symptom. Any noise, pulling, vibration or soft pedal goes to CAT-DIAG. Price per axle; discs not included."
+  },
+  {
+    "id": "CAT-BRAKE-FLUID",
+    "name": "Brake fluid change",
+    "customerPhrases": [
+      "change the brake fluid, it's been 2 years",
+      "schimb lichid de frana",
+      "brake fluid flush",
+      "vreau inlocuire lichid frana la revizie"
+    ],
+    "skill": "brakes",
+    "needsLiftKind": "any",
+    "durationMin": 45,
+    "priceMinRon": 180,
+    "priceMaxRon": 320,
+    "note": "Scheduled change only. A low fluid level or a soft pedal is a safety case: CAT-DIAG."
+  },
+  {
+    "id": "CAT-ITP",
+    "name": "ITP pre-check",
+    "customerPhrases": [
+      "verificare inainte de ITP",
+      "pre-check before my ITP next week",
+      "vreau sa vad daca trece de itp",
+      "can you check the car before the roadworthiness test",
+      "precontrol ITP, lumini frane noxe"
+    ],
+    "skill": "diagnostics",
+    "needsLiftKind": "any",
+    "durationMin": 45,
+    "priceMinRon": 150,
+    "priceMaxRon": 250,
+    "note": "Checks lights, brakes, emissions, tyres and play in the steering. Repairs it finds are quoted separately by the mechanic."
+  },
+  {
+    "id": "CAT-DIAG",
+    "name": "Diagnostic appointment",
+    "customerPhrases": [
+      "vreau o diagnoza",
+      "can a mechanic look at my car",
+      "nu stiu ce are masina, vreau sa o verificati",
+      "something's wrong, need someone to check it",
+      "programare la diagnoza"
+    ],
+    "skill": "diagnostics",
+    "needsLiftKind": "any",
+    "durationMin": 60,
+    "priceMinRon": 250,
+    "priceMaxRon": 250,
+    "note": "Fixed price. The agent offers it for every complex, vague or safety request and gives no diagnosis or repair price; the mechanic does."
+  }
+]
