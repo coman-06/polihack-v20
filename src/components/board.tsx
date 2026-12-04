@@ -161,7 +161,9 @@ function Toolbar({
   const stuck = needsNewTime(plan).length;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-4 py-2">
-      <div className="mr-auto flex min-w-0 flex-wrap items-baseline gap-x-2">
+      {/* flex-1 from a 12rem basis: after a re-plan the longer counts wrap inside this block
+          and "Live" stays on the first line, so the toolbar grows by one line, not two. */}
+      <div className="flex min-w-48 flex-1 flex-wrap items-baseline gap-x-2">
         <h2 className="font-semibold">{longDay(plan.day)}</h2>
         <p className="text-sm text-muted-foreground">
           {plan.jobs.length} {plan.jobs.length === 1 ? "job" : "jobs"}
@@ -280,8 +282,11 @@ function Timeline({ plan, changes }: { plan: Plan; changes: Map<string, "moved" 
                   <div
                     className={cn(
                       "relative flex-1 rounded-lg border",
+                      // The out-of-service row keeps h-28 on short screens too: its jobs sit below the
+                      // red band and also carry the "Needs a new time" badge, and at h-22 their work
+                      // line collapsed to nothing.
                       outage
-                        ? "h-28 border-destructive/40 bg-destructive/5 [@media(max-height:820px)]:h-22"
+                        ? "h-28 border-destructive/40 bg-destructive/5"
                         : "h-21 bg-muted/40 [@media(max-height:820px)]:h-16",
                     )}
                   >
