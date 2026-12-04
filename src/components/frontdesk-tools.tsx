@@ -40,6 +40,7 @@ function SlotPicker({
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const doneRef = useRef<HTMLParagraphElement>(null);
   const chosen = slots.find((s) => slotKey(s) === selected) ?? null;
@@ -58,6 +59,7 @@ function SlotPicker({
     setBusy(false);
     if (!r.ok) {
       setError(r.error);
+      setFailed(slotKey(chosen));
       return;
     }
     setDone(`${fmtDay(chosen.day)} at ${chosen.start}`);
@@ -116,7 +118,14 @@ function SlotPicker({
                           onChange={() => setSelected(key)}
                           className="sr-only"
                         />
-                        <span aria-hidden className="text-xs text-muted-foreground">
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "text-xs",
+                            // Muted grey is 4.3:1 on the selected tint; darken it there.
+                            selected === key ? "text-emerald-800 dark:text-emerald-200" : "text-muted-foreground",
+                          )}
+                        >
                           {fmtDay(s.day)}
                         </span>
                         <span aria-hidden className="flex items-center gap-1.5 font-medium tabular-nums">
@@ -147,7 +156,14 @@ function SlotPicker({
             )}
             <div className="flex flex-wrap items-center gap-2">
               {slots.length > 0 && (
-                <Button size="sm" disabled={!chosen || busy} onClick={confirm} aria-describedby={`${id}-title`}>
+                <Button
+                  size="sm"
+                  disabled={!chosen || busy}
+                  // Keep focus here while saving, so a keyboard user lands on "Try again" if it fails.
+                  focusableWhenDisabled={busy}
+                  onClick={confirm}
+                  aria-describedby={`${id}-title`}
+                >
                   {busy ? (
                     <>
                       <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden />
@@ -155,7 +171,7 @@ function SlotPicker({
                     </>
                   ) : chosen ? (
                     <>
-                      {error ? "Try again:" : "Confirm"} {fmtDay(chosen.day)} at {chosen.start}
+                      {error && failed === selected ? "Try again:" : "Confirm"} {fmtDay(chosen.day)} at {chosen.start}
                     </>
                   ) : (
                     "Pick a time first"
