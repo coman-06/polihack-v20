@@ -32,7 +32,7 @@ function validate(name: Field, raw: string): string | undefined {
     case "phone":
       return v.replace(/\D/g, "").length < 6 || v.length > 30 ? "Enter a phone number, like +40 712 345 678." : undefined;
     case "email":
-      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 120 ? undefined : "Enter an email address, like ana@example.com.";
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && v.length <= 120 ? undefined : "Enter an email address, like ana@example.com.";
     case "make":
       return v.length < 2 ? "Enter the car's make." : v.length > 40 ? "Use at most 40 characters." : undefined;
     case "model":
