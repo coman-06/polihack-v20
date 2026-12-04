@@ -12,7 +12,8 @@ const Body = z.object({
 export async function POST(request: Request, ctx: RouteContext<"/api/proposals/[id]/decision">) {
   const { id } = await ctx.params;
   const user = await currentUser();
-  const body = Body.safeParse(await request.json());
+  if (!user) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
+  const body = Body.safeParse(await request.json().catch(() => null));
   if (!body.success) return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   try {
     return NextResponse.json(await decideProposal(id, user.role, body.data));

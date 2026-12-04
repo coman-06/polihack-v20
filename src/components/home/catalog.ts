@@ -1,20 +1,14 @@
-import catalog from "@/data/service-catalog.json";
+import { catalogEntry, priceLabel, type CatalogEntry } from "@/lib/catalog";
 
-export type CatalogJob = (typeof catalog)[number];
-
-export function job(id: string): CatalogJob {
-  const found = catalog.find((j) => j.id === id);
+export function job(id: string): CatalogEntry {
+  const found = catalogEntry(id);
   if (!found) throw new Error(`Unknown catalog job ${id}`);
   return found;
 }
 
-export function formatPrice({ priceMinRon, priceMaxRon }: CatalogJob) {
-  return priceMinRon === priceMaxRon
-    ? `${priceMinRon} lei`
-    : `${priceMinRon}–${priceMaxRon} lei`;
-}
+export const formatPrice = priceLabel;
 
-export function formatDuration({ durationMin }: CatalogJob) {
+export function formatDuration({ durationMin }: CatalogEntry) {
   if (durationMin < 60) return `${durationMin} min`;
   const h = Math.floor(durationMin / 60);
   const m = durationMin % 60;

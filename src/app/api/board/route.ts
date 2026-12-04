@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
-import { currentUser } from "@/lib/session";
+import { currentUser, isStaff } from "@/lib/session";
 import { advisorBoard, today } from "@/lib/workshop";
 
+// The workshop board: staff only. Customers see their own bookings on /my-car.
 export async function GET(request: Request) {
   const user = await currentUser();
+  if (!isStaff(user)) return NextResponse.json({ error: "Sign in as workshop staff" }, { status: 401 });
   const day = new URL(request.url).searchParams.get("day") ?? today();
   try {
     return NextResponse.json(await advisorBoard(day, user.role, user.mechanicId));
