@@ -119,7 +119,7 @@ async function* plan(message: string) {
     yield* say(`${FALLBACK_NOTE} ${s.summary}`);
     return;
   }
-  yield* propose(s.summary, s.outage, s.changes);
+  yield* propose(s.summary.replace("options follow after approval", "their earliest real slots follow after approval"), s.outage, s.changes);
 }
 
 async function* propose(
@@ -153,20 +153,18 @@ async function* afterDecision(messages: InputMessage[], decision: { decision?: s
     yield* say(`The server refused to apply it: ${applied.reason}`);
     return;
   }
-  yield* say(
-    `Applied: ${applied.applied.length} jobs moved${applied.outageRecorded ? ", outage recorded" : ""}, ${applied.messagesQueued} customer message(s) queued.`,
-  );
-
   // After the outage plan, offer the jobs that didn't fit their earliest real slot,
   // once. The lead mechanic can untick any of them on the approval card.
+  const done = "Done: the board is updated, and each customer sees their new time on their My car page.";
   const calls = toolCalls(messages);
   const lastPlanAt = calls.map((c) => c.function.name).lastIndexOf("plan_around_outage");
-  if (lastPlanAt < 0) return;
-  const proposalsSincePlan = calls.slice(lastPlanAt).filter((c) => c.function.name === "propose_replan").length;
-  if (proposalsSincePlan !== 1) return;
-  const s = resultOf<ReplanSuggestion>(messages, calls[lastPlanAt].id);
+  const proposalsSincePlan = lastPlanAt < 0 ? 0 : calls.slice(lastPlanAt).filter((c) => c.function.name === "propose_replan").length;
+  const s = proposalsSincePlan === 1 ? resultOf<ReplanSuggestion>(messages, calls[lastPlanAt].id) : null;
   const offers = (s?.unplaced ?? []).filter((u) => u.options[0]);
-  if (!offers.length) return;
+  if (!offers.length) {
+    yield* say(done);
+    return;
+  }
   const changes = offers.map((u) => {
     const o = u.options[0];
     const when = o.label.split(" on ")[0]; // "Mon 07.12 at 10:30"
@@ -179,7 +177,7 @@ async function* afterDecision(messages: InputMessage[], decision: { decision?: s
       messageDraft: `Hello {{customer_name}}, one of our lifts is out of service, so your ${u.vehicle} (${u.work}) is now booked for ${when}. If that time doesn't suit you, ask for another one on your My car page.`,
     };
   });
-  const summary = `${offers.map((u) => `${u.jobId} (${u.vehicle})`).join(" and ")} ${offers.length === 1 ? "doesn't" : "don't"} fit before ${s!.outage.liftId} is back. Earliest real slots: ${offers.map((u) => `${u.jobId} ${u.options[0].label}`).join("; ")}.`;
+  const summary = `${offers.map((u) => `${u.jobId} (${u.vehicle})`).join(" and ")} ${offers.length === 1 ? "doesn't" : "don't"} fit before ${s!.outage.liftId} is back. Earliest real slots: ${offers.map((u) => `${u.jobId} ${u.options[0].label.replace(/\.$/, "")}`).join("; ")}.`;
   yield* propose(summary, undefined, changes);
 }
 

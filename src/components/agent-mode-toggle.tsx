@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Bot, ListChecks } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,20 +12,23 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 // The chat says so on every step; switch back with one click.
 const COOKIE = "agent_mode";
 
-function readOn() {
-  return document.cookie.split(";").some((c) => c.trim() === `${COOKIE}=scripted`);
-}
+const listeners = new Set<() => void>();
+const subscribe = (cb: () => void) => {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+};
+const readOn = () => document.cookie.split(";").some((c) => c.trim() === `${COOKIE}=scripted`);
 
 export function AgentModeToggle() {
-  const [on, setOn] = useState(false);
-  useEffect(() => setOn(readOn()), []);
+  // The cookie is the source of truth (the server reads it); the server render shows "off".
+  const on = useSyncExternalStore(subscribe, readOn, () => false);
 
   function toggle() {
     const next = !on;
     document.cookie = next
       ? `${COOKIE}=scripted; path=/; max-age=${60 * 60 * 24}; samesite=lax`
       : `${COOKIE}=; path=/; max-age=0; samesite=lax`;
-    setOn(next);
+    listeners.forEach((l) => l());
     toast(next ? "Scripted fallback on" : "AI agent back on", {
       id: "agent-mode",
       description: next
