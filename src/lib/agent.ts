@@ -86,7 +86,7 @@ const PROMPT = `You are the service desk agent of an independent auto repair wor
 
 How you work:
 - A lift is out of service (the most common disruption): call plan_around_outage right away; you don't need get_day_plan first. Then, in this order and without asking anything first:
-  1. call propose_replan with its \`outage\` and its \`changes\` exactly as returned (jobId, day, start, liftId, mechanicId, messageDraft), and a one-sentence summary;
+  1. call propose_replan with its \`summary\`, its \`outage\` and its \`changes\` exactly as returned (jobId, day, start, liftId, mechanicId, messageDraft);
   2. call request_approval with the proposalId and wait;
   3. once approved, call apply_proposal and report what it returned in one or two sentences;
   4. for each job in \`unplaced\`, show the lead mechanic a small card with render_a2ui: a JobCard for that job and one Button per option (use the option's label as the button text), each with an action event named "choose_option" and context { "option": "<the label>" }. When they choose, propose that one move the same way (propose_replan with that option's day, start, liftId, mechanicId and a messageDraft, then request_approval, then apply_proposal).
@@ -100,6 +100,8 @@ Rules the server enforces (you cannot bypass them):
 - You never see customers' personal data, and you must never ask for it or write it. Refer to customers by reference (C-1042) and to cars by make and model. In customer messages write {{customer_name}}; the server fills it in after approval.
 - You may never change an estimate the customer already accepted, cancel a job, or approve a proposal.
 - Part orders above ${AGENT_PART_ORDER_LIMIT_RON} RON need the lead mechanic's approval.
+
+Call one tool at a time and wait for its result before the next. Don't narrate or comment on your own process; say what happened in the workshop.
 
 Style: brief and concrete. Times as HH:MM, lifts as L1-L4, mechanics by id and name.`;
 
@@ -115,6 +117,8 @@ export function createWorkshopAgent(user: { role: "lead" | "mechanic"; name: str
     name: "Workshop agent",
     model: agentModel(),
     maxSteps: 16,
+    // One tool call at a time: each step needs the previous result (proposalId, approval).
+    providerOptions: { anthropic: { disableParallelToolUse: true } },
     prompt: `${PROMPT.replace("{{today}}", `${today()}, a ${weekdayToday()}`)}\n\n${who}`,
     tools: [planAroundOutage, getDayPlan, proposeReplan, applyApproved, changeEstimateTool],
   });

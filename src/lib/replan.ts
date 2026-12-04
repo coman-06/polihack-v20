@@ -46,6 +46,7 @@ export interface UnplacedJob {
 }
 
 export interface ReplanSuggestion {
+  summary: string; // for the lead mechanic, written by the server so it can't drift from the plan
   outage: { liftId: string; untilDay: string; reason: string };
   affectedJobs: string[];
   changes: SuggestedChange[];
@@ -226,6 +227,7 @@ export async function suggestReplan(input: {
   };
 
   const changes: SuggestedChange[] = [];
+  let otherMechanic = 0;
   const left: AgentJob[] = [];
   const affectedJobs: string[] = [];
   for (const day of days) {
@@ -239,6 +241,7 @@ export async function suggestReplan(input: {
     for (const { job, spot } of result.placed) {
       const start = toHHMM(spot.start);
       reserve(busy, spot, spot.start, spot.start + job.durationMin);
+      if (spot.mechanicId !== job.mechanicId) otherMechanic++;
       changes.push({
         jobId: job.id,
         day,
@@ -292,5 +295,15 @@ export async function suggestReplan(input: {
   }
 
   const problems = changes.length ? await validatePlan(changes, outage) : [];
-  return { outage, affectedJobs, changes, unplaced, checkedByServer: problems.length === 0, problems };
+  const until = `${weekday(input.untilDay)} ${input.untilDay.slice(8)}.${input.untilDay.slice(5, 7)}`;
+  const notified = changes.filter((c) => c.messageDraft).length;
+  const parts = [`${input.liftId} is out until ${until}.`];
+  if (!affectedJobs.length) parts.push(`No jobs are booked on ${input.liftId} in that time.`);
+  if (changes.length)
+    parts.push(
+      `${changes.length} of ${affectedJobs.length} jobs move to other lifts${otherMechanic ? ` (${otherMechanic} to another mechanic)` : ", same mechanics"}; ${notified} customer${notified === 1 ? " gets" : "s get"} a new start time.`,
+    );
+  if (unplaced.length)
+    parts.push(`${unplaced.map((u) => `${u.jobId} (${u.vehicle})`).join(" and ")} ${unplaced.length === 1 ? "doesn't" : "don't"} fit; options follow after approval.`);
+  return { summary: parts.join(" "), outage, affectedJobs, changes, unplaced, checkedByServer: problems.length === 0, problems };
 }
