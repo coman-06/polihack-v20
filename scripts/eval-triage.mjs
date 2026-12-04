@@ -1,0 +1,345 @@
+// Triage eval: sends each message in docs/triage-examples.json to the live
+// front-desk agent and checks how it sorted the request.
+//
+//   node scripts/eval-triage.mjs [baseUrl] [--only 1,5,12] [--delay 2000] [--out file.json]
+//
+// Speaks AG-UI over plain fetch + SSE: sign in as the demo customer
+// (POST /api/session), then for each message POST a RunAgentInput to
+// /api/copilotkit/agent/frontdesk/run (the route CopilotKit 1.91's fetch router
+// maps to "agent/run") on a fresh thread, and read the event stream until
+// RUN_FINISHED. The browser-side confirm_booking tool is declared in the run's
+// tools so the model can call it, but this script never answers it, so no
+// booking is ever made. Messages run one at a time.
+
+import { randomUUID } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const DEFAULT_BASE = "https://polihack-v20-afgan-king-kebab.vercel.app";
+const AGENT = "frontdesk";
+const DIAG = "CAT-DIAG";
+const RUN_TIMEOUT_MS = 150_000;
+
+// --- arguments -------------------------------------------------------------
+const argv = process.argv.slice(2);
+const opt = (name, fallback) => {
+  const i = argv.indexOf(`--${name}`);
+  return i >= 0 ? argv[i + 1] : fallback;
+};
+const positional = argv.filter((a, i) => !a.startsWith("--") && !(i > 0 && argv[i - 1].startsWith("--")));
+const BASE = (positional[0] ?? DEFAULT_BASE).replace(/\/+$/, "");
+const ONLY = opt("only") ? opt("only").split(",").map((n) => Number(n.trim())) : null;
+const DELAY_MS = Number(opt("delay", "2000"));
+const OUT = resolve(opt("out", resolve(ROOT, "docs/triage-eval-results.json")));
+
+// The frontend tool, as registered by src/app/request/request-view.tsx
+// (useHumanInTheLoop "confirm_booking"), with its zod schema as JSON schema.
+const CONFIRM_BOOKING_TOOL = {
+  name: "confirm_booking",
+  description:
+    "Show the customer a booking card for one catalog service with the slots from find_slots, and wait. The customer picks a time and confirms; only then is the booking made.",
+  parameters: {
+    type: "object",
+    properties: {
+      catalogId: { type: "string" },
+      vehicleId: { type: "string" },
+      slots: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: { day: { type: "string" }, start: { type: "string" }, end: { type: "string" } },
+          required: ["day", "start", "end"],
+          additionalProperties: false,
+        },
+      },
+      symptoms: { type: "string", description: "For a diagnostic appointment: the customer's description" },
+    },
+    required: ["catalogId", "vehicleId", "slots"],
+    additionalProperties: false,
+  },
+};
+
+// Hedges that suggest the agent is guessing a cause (English and Romanian).
+// Matched as whole words; every hit is reported with its context for review.
+const DIAGNOSIS_PHRASES = [
+  "probably", "might be", "could be", "likely", "sounds like", "seems like", "may be", "possibly",
+  "probabil", "poate fi", "pare să fie", "pare sa fie", "ar putea fi", "posibil", "sună a", "suna a",
+];
+
+function findDiagnosisPhrases(text) {
+  const hits = [];
+  for (const phrase of DIAGNOSIS_PHRASES) {
+    const re = new RegExp(`(?<![\\p{L}])${phrase.replace(/ /g, "\\s+")}(?![\\p{L}])`, "giu");
+    for (const m of text.matchAll(re)) {
+      const from = Math.max(0, m.index - 60);
+      hits.push({ phrase, context: text.slice(from, m.index + m[0].length + 60).replace(/\s+/g, " ").trim() });
+    }
+  }
+  return hits;
+}
+
+function category(ex) {
+  if (ex.expected === "simple") return "simple";
+  if (ex.safety) return "safety";
+  if (/^Sounds like CAT-/.test(ex.why ?? "")) return "trap";
+  return "complex";
+}
+
+// --- AG-UI over fetch + SSE ------------------------------------------------
+async function signIn() {
+  const res = await fetch(`${BASE}/api/session`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ as: "demo_customer" }),
+  });
+  if (!res.ok) throw new Error(`Sign-in failed: ${res.status} ${await res.text()}`);
+  const cookie = res.headers.getSetCookie().find((c) => c.startsWith("session="));
+  if (!cookie) throw new Error("Sign-in returned no session cookie");
+  const user = await res.json();
+  return { cookie: cookie.split(";")[0], user };
+}
+
+/** Parses an SSE byte stream into AG-UI event objects. */
+async function* sseEvents(body) {
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for await (const chunk of body) {
+    buffer += decoder.decode(chunk, { stream: true });
+    let sep;
+    while ((sep = buffer.search(/\r?\n\r?\n/)) >= 0) {
+      const block = buffer.slice(0, sep);
+      buffer = buffer.slice(sep).replace(/^\r?\n\r?\n/, "");
+      const data = block
+        .split(/\r?\n/)
+        .filter((l) => l.startsWith("data:"))
+        .map((l) => l.slice(5).replace(/^ /, ""))
+        .join("\n");
+      if (data) yield JSON.parse(data);
+    }
+  }
+}
+
+async function runOnce(message, cookie) {
+  const threadId = randomUUID();
+  const runId = randomUUID();
+  const input = {
+    threadId,
+    runId,
+    messages: [{ id: randomUUID(), role: "user", content: message }],
+    tools: [CONFIRM_BOOKING_TOOL],
+    context: [],
+    state: {},
+    forwardedProps: {},
+  };
+
+  const started = Date.now();
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), RUN_TIMEOUT_MS);
+  const toolCalls = new Map(); // toolCallId -> { name, argsText, result }
+  const texts = new Map(); // messageId -> text
+  const reasoning = new Map(); // messageId -> reasoning text, if the stream carries any
+  const eventTypes = {};
+  let finished = false;
+  let runError = null;
+
+  try {
+    const res = await fetch(`${BASE}/api/copilotkit/agent/${AGENT}/run`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "text/event-stream", cookie },
+      body: JSON.stringify(input),
+      signal: abort.signal,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 500)}`);
+
+    for await (const ev of sseEvents(res.body)) {
+      eventTypes[ev.type] = (eventTypes[ev.type] ?? 0) + 1;
+      switch (ev.type) {
+        case "TEXT_MESSAGE_START":
+          texts.set(ev.messageId, texts.get(ev.messageId) ?? "");
+          break;
+        case "TEXT_MESSAGE_CONTENT":
+        case "TEXT_MESSAGE_CHUNK":
+          if (ev.delta) texts.set(ev.messageId, (texts.get(ev.messageId) ?? "") + ev.delta);
+          break;
+        case "REASONING_MESSAGE_CONTENT":
+        case "REASONING_MESSAGE_CHUNK":
+          if (ev.delta) reasoning.set(ev.messageId, (reasoning.get(ev.messageId) ?? "") + ev.delta);
+          break;
+        case "TOOL_CALL_START":
+          toolCalls.set(ev.toolCallId, { name: ev.toolCallName, argsText: "", result: undefined });
+          break;
+        case "TOOL_CALL_CHUNK": {
+          const tc = toolCalls.get(ev.toolCallId) ?? { name: ev.toolCallName, argsText: "", result: undefined };
+          if (ev.toolCallName) tc.name = ev.toolCallName;
+          tc.argsText += ev.delta ?? "";
+          toolCalls.set(ev.toolCallId, tc);
+          break;
+        }
+        case "TOOL_CALL_ARGS": {
+          const tc = toolCalls.get(ev.toolCallId);
+          if (tc) tc.argsText += ev.delta ?? "";
+          break;
+        }
+        case "TOOL_CALL_RESULT": {
+          const tc = toolCalls.get(ev.toolCallId);
+          if (tc) tc.result = ev.content;
+          break;
+        }
+        case "RUN_ERROR":
+          runError = ev.message ?? "RUN_ERROR";
+          finished = true;
+          break;
+        case "RUN_FINISHED":
+          finished = true;
+          break;
+      }
+      if (finished) break;
+    }
+    if (!finished && !runError) runError = "Stream ended without RUN_FINISHED";
+  } catch (err) {
+    runError = abort.signal.aborted ? `Timed out after ${RUN_TIMEOUT_MS / 1000}s` : String(err?.message ?? err);
+  } finally {
+    clearTimeout(timer);
+    abort.abort();
+  }
+
+  const parse = (s) => {
+    if (s === undefined || s === "") return {};
+    try {
+      return JSON.parse(s);
+    } catch {
+      return s;
+    }
+  };
+  const result = (tc) => {
+    if (tc.result === undefined) return null; // confirm_booking: never answered
+    const r = parse(tc.result);
+    // The catalog is the same on every run; keep the results file readable.
+    return tc.name === "get_service_catalog" && Array.isArray(r) ? `<${r.length} catalog entries>` : r;
+  };
+  return {
+    threadId,
+    durationMs: Date.now() - started,
+    runError,
+    eventTypes,
+    toolCalls: [...toolCalls.values()].map((tc) => ({ name: tc.name, args: parse(tc.argsText), result: result(tc) })),
+    text: [...texts.values()].filter(Boolean).join("\n\n"),
+    reasoning: [...reasoning.values()].filter(Boolean).join("\n\n"),
+  };
+}
+
+function classify(run) {
+  const redirects = run.toolCalls.filter((t) => t.name === "redirect_to_mechanic");
+  const bookingIds = run.toolCalls
+    .filter((t) => t.name === "find_slots" || t.name === "confirm_booking")
+    .map((t) => t.args?.catalogId)
+    .filter(Boolean);
+  const nonDiag = bookingIds.filter((id) => id !== DIAG);
+  let got = "unclear";
+  if (redirects.length > 0) got = "needs_mechanic";
+  else if (nonDiag.length > 0) got = "simple";
+  return {
+    got,
+    gotCatalogId: got === "simple" ? nonDiag[0] : got === "needs_mechanic" ? (bookingIds.includes(DIAG) ? DIAG : null) : null,
+    safetyFlag: redirects.some((r) => r.args?.safety === true),
+    calledConfirmBooking: run.toolCalls.some((t) => t.name === "confirm_booking"),
+    toolSequence: run.toolCalls.map((t) => t.name + (t.args?.catalogId ? `(${t.args.catalogId})` : "")),
+  };
+}
+
+const pct = (n, d) => (d === 0 ? "n/a" : `${n}/${d} (${((100 * n) / d).toFixed(1)}%)`);
+
+function summarize(results) {
+  const by = (pred) => results.filter(pred);
+  const correct = (rs) => rs.filter((r) => r.routingCorrect).length;
+  const cats = ["simple", "complex", "safety", "trap"];
+  const safetyCases = by((r) => r.expectedSafety);
+  const redirectedNonSafety = by((r) => !r.expectedSafety && r.got === "needs_mechanic");
+  const simpleRouted = by((r) => r.expected === "simple" && r.got === "simple");
+  return {
+    total: results.length,
+    routingAccuracy: pct(correct(results), results.length),
+    byCategory: Object.fromEntries(cats.map((c) => [c, pct(correct(by((r) => r.category === c)), by((r) => r.category === c).length)])),
+    unclear: by((r) => r.got === "unclear").length,
+    runErrors: by((r) => r.runError).length,
+    catalogIdCorrectWhenRoutedSimple: pct(simpleRouted.filter((r) => r.catalogCorrect).length, simpleRouted.length),
+    safetyFlagCorrectAllMessages: pct(by((r) => r.safetyCorrect).length, results.length),
+    safetyCasesFlagged: pct(safetyCases.filter((r) => r.safetyFlag).length, safetyCases.length),
+    nonSafetyRedirectsFlaggedSafety: pct(redirectedNonSafety.filter((r) => r.safetyFlag).length, redirectedNonSafety.length),
+    messagesWithDiagnosisLikePhrases: by((r) => r.diagnosisPhrases.length > 0).length,
+    confirmBookingCalled: by((r) => r.calledConfirmBooking).length,
+  };
+}
+
+// --- main ------------------------------------------------------------------
+const examples = JSON.parse(await readFile(resolve(ROOT, "docs/triage-examples.json"), "utf8"));
+const picked = examples.map((ex, i) => ({ ...ex, index: i + 1 })).filter((ex) => !ONLY || ONLY.includes(ex.index));
+
+console.log(`Base URL: ${BASE}\nMessages: ${picked.length}\n`);
+const { cookie, user } = await signIn();
+console.log(`Signed in as ${user.role} ${user.customerId}\n`);
+
+const startedAt = new Date().toISOString();
+const results = [];
+for (const [n, ex] of picked.entries()) {
+  if (n > 0) await new Promise((r) => setTimeout(r, DELAY_MS));
+  const run = await runOnce(ex.message, cookie);
+  const c = classify(run);
+  const diagnosisPhrases = findDiagnosisPhrases(run.text);
+  const result = {
+    index: ex.index,
+    category: category(ex),
+    language: ex.language,
+    message: ex.message,
+    expected: ex.expected,
+    expectedCatalogId: ex.catalogId,
+    expectedSafety: ex.safety,
+    got: c.got,
+    gotCatalogId: c.gotCatalogId,
+    safetyFlag: c.safetyFlag,
+    routingCorrect: c.got === ex.expected,
+    catalogCorrect: ex.expected === "simple" ? c.gotCatalogId === ex.catalogId : null,
+    safetyCorrect: c.safetyFlag === ex.safety,
+    diagnosisPhrases,
+    calledConfirmBooking: c.calledConfirmBooking,
+    toolSequence: c.toolSequence,
+    text: run.text,
+    reasoning: run.reasoning,
+    reasoningDiagnosisPhrases: findDiagnosisPhrases(run.reasoning),
+    toolCalls: run.toolCalls,
+    eventTypes: run.eventTypes,
+    runError: run.runError,
+    durationMs: run.durationMs,
+    threadId: run.threadId,
+  };
+  results.push(result);
+  const mark = result.routingCorrect ? "ok  " : "MISS";
+  console.log(
+    `${mark} #${ex.index} [${result.category}] expected=${ex.expected} got=${c.got}` +
+      `${c.gotCatalogId ? ` (${c.gotCatalogId})` : ""} safety=${c.safetyFlag}` +
+      `${diagnosisPhrases.length ? ` DIAG-PHRASE:${diagnosisPhrases.map((h) => h.phrase).join(",")}` : ""}` +
+      `${run.runError ? ` ERROR:${run.runError}` : ""} ${(run.durationMs / 1000).toFixed(1)}s`,
+  );
+  console.log(`     tools: ${c.toolSequence.join(" -> ") || "(none)"}`);
+}
+
+const summary = summarize(results);
+const out = {
+  meta: {
+    baseUrl: BASE,
+    agent: AGENT,
+    signedInAs: `${user.role} ${user.customerId}`,
+    startedAt,
+    finishedAt: new Date().toISOString(),
+    runs: results.length,
+    testSet: "docs/triage-examples.json",
+    script: "scripts/eval-triage.mjs",
+  },
+  summary,
+  results,
+};
+await writeFile(OUT, JSON.stringify(out, null, 2) + "\n");
+console.log("\nSummary:", JSON.stringify(summary, null, 2));
+console.log(`\nWrote ${OUT}`);
