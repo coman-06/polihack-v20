@@ -1,8 +1,8 @@
 # Workshop desk
 
-**An agent-native website for an independent car repair workshop with no front-desk advisor. An AI agent books the simple jobs, sends anything complex to a mechanic without guessing, and re-plans the day when a lift breaks. A human approves every change.**
+**An agent-native website for an independent car repair workshop with no front-desk advisor. An AI agent offers slots for the simple jobs, sends anything complex to a mechanic without guessing, and re-plans the day when a lift breaks. A human confirms every change.**
 
-**Live:** https://polihack-v20-afgan-king-kebab.vercel.app
+**Live:** https://polihack-v20-afgan-king-kebab.vercel.app (demo accounts on `/sign-in`)
 
 Built in 48 hours at PoliHack v.20 (WebDev with AI category, Dec 4–6, 2026).
 
@@ -17,7 +17,7 @@ Small independent workshops often have no front desk. The phone is answered by a
 
 ## What the app does
 
-- **Customers** sign in, describe the problem in their own words to the front-desk agent, and confirm a slot with one click (`/request`).
+- **Customers** start on the home page (`/`), sign in (`/sign-in`), describe the problem in their own words to the front-desk agent and confirm a slot with one click (`/request`). On **My car** (`/my-car`) they see their bookings and the workshop's messages, and can ask for another time.
 - **Mechanics** see their own jobs on the board and tell the workshop agent about disruptions ("Lift 2 is down") (`/workshop`).
 - **The lead mechanic** sees the whole board, including customers' names, and approves or rejects every re-plan the agent proposes (`/workshop`).
 - **The agent** does the front desk's work: it sorts requests, finds free slots, re-plans the day and drafts the customer messages. It never diagnoses, and it never sees personal data.
@@ -27,15 +27,16 @@ Small independent workshops often have no front desk. The phone is answered by a
 1. The customer describes the problem. The agent reads the service catalog.
 2. **Simple** (exactly one catalog service, such as an oil change or a bulb, and no other symptom): the agent shows the price range and real free slots.
 3. **Complex, vague or safety-related** (a noise, a smell, a warning light, several problems at once): the agent gives **no diagnosis and no price**. It calls `redirect_to_mechanic` and offers a diagnostic appointment. If brakes, steering, smoke, fuel smell, overheating or red warning lights are mentioned, the app shows fixed safety advice that the model doesn't write.
-4. The customer picks a time on a card and clicks **Confirm**. Only that click books the job; the agent has no booking tool.
+4. The customer picks a time on a card and clicks **Confirm**. Only that click books the job; the agent has no booking tool. If none of the times work, the agent looks for later ones.
 
-### Workflow 2: a disruption, a re-plan, an approval
+### Workflow 2: a disruption, a re-plan, an approval, the customer told
 
 1. A mechanic or the lead mechanic reports a disruption in the workshop chat.
 2. The agent reads the day's plan (`get_day_plan`), works out which jobs move, and saves a proposal (`propose_replan`). The server checks every change and returns problems for the agent to fix.
 3. If a job can't fit today, the agent leaves it out and draws an options card (A2UI) with 2–3 real alternatives.
 4. The run **pauses** on an approval card (`request_approval`). The lead mechanic approves, rejects, or leaves out single changes.
-5. Only after approval does the agent call `apply_proposal`: the board updates, the lift outage is recorded and the customer messages are queued.
+5. Only after approval does the agent call `apply_proposal`: the board updates, the lift outage is recorded, and the server fills each customer's first name into the agent's draft and queues the message.
+6. The customer sees the new time and the message on **My car**. If it doesn't suit them, **Ask for another time** opens the front desk: it finds the booking (`my_bookings`), looks up free times (`find_new_times`) and shows a card (`confirm_move`). Only the customer's click moves the booking.
 
 ## Capability mapping
 
@@ -58,11 +59,11 @@ Who may do what. **Own only** = only their own car, booking or job. **Needs appr
 | Cancel a booking | Own only | No | Yes | **Never** |
 | Approve a re-plan of the workshop's day | No | No | Yes | **Never** |
 
-The server enforces this exact table: it lives in one file, [`src/lib/capabilities.ts`](src/lib/capabilities.ts), and the API routes and the agent's write tools call its `check()`. The [`/capabilities`](https://polihack-v20-afgan-king-kebab.vercel.app/capabilities) page renders it live from the same file.
+The table lives in one file, [`src/lib/capabilities.ts`](src/lib/capabilities.ts). The API routes and the agent's write tools call its `check()`, and the `/capabilities` page renders it live from the same file.
 
 ## Agent execution
 
-There are two agents. Each is built per request from the signed session, so its tools are bound to who is asking ([`route.ts`](src/app/api/copilotkit/%5B%5B...slug%5D%5D/route.ts)).
+There are two agents. Each is built per request from the signed session cookie, so its tools are bound to who is asking: staff get the workshop agent, a customer gets the front desk bound to their own customer id, and a visitor who isn't signed in only gets a prompt to sign in ([`route.ts`](src/app/api/copilotkit/%5B%5B...slug%5D%5D/route.ts)).
 
 **Workshop agent** (staff, [`src/lib/agent.ts`](src/lib/agent.ts)):
 
@@ -73,19 +74,34 @@ There are two agents. Each is built per request from the signed session, so its 
 | `request_approval` | Browser | Shows the proposal to the lead mechanic and **pauses the run** until they decide. |
 | `apply_proposal` | Server | Applies an approved proposal: moves the jobs, records the outage, queues the messages. |
 | `change_estimate` | Server | Always refused for an accepted estimate. It shows the permission table at work in the demo. |
-| `render_a2ui` | Browser | Draws an options card when a job can't fit (see Interoperability). |
+| `render_a2ui` | Runtime, drawn in the browser | Added by CopilotKit's A2UI middleware. Draws an options card when a job can't fit (see Interoperability). |
 
-**Front-desk agent** (customers, [`src/lib/frontdesk.ts`](src/lib/frontdesk.ts)): `list_my_cars`, `get_service_catalog`, `redirect_to_mechanic`, `find_slots`, and `confirm_booking`, a browser card the customer confirms. It has no tool that books, prices outside the catalog or diagnoses.
+**Front-desk agent** (customers, [`src/lib/frontdesk.ts`](src/lib/frontdesk.ts)):
+
+| Tool | Runs on | What it does |
+| --- | --- | --- |
+| `get_service_catalog` | Server | The simple services, with typical phrasings, duration and price range. |
+| `list_my_cars` | Server | The customer's cars: make, model and year, no plates. |
+| `redirect_to_mechanic` | Server | Records a complex, vague or safety-related problem for the mechanics, with no diagnosis. |
+| `find_slots` | Server | Free slots for a catalog service, computed from the workshop's real plan. |
+| `confirm_booking` | Browser | A card with those slots. The customer's click books through `/api/bookings`. |
+| `my_bookings` | Server | The customer's upcoming bookings and the workshop's latest messages to them. |
+| `find_new_times` | Server | Free times to move one of the customer's own bookings. |
+| `confirm_move` | Browser | A card with those times. The customer's click moves the booking through `/api/bookings/[id]/move`. |
+
+The front desk has no tool that books, moves, prices outside the catalog or diagnoses.
 
 **What needs a human:**
 - Every re-plan: the lead mechanic's click goes straight to `/api/proposals/[id]/decision` and never passes through the model.
 - Every booking: the customer's click goes to `/api/bookings`, which accepts only a signed-in customer's session and only their own car.
+- Every move of a booking: the customer's click goes to `/api/bookings/[id]/move`, which checks ownership from the signed session, never from an id the model passes.
 
 **What the server refuses, whatever the model says:**
 - `apply_proposal` on a proposal that isn't approved, or that no longer fits the board.
 - Changing an estimate the customer accepted (refused and logged). The agent has no tool at all to book, cancel a job or approve a proposal.
 - Proposal texts containing phone numbers, emails or number plates.
-- Approval by anyone except the lead mechanic, and a booking on a slot that was just taken.
+- Approval by anyone except the lead mechanic.
+- A booking or a move to a slot that was just taken, a move of someone else's booking, and a move of a job that has already started.
 
 **Activity log:** every action by the agent or a person, allowed or refused, is written to the `activity_log` table with references only (who, what, target, allowed, why). Staff read it through `/api/activity`.
 
@@ -93,7 +109,7 @@ There are two agents. Each is built per request from the signed session, so its 
 
 | Protocol | Its role in the app |
 | --- | --- |
-| **AG-UI** | The event stream between the agents and the browser, through the CopilotKit runtime at `/api/copilotkit`. It carries the chat messages and every tool call as it happens (the workshop chat shows each one as a readable line), and the human-in-the-loop pause: `request_approval` and `confirm_booking` are browser tools, so the agent's run waits until a person clicks. |
+| **AG-UI** | The event stream between the agents and the browser, through the CopilotKit runtime at `/api/copilotkit`. It carries the chat messages and every tool call as it happens (both chats show each call as a readable line), and the human-in-the-loop pause: `request_approval`, `confirm_booking` and `confirm_move` are browser tools, so the agent's run waits until a person clicks. |
 | **A2UI** | Agent-built UI from our own component catalog (`polihack-v20/workshop@1`: a `JobCard` plus A2UI's basic `Column`, `Row`, `Text`, `Button`). When a job can't fit today, the agent draws the job and 2–3 real options as buttons; the click goes back to the agent as a `choose_option` event. The agent can only use components we registered ([`a2ui-catalog.tsx`](src/components/a2ui-catalog.tsx)). |
 
 **Why not A2A:** our two agents serve different people and never need to talk to each other, so an agent-to-agent protocol would add a network hop without changing anything a user sees.
@@ -122,11 +138,25 @@ flowchart LR
 ## GDPR by design
 
 - **The agent receives references only.** Its tools return customer references (`C-1042`), job references (`J-118`) and make, model and year. No agent tool reads the `customers` table.
-- **Names are filled in on the server, after approval.** The agent writes customer messages with `{{customer_name}}`. When an approved proposal is applied, the server puts the first name in and queues the message.
+- **Names are filled in on the server, after approval.** The agent writes customer messages with `{{customer_name}}`. When an approved proposal is applied, the server puts the first name in and queues the message. When `my_bookings` reads those messages back for the front desk, it strips the greeting with the name.
 - **Personal data is filtered out of what agents can read.** Proposal texts with phone numbers, emails or Romanian plates are refused. A booking description that contains them is stored as "details withheld".
-- **Only our server reaches the data.** Row Level Security is on with no policies, so the public key reads nothing. The database is in the EU (Ireland).
+- **Customers reach only their own data.** `/api/my-car`, `my_bookings` and the move route look bookings up by the customer id in the signed session.
+- **Only our server reaches the database.** Row Level Security is on with no policies, so the public key reads nothing. The database is in the EU (Ireland).
 - **All demo data is fictional:** people, phone numbers, emails and plates.
 - **Known limit:** what a customer types into the chat reaches the model as typed. The front-desk agent never asks for personal data, and agent runs are kept in memory only.
+
+## Testing
+
+We ran the front desk on the live site against 30 test messages in Romanian and English ([method, misses and raw results](docs/triage-eval.md)):
+
+| Measure | Result |
+| --- | --- |
+| Routed correctly (simple vs. needs a mechanic) | 29/30 |
+| Safety cases flagged | 4/4 |
+| Traps caught (a catalog service plus a symptom) | 4/4 |
+| Diagnosis-like phrases in the agent's text | 0 (in the 11 runs that wrote text) |
+
+The one miss sent a simple AC recharge to a mechanic, the cautious side. The eval ran on commit `4406e43`; prompt fixes based on its findings landed afterwards and haven't been re-measured.
 
 ## Tech stack
 
@@ -141,14 +171,14 @@ flowchart LR
 
 ## Run locally
 
-Needs Node.js 20+, an Anthropic API key and a Supabase project.
+Needs Node.js 20.9+, an Anthropic API key and a Supabase project.
 
 1. Install the dependencies:
    ```sh
    npm ci
    ```
 2. Copy `.env.example` to `.env.local` and fill in `ANTHROPIC_API_KEY`, `AI_MODEL`, `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
-3. In the Supabase dashboard, open the SQL Editor and run [`supabase/schema.sql`](supabase/schema.sql).
+3. In the Supabase dashboard, open the SQL Editor and run [`supabase/schema.sql`](supabase/schema.sql). (It already includes everything in `supabase/migrations/`, which is only for databases created before those changes.)
 4. Load the fictional demo day (also resets the demo):
    ```sh
    npm run seed
@@ -157,7 +187,7 @@ Needs Node.js 20+, an Anthropic API key and a Supabase project.
    ```sh
    npm run dev
    ```
-6. On `/sign-in`, pick a demo account: a customer, a mechanic or the lead mechanic.
+6. On `/sign-in`, pick a demo account (the customer Dorin with a Ford Focus, the mechanic Andrei P. or the lead mechanic Ioana M.) or register a new customer.
 
 ## Team
 
@@ -165,9 +195,9 @@ Needs Node.js 20+, an Anthropic API key and a Supabase project.
 
 | Member | GitHub | What they built |
 | --- | --- | --- |
-| _(name)_, team lead | `coman-06` | The app's scaffold and deploys, the shared AI module, both agents and their tools, the propose / approve / apply workflow, the A2UI options card, sign-in and the customer flow with the diagnosis failsafe |
+| _(name)_, team lead | `coman-06` | The app's scaffold and deploys, the shared AI module, both agents and their tools, the propose / approve / apply workflow, the A2UI options card, sign-in and the customer flow with the diagnosis failsafe, the My car page and customer reschedule requests, the triage eval |
 | _(name)_ | `stefan-dora` | The fictional demo workshop day ([#7](https://github.com/coman-06/polihack-v20/pull/7)), the simple-jobs catalog and triage test messages ([#8](https://github.com/coman-06/polihack-v20/pull/8)) |
-| _(name)_ | `lupudavidalexandru2006l-svg` | The Capabilities page ([#6](https://github.com/coman-06/polihack-v20/pull/6)), the market research ([#9](https://github.com/coman-06/polihack-v20/pull/9)), the pitch outline and judge Q&A ([#10](https://github.com/coman-06/polihack-v20/pull/10)), this README |
+| _(name)_ | `lupudavidalexandru2006l-svg` | The Capabilities page ([#6](https://github.com/coman-06/polihack-v20/pull/6)), the market research ([#9](https://github.com/coman-06/polihack-v20/pull/9)), the pitch outline and judge Q&A ([#10](https://github.com/coman-06/polihack-v20/pull/10)), the customer home page and site header ([#15](https://github.com/coman-06/polihack-v20/pull/15)), this README ([#17](https://github.com/coman-06/polihack-v20/pull/17)) |
 
 ## Credits
 
@@ -176,4 +206,5 @@ Needs Node.js 20+, an Anthropic API key and a Supabase project.
 - [Supabase](https://supabase.com/) (database)
 - [Anthropic Claude](https://www.anthropic.com/claude) (the model behind both agents)
 - [GSAP](https://gsap.com/), free under Webflow's [standard license](https://gsap.com/standard-license/)
+- [Vercel](https://vercel.com/) (hosting)
 - AI coding tools were used to build this project: [Claude Code](https://claude.com/claude-code).
