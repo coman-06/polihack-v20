@@ -42,8 +42,9 @@ Dry run 0 (Fri Dec 4, before the planner) took about 4.5 minutes for the re-plan
 3. **Zoom 125%** in both windows (Ctrl and +), so the back row can read the chat. Check the workshop board still shows all four lifts and the chat panel is open.
 4. **Network:** laptop on the venue Wi-Fi; a teammate's **phone hotspot on and named**, already joined once from the laptop so switching takes one click.
 5. **Close everything else:** notifications off (Windows: Focus assist), no other tabs, charger in.
-6. **Fallback screenshots** in a folder on the desktop (not in the repo): the approval card, the board after Approve, the options cards, Dorin's My car message, the activity log. Take them at the last rehearsal.
-7. **Warm up:** reload every tab so each page is loaded and signed in. Don't send anything in either chat: a message in the workshop chat starts a re-plan, and one in the customer chat can book. If a page is slow, switch to the hotspot now, not during the demo.
+6. **Scripted fallback off:** the `/workshop` header button reads **AI agent**, not **Scripted fallback on** (it's per browser; see the 1:00 fallback).
+7. **Fallback screenshots** in a folder on the desktop (not in the repo): the approval card, the board after Approve, the options cards, Dorin's My car message, the activity log. Take them at the last rehearsal.
+8. **Warm up:** reload every tab so each page is loaded and signed in. Don't send anything in either chat: a message in the workshop chat starts a re-plan, and one in the customer chat can book. If a page is slow, switch to the hotspot now, not during the demo.
 
 ## The script (3:30)
 
@@ -67,11 +68,11 @@ Times are from the moment the Speaker starts talking. The requirement each momen
 | Step | If it's slow or fails | Say, and show instead |
 | --- | --- | --- |
 | Any agent step | No response after 20 s | "The model is thinking; nothing changes without a person's click." Wait 10 more seconds, then use the step's fallback below. Switch to the hotspot only if the page itself doesn't load. |
-| Any agent step | A red toast: "The assistant couldn't answer just now" | The run failed: a model error, or the endpoint's limit of 30 agent runs a minute per network. Say "nothing was booked or changed," wait 20 s and send once more; otherwise use the screenshots. |
+| Any agent step | A red toast: "The assistant couldn't answer just now" | The run failed: a model error, or the endpoint's limit of 30 agent runs a minute per network. Say "nothing was booked or changed," wait 20 s and send once more; otherwise use the screenshots. If it happens twice on the re-plan, use the scripted fallback (row 1:00). |
 | 0:10 bulb | "Slot was just taken" | Click another slot: "the server refused a double booking; that's the point." |
 | 0:10 bulb | No card, only text | Send `please show me free times`. If still nothing, move on to the complex problem: it's the more important one. |
 | 0:35 complex | The agent writes a cause (a diagnosis) | Say it straight: "it shouldn't do that; that's why prices and bookings only come from the catalog," and show the eval numbers on `/how-it-works`. |
-| 1:00 re-plan | No approval card after 20 s | Send it once more. If still nothing: show the screenshots of the approval card, the board after Approve and the options cards, and go on to `/capabilities`. |
+| 1:00 re-plan | No approval card after 20 s, or the agent goes off script | Send it once more. If still nothing: click **AI agent** in the `/workshop` header (it turns into **Scripted fallback on**) and send the same message. Say: "the model isn't answering, so we switch to the scripted fallback: the same server plan, the same approval, no AI model." The chat says so on every step. The approval card comes in ~3 s; after Approve, a second approval card proposes the earliest slot for J-107 and J-112 (instead of the options cards): approve it and go on to My car. Switch back to **AI agent** afterwards. If even that fails: show the screenshots. |
 | 1:00 re-plan | "The server rejected this plan" appears | Good news for the demo: "the server refused a move that breaks a rule, and the agent revises." Wait for the card. |
 | 1:20 Approve | Board doesn't move after 10 s | Reload `/workshop`: the board reads the database. `/activity` shows the moves too. |
 | 1:45 options | No options cards after 20 s | Type `Show the options for the jobs that didn't fit.` If still nothing, show the options-card screenshot and skip to `/capabilities` (also skip My car: Dorin gets no message without this step). |
