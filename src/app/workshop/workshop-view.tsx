@@ -15,10 +15,11 @@ export function WorkshopView({ user }: { user: MechanicPanelProps }) {
   useWorkshopToolCards();
   useDefaultRenderTool();
   return (
-    <main className="flex flex-1 flex-col gap-6 p-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Workshop</h1>
+    // Compact: at the demo zoom (1152x720, chat open) the whole day must fit on screen.
+    <main className="flex flex-1 flex-col gap-3 px-4 py-3 sm:px-5">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <h1 className="text-xl font-semibold">Workshop</h1>
           <p className="text-sm text-muted-foreground">Today&apos;s plan, by lift</p>
         </div>
         {user.role === "lead" && (

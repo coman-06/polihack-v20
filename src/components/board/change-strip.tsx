@@ -41,7 +41,7 @@ export function ChangeStrip({
     <section
       aria-label="What changed"
       aria-live="polite"
-      className="@container border-b border-amber-500/30 bg-amber-50/70 px-4 py-3 dark:bg-amber-950/30"
+      className="@container border-b border-amber-500/30 bg-amber-50/70 px-4 py-2 dark:bg-amber-950/30"
     >
       <div className="flex items-start gap-3">
         <span className="mt-0.5 hidden size-7 shrink-0 place-items-center rounded-md bg-amber-500/20 text-amber-800 @2xl:grid dark:text-amber-300">
@@ -56,7 +56,7 @@ export function ChangeStrip({
           {(report.moved.length > 0 || report.added.length > 0 || report.leftToday.length > 0) && (
             // As many ~250 px columns as fit: two at the demo zoom with the chat open, so the
             // strip doesn't push the lifts off the screen. One column on a phone.
-            <ul className="mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(min(15.5rem,100%),1fr))] gap-x-4 gap-y-0.5 text-sm">
+            <ul className="mt-1 grid grid-cols-[repeat(auto-fill,minmax(min(15.5rem,100%),1fr))] gap-x-4 gap-y-0.5 text-sm">
               {report.moved.map(({ job, from }) => {
                 const otherDay = from.day !== job.day;
                 const before = slot(otherDay ? from.day : null, from.start, from.liftId);

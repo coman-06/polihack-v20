@@ -55,9 +55,9 @@ export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
       aria-label={isLead ? "Lead mechanic" : "My jobs today"}
       className="min-w-0 rounded-xl border bg-card text-card-foreground shadow-xs"
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2">
         {isLead ? (
-          <div className="mr-auto min-w-0">
+          <div className="mr-auto flex min-w-0 flex-wrap items-baseline gap-x-2">
             <h2 className="font-semibold">
               {name} <span className="font-normal text-muted-foreground">· Lead mechanic</span>
             </h2>
@@ -108,7 +108,7 @@ export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
 }
 
 function Summary({ plan, loading }: { plan: ReturnType<typeof useMyJobs>["plan"]; loading: boolean }) {
-  if (loading) return <Skeleton className="mt-1 h-4 w-56" />;
+  if (loading) return <Skeleton className="h-4 w-56 self-center" />;
   if (!plan) return <p className="text-sm text-muted-foreground">Today&apos;s numbers are unavailable right now.</p>;
   const n = plan.jobs.length;
   const waiting = plan.jobs.filter((j) => j.status === "waiting_parts").length;

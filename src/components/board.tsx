@@ -160,8 +160,10 @@ function Toolbar({
   const out = plan.lifts.filter((l) => activeOutage(plan, l.id)).length;
   const stuck = needsNewTime(plan).length;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-3">
-      <div className="mr-auto">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-4 py-2">
+      {/* flex-1 from a 12rem basis: after a re-plan the longer counts wrap inside this block
+          and "Live" stays on the first line, so the toolbar grows by one line, not two. */}
+      <div className="flex min-w-48 flex-1 flex-wrap items-baseline gap-x-2">
         <h2 className="font-semibold">{longDay(plan.day)}</h2>
         <p className="text-sm text-muted-foreground">
           {plan.jobs.length} {plan.jobs.length === 1 ? "job" : "jobs"}
@@ -242,7 +244,7 @@ function Timeline({ plan, changes }: { plan: Plan; changes: Map<string, "moved" 
   const unplaced = plan.jobs.filter((j) => !isPlaced(j));
 
   return (
-    <div className="p-4" data-board-timeline>
+    <div className="px-3 pt-2 pb-3 sm:px-4" data-board-timeline>
       {plan.jobs.length === 0 && (
         <div className="mb-4">
           <BoardEmpty day={longDay(plan.day)} />
@@ -250,11 +252,11 @@ function Timeline({ plan, changes }: { plan: Plan; changes: Map<string, "moved" 
       )}
       {/* Scrolls sideways inside the board on narrow screens, never the page. */}
       <div className="overflow-x-auto overscroll-x-contain pb-1 [scrollbar-color:var(--color-border)_transparent] [scrollbar-width:thin]">
-        <div className="min-w-[44rem]">
+        <div className="min-w-[34rem]">
           {/* Time axis */}
           <div className="flex" aria-hidden>
-            <div className="sticky left-0 z-20 w-24 shrink-0 bg-card sm:w-32" />
-            <div className="relative mb-1.5 h-4 flex-1 text-[11px] tabular-nums text-muted-foreground">
+            <div className="sticky left-0 z-20 w-20 shrink-0 bg-card sm:w-28" />
+            <div className="relative mb-1 h-4 flex-1 text-[11px] tabular-nums text-muted-foreground">
               {HOURS.map((h, i) => (
                 <span
                   key={h}
@@ -267,20 +269,25 @@ function Timeline({ plan, changes }: { plan: Plan; changes: Map<string, "moved" 
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 [@media(max-height:820px)]:space-y-1.5">
             {plan.lifts.map((lift) => {
               const outage = activeOutage(plan, lift.id);
               const jobs = placed.filter((j) => j.liftId === lift.id);
               return (
                 <div key={lift.id} className="flex items-stretch">
-                  <div className="sticky left-0 z-20 flex w-24 shrink-0 flex-col justify-center bg-card pr-2 sm:w-32 sm:pr-3">
+                  <div className="sticky left-0 z-20 flex w-20 shrink-0 flex-col justify-center bg-card pr-2 sm:w-28">
                     <p className="text-sm font-medium">{lift.name}</p>
-                    <p className="text-xs text-muted-foreground">{LIFT_KIND[lift.kind] ?? lift.kind}</p>
+                    <p className="text-xs leading-tight text-muted-foreground">{LIFT_KIND[lift.kind] ?? lift.kind}</p>
                   </div>
                   <div
                     className={cn(
                       "relative flex-1 rounded-lg border",
-                      outage ? "h-28 border-destructive/40 bg-destructive/5" : "h-21 bg-muted/40",
+                      // The out-of-service row keeps h-28 on short screens too: its jobs sit below the
+                      // red band and also carry the "Needs a new time" badge, and at h-22 their work
+                      // line collapsed to nothing.
+                      outage
+                        ? "h-28 border-destructive/40 bg-destructive/5"
+                        : "h-21 bg-muted/40 [@media(max-height:820px)]:h-16",
                     )}
                   >
                     {/* Hour grid */}
@@ -336,7 +343,7 @@ function Timeline({ plan, changes }: { plan: Plan; changes: Map<string, "moved" 
 function Legend({ plan }: { plan: Plan }) {
   if (!plan.mechanics.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t px-4 py-2.5 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t px-4 py-2 text-xs text-muted-foreground">
       {plan.mechanics.map((m) => (
         <span key={m.id} className="inline-flex items-center gap-1.5">
           <span aria-hidden className={cn("size-2.5 rounded-full", mechanicAccent(plan, m.id))} />
