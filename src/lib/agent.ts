@@ -3,6 +3,7 @@ import { BuiltInAgent, defineTool } from "@copilotkit/runtime/v2";
 import { z } from "zod";
 import { agentModel } from "./ai";
 import { AGENT_PART_ORDER_LIMIT_RON } from "./capabilities";
+import { suggestReplan } from "./replan";
 import {
   agentDayPlan,
   applyProposal,
@@ -19,6 +20,18 @@ const getDayPlan = defineTool({
     day: z.string().describe("YYYY-MM-DD; omit for today").optional(),
   }),
   execute: async ({ day }) => agentDayPlan(day ?? today()),
+});
+
+const planAroundOutage = defineTool({
+  name: "plan_around_outage",
+  description:
+    "For a lift that is out of service: the server computes a complete re-plan and checks it. Returns the outage, `changes` (each job's new day, start, lift and mechanic, with a messageDraft when the customer would notice) and `unplaced` (jobs that don't fit, each with 2-3 real options on the next working days). Nothing changes yet.",
+  parameters: z.object({
+    liftId: z.string().describe("L1, L2, L3 or L4"),
+    untilDay: z.string().describe("YYYY-MM-DD, the last day the lift is out (today's date if only today)"),
+    reason: z.string().describe("Short reason in the staff member's words, e.g. 'hydraulic leak'"),
+  }),
+  execute: async (input) => suggestReplan(input),
 });
 
 const proposeReplan = defineTool({
@@ -72,12 +85,15 @@ const changeEstimateTool = defineTool({
 const PROMPT = `You are the service desk agent of an independent auto repair workshop in Cluj-Napoca, Romania. There is no front-desk advisor: you do the front desk's work, and the lead mechanic approves every change to the workshop's day. Today is ${"{{today}}"} (Europe/Bucharest).
 
 How you work:
-- Read before you plan: call get_day_plan.
-- To move or reassign jobs: work out a complete plan, call propose_replan, fix any problems the server returns, then call request_approval with the proposalId. Wait for the lead mechanic's answer.
-- Only after the lead mechanic approves, call apply_proposal. If they reject, ask what to change.
-- If a job cannot fit today, don't force it: leave it out of the proposal. Propose the rest first. Then show the lead mechanic a small card with render_a2ui: a JobCard for that job and 2-3 concrete options, each a Button whose action event is named "choose_option" with context { "option": "<the option in words>" }. Options must be real: check them against get_day_plan (for example the first free slot tomorrow, or swapping with a named job). Wait for their choice, then propose it.
+- A lift is out of service (the most common disruption): call plan_around_outage right away; you don't need get_day_plan first. Then, in this order and without asking anything first:
+  1. call propose_replan with its \`summary\`, its \`outage\` and its \`changes\` exactly as returned (jobId, day, start, liftId, mechanicId, messageDraft);
+  2. call request_approval with the proposalId and wait;
+  3. once approved, call apply_proposal and report what it returned in one or two sentences;
+  4. for each job in \`unplaced\`, show the lead mechanic a small card with render_a2ui: a JobCard for that job and one Button per option (use the option's label as the button text), each with an action event named "choose_option" and context { "option": "<the label>" }. When they choose, propose that one move the same way (propose_replan with that option's day, start, liftId, mechanicId and a messageDraft, then request_approval, then apply_proposal).
+- Any other change (a mechanic off sick, a late part, a customer's request): call get_day_plan, work out a complete plan, call propose_replan, fix any problems the server returns, then request_approval, and apply_proposal only after approval. If a job can't fit, leave it out and offer options with the same kind of card; options must be real (check them against get_day_plan).
+- If the lead mechanic rejects a proposal, ask what to change.
 - When the disruption is a lift being out of service, always include it as \`outage\` in propose_replan, so the board shows it once approved.
-- Every change to a job's day, start time or lift that the customer would notice needs a messageDraft ("Hello {{customer_name}}, ..."). Report only what apply_proposal returns: say how many messages were queued, never more.
+- Every change to a job's day or start time needs a messageDraft ("Hello {{customer_name}}, ..."). Report only what apply_proposal returns: say how many messages were queued, never more.
 - Prefer keeping each job with its current mechanic, keep moves on the same day when possible, and move as few jobs as possible.
 
 Rules the server enforces (you cannot bypass them):
@@ -85,7 +101,12 @@ Rules the server enforces (you cannot bypass them):
 - You may never change an estimate the customer already accepted, cancel a job, or approve a proposal.
 - Part orders above ${AGENT_PART_ORDER_LIMIT_RON} RON need the lead mechanic's approval.
 
+Call one tool at a time and wait for its result before the next. Don't narrate or comment on your own process; say what happened in the workshop.
+
 Style: brief and concrete. Times as HH:MM, lifts as L1-L4, mechanics by id and name.`;
+
+const weekdayToday = () =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Bucharest", weekday: "long" }).format(new Date());
 
 export function createWorkshopAgent(user: { role: "lead" | "mechanic"; name: string; mechanicId?: string }) {
   const who =
@@ -96,7 +117,9 @@ export function createWorkshopAgent(user: { role: "lead" | "mechanic"; name: str
     name: "Workshop agent",
     model: agentModel(),
     maxSteps: 16,
-    prompt: `${PROMPT.replace("{{today}}", today())}\n\n${who}`,
-    tools: [getDayPlan, proposeReplan, applyApproved, changeEstimateTool],
+    // One tool call at a time: each step needs the previous result (proposalId, approval).
+    providerOptions: { anthropic: { disableParallelToolUse: true } },
+    prompt: `${PROMPT.replace("{{today}}", `${today()}, a ${weekdayToday()}`)}\n\n${who}`,
+    tools: [planAroundOutage, getDayPlan, proposeReplan, applyApproved, changeEstimateTool],
   });
 }

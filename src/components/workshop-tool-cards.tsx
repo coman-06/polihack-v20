@@ -2,7 +2,7 @@
 
 import { useRenderTool } from "@copilotkit/react-core/v2";
 import { z } from "zod";
-import { Ban, CalendarSearch, CheckCircle2, Loader2, ShieldAlert } from "lucide-react";
+import { Ban, CalendarSearch, CheckCircle2, Loader2, Route, ShieldAlert } from "lucide-react";
 
 // Compact, readable lines for the workshop agent's tool calls. Server refusals
 // are shown in red on purpose: they prove the permissions are enforced.
@@ -40,6 +40,30 @@ export function useWorkshopToolCards() {
         <Line icon={CalendarSearch}>
           Read the plan for {plan?.day ?? parameters.day ?? "today"}: {plan?.jobs.length ?? 0} jobs
           {plan?.outages.length ? `, ${plan.outages.length} lift outage(s)` : ""}
+        </Line>
+      );
+    },
+  });
+
+  useRenderTool({
+    name: "plan_around_outage",
+    agentId: AGENT,
+    parameters: z.object({ liftId: z.string(), untilDay: z.string(), reason: z.string() }),
+    render: ({ status, parameters, result }) => {
+      if (status !== "complete") return <Line icon={Loader2}>Working out a plan around {parameters.liftId ?? "the lift"}…</Line>;
+      const r = parse<{
+        error?: string;
+        affectedJobs?: string[];
+        changes?: unknown[];
+        unplaced?: unknown[];
+        checkedByServer?: boolean;
+      }>(result);
+      if (!r || r.error) return <Line icon={Ban} tone="refused">Couldn&apos;t plan: {r?.error ?? "unknown problem"}</Line>;
+      return (
+        <Line icon={Route} tone="ok">
+          Plan for {parameters.liftId} out until {parameters.untilDay}: {r.changes?.length ?? 0} of {r.affectedJobs?.length ?? 0} jobs
+          placed{r.checkedByServer ? ", every move passes the server's checks" : ""}
+          {r.unplaced?.length ? `; ${r.unplaced.length} need another day` : ""}
         </Line>
       );
     },
