@@ -270,6 +270,8 @@ export async function validatePlan(changes: ChangeInput[], outage?: OutageInput)
       if (!mech) { problems.push(`${j.id}: no such mechanic ${j.mechanicId}.`); continue; }
       if (j.needsLiftKind !== "any" && lift.kind !== j.needsLiftKind)
         problems.push(`${j.id}: needs a ${j.needsLiftKind} lift, ${lift.id} is ${lift.kind}.`);
+      if (lift.kind === "alignment" && j.needsLiftKind !== "alignment")
+        problems.push(`${j.id}: ${lift.id} is the alignment bay and takes alignment jobs only.`);
       if (!mech.skills.includes(j.skill))
         problems.push(`${j.id}: ${mech.id} lacks the skill "${j.skill}".`);
       if (s < toMin(mech.shiftStart) || e2 > toMin(mech.shiftEnd))
@@ -289,7 +291,7 @@ export async function validatePlan(changes: ChangeInput[], outage?: OutageInput)
 }
 
 const PERSONAL_DATA = [
-  /\+?\d[\d\s-]{8,}\d/, // phone numbers
+  /(?:\+40|\b0)\s?7\d{2}[\s.-]?\d{3}[\s.-]?\d{3}\b/, // Romanian mobile numbers (not dates or times)
   /[\w.+-]+@[\w-]+\.[\w.]+/, // emails
   /\b[A-Z]{1,2}\s?\d{2,3}\s?[A-Z]{3}\b/, // Romanian plates
 ];
@@ -417,7 +419,9 @@ export async function decideProposal(id: string, role: Role, decision: { approve
 }
 
 /** The agent applies an approved proposal. The server refuses anything not approved. */
-export async function applyProposal(id: string): Promise<{ ok: true; applied: string[] } | { ok: false; reason: string }> {
+export async function applyProposal(
+  id: string,
+): Promise<{ ok: true; applied: string[]; outageRecorded: boolean; messagesQueued: number } | { ok: false; reason: string }> {
   const perm = check("agent", "job.replan");
   if (!perm.ok) return { ok: false, reason: perm.reason };
 
@@ -448,28 +452,30 @@ export async function applyProposal(id: string): Promise<{ ok: true; applied: st
   if (outage) {
     await db().from("lift_outages").insert({ lift_id: outage.liftId, from_day: today(), until_day: outage.untilDay, reason: outage.reason });
   }
+  let messagesQueued = 0;
   for (const r of rows ?? []) {
     await db().from("jobs").update({
       day: r.new_day, start_time: r.new_start, lift_id: r.new_lift_id, mechanic_id: r.new_mechanic_id,
     }).eq("id", r.job_id);
-    if (r.message_draft) await queueMessage(r.job_id, r.message_draft);
+    if (r.message_draft && (await queueMessage(r.job_id, r.message_draft))) messagesQueued++;
     await logActivity({ actor: "agent", action: "reschedule_job", target: r.job_id, allowed: true, detail: `${r.new_day} ${r.new_start.slice(0, 5)} on ${r.new_lift_id} with ${r.new_mechanic_id} (approved)` });
   }
   await db().from("proposals").update({ status: "applied" }).eq("id", id);
-  return { ok: true, applied: (rows ?? []).map((r) => r.job_id) };
+  return { ok: true, applied: (rows ?? []).map((r) => r.job_id), outageRecorded: Boolean(outage), messagesQueued };
 }
 
 /** Renders a message draft server-side: the customer's name is filled in here, never by the model. */
-async function queueMessage(jobId: string, draft: string) {
+async function queueMessage(jobId: string, draft: string): Promise<boolean> {
   const { data } = await db().from("jobs").select("vehicle:vehicles(customer:customers(id, name))").eq("id", jobId).single();
   const customer = (data as unknown as { vehicle: { customer: { id: string; name: string } } } | null)?.vehicle.customer;
-  if (!customer) return;
+  if (!customer) return false;
   const first = customer.name.split(" ")[0];
-  await db().from("messages_outbox").insert({
+  const { error } = await db().from("messages_outbox").insert({
     job_id: jobId,
     customer_id: customer.id,
     body: draft.replaceAll("{{customer_name}}", first),
   });
+  return !error;
 }
 
 /** The agent may never change an estimate the customer accepted; the server refuses and logs it. */
