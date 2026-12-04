@@ -68,7 +68,7 @@ function ApprovalCard({
 
   if (error)
     return (
-      <p role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+      <p role="alert" className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-400">
         <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
         <span>Couldn&apos;t load the proposal: {error}</span>
       </p>
@@ -94,7 +94,9 @@ function ApprovalCard({
         </div>
         <p className="text-pretty">{proposal.summary}</p>
         {proposal.outage && (
-          <Badge variant="outline" className="h-auto gap-1.5 border-destructive/40 bg-destructive/10 py-0.5 text-destructive">
+          // Explicit reds, like the board: inside the chat sidebar CopilotKit redefines
+          // --destructive, and in dark mode its value is too dark to read as text.
+          <Badge variant="outline" className="h-auto gap-1.5 border-red-500/40 bg-red-500/10 py-0.5 text-red-700 dark:text-red-400">
             <Ban aria-hidden />
             {proposal.outage.liftId} out of service until {shortDay(proposal.outage.untilDay)}
           </Badge>
