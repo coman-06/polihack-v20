@@ -37,7 +37,7 @@ export function ChangeStrip({
     <section
       aria-label="What changed"
       aria-live="polite"
-      className="border-b border-amber-500/30 bg-amber-50/70 px-4 py-3 dark:bg-amber-950/30"
+      className="@container border-b border-amber-500/30 bg-amber-50/70 px-4 py-3 dark:bg-amber-950/30"
     >
       <div className="flex items-start gap-3">
         <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md bg-amber-500/20 text-amber-800 dark:text-amber-300">
@@ -50,7 +50,7 @@ export function ChangeStrip({
           </p>
 
           {(report.moved.length > 0 || report.added.length > 0 || report.leftToday.length > 0) && (
-            <ul className="mt-1.5 grid gap-x-6 gap-y-0.5 text-sm sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="mt-1.5 grid gap-x-6 gap-y-0.5 text-sm @2xl:grid-cols-2 @5xl:grid-cols-3">
               {report.moved.map(({ job, from }) => (
                 <li key={job.id} className="flex min-w-0 items-center gap-1.5">
                   <span className="truncate font-medium">{car(job)}</span>

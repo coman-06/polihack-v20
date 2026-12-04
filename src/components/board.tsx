@@ -137,9 +137,10 @@ function Toolbar({
             </span>
           )}
           {stuck > 0 && (
-            <span className="inline-flex items-center gap-1 font-medium text-destructive">
+            <span className="font-medium text-destructive">
               {" "}
-              · <CalendarX2 className="size-3.5" aria-hidden /> {stuck} {stuck === 1 ? "needs" : "need"} a new time
+              · <CalendarX2 className="inline size-3.5 align-[-2px]" aria-hidden /> {stuck} {stuck === 1 ? "needs" : "need"} a
+              new time
             </span>
           )}
         </p>
