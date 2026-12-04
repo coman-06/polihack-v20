@@ -110,6 +110,8 @@ The front desk has no tool that books, moves, prices outside the catalog or diag
 
 **Activity log:** every action by the agent or a person, allowed or refused, is written to the `activity_log` table with references only (who, what, target, allowed, why). Staff read it through `/api/activity`.
 
+**If the model fails: the scripted fallback.** A live demo can't depend on a model API answering. The lead mechanic can click **AI agent** in the `/workshop` header to switch their own browser to **Scripted fallback on** (a cookie; `AGENT_FALLBACK=scripted` does it for everyone if the API is down). The workshop chat then runs a scripted agent with no AI model ([`scripted-agent.ts`](src/lib/scripted-agent.ts)). It handles one disruption, a lift out of service ("Lift 2 is broken until Thursday"), by calling the same server tools in a fixed order: `plan_around_outage`, `propose_replan`, `request_approval`, `apply_proposal`, then one more proposal with the earliest real slot for each job that didn't fit, approved the same way. It speaks AG-UI like the real agent, so the chat shows the same tool lines and approval cards and the board moves the same way, and the server enforces the same permissions. Every step says it's the scripted fallback, and one click switches the AI agent back on.
+
 ## Interoperability
 
 | Protocol | Its role in the app |
