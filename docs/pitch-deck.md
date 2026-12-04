@@ -2,7 +2,7 @@
 
 Issue #30. **5 minutes of pitch, then 2 minutes of questions.** This file is the deck's content, ready to paste: for each slide, the title, the on-slide text, the speaker notes and the visual. The slides themselves get built from it, with the screenshots listed at the end.
 
-**Timing: 12 slides, 4:40 planned (280 s), about 4:35 estimated read-aloud.** The estimate counts the speaker notes' words (688, without the source brackets) at 150 words a minute. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
+**Timing: 12 slides, 4:40 planned (280 s), about 4:37 estimated read-aloud.** The estimate counts the speaker notes' words (693, without the source brackets; +5 on slide 8 in #54) at 150 words a minute. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
 
 Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`validation.md`](validation.md), [`triage-eval.md`](triage-eval.md), [`brief.md`](brief.md), [`demo-script.md`](demo-script.md), [`README.md`](../README.md), `src/lib/capabilities.ts`, and the live site (/how-it-works, /capabilities). The source of each number is in brackets after it in the speaker notes; take the brackets out when you speak.
 
@@ -57,7 +57,7 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 > Complex or unsafe → **no diagnosis, a mechanic's appointment**.
 
 **Speaker notes:**
-"A brake light bulb is on the price list, so the agent shows 40 to 120 lei and real free slots; only the customer's click books it. 'The car shakes and smells burnt when braking' is different. You told us an AI can misdiagnose from text, so ours doesn't try: no diagnosis, no price, a fixed safety notice and a mechanic's appointment [`brief.md`, judges' feedback; `validation.md` §2.1]."
+"A brake light bulb is on the price list, so the agent shows 40 to 120 lei and real free slots; only the customer's Confirm books it. 'The car shakes and smells burnt when braking' is different. You told us an AI can misdiagnose from text, so ours doesn't try: no diagnosis, no price, a fixed safety notice and a mechanic's appointment [`brief.md`, judges' feedback; `validation.md` §2.1]."
 
 **Visual:** Two screenshots side by side: S4a (the bulb booking card) and S4b (the "A mechanic will look at this" card with the red safety notice and diagnostic slots).
 
@@ -105,14 +105,14 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 ## 8. Who may do what, and what the agent never sees (30 s)
 
 **On slide:**
-> **16 capabilities** in one table the server enforces.
+> **16 capabilities** in one table the server enforces, each **linked to its code**.
 > Agent: **9 never**, **6 need a person's approval**, **1 allowed**.
-> The model never sees **names, phones, emails or plates**.
+> The model never sees **names, phones, emails or plates**: see it live in the **Agent's view**.
 
 **Speaker notes:**
-"Every action is a row in one table: customer, mechanic, lead mechanic, agent. Of sixteen capabilities, the agent may never do nine, like diagnosing, cancelling or approving, and needs a person for six [`src/lib/capabilities.ts`]. The server checks this table on every request. For GDPR, the agent sees only references like J-107 and make and model; names are filled in after approval [`README.md`, GDPR by design]."
+"Every action is a row in one table: customer, mechanic, lead mechanic, agent. Of sixteen capabilities, the agent may never do nine, like diagnosing, cancelling or approving, and needs a person for six [`src/lib/capabilities.ts`]. The server checks it on every request, and each rule links to the code that enforces it [/capabilities, How each rule is enforced]. For GDPR, the agent sees only references and the car, as the Agent's view showed [/workshop, Agent's view; `README.md`, GDPR by design]."
 
-**Visual:** Screenshot S8, `/capabilities`, cropped to the table header and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day".
+**Visual:** Two screenshots: S8, `/capabilities`, cropped to the table header and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day"; and S8b, the workshop board in Agent's view, with a job showing a reference like C-1001 instead of a name.
 
 ---
 
@@ -175,7 +175,7 @@ Take these on **Sunday morning, after the team lead runs `npm run seed`**, on th
 | ID | Slide | Page | Account | State to capture | Width |
 | --- | --- | --- | --- | --- | --- |
 | S3 | 3 | `/` | Signed out | Top of the home page: headline and the two outcome cards | 1440 |
-| S4a | 4 | `/request` | Demo customer (Dorin) | After sending `mi s-a ars becul de la stop`: the booking card with price range and slots, **before** clicking a slot | 1440 |
+| S4a | 4 | `/request` | Demo customer (Dorin) | After sending `mi s-a ars becul de la stop`: the booking card with price range and slots, **before** picking a time | 1440 |
 | S4b | 4 | `/request` (reload for a fresh chat) | Demo customer | After sending `the car shakes at 110 km/h and smells burnt when braking, what is it?`: the mechanic card, red safety notice and diagnostic slots | 1440 |
 | S5a | 5 | `/workshop` | Lead mechanic (Ioana M.) | After sending `Lift 2 is broken until Thursday. Re-plan today's jobs on it.`: the approval card, with the line "4 of 6 jobs placed" visible above it | 1440 |
 | S5b | 5 | `/workshop` | Lead mechanic | ~5 s after **Approve**: the board with the red "Out of service until Thu 10 Dec" band on Lift 2 | 1440 |
@@ -184,11 +184,12 @@ Take these on **Sunday morning, after the team lead runs `npm run seed`**, on th
 | S6 | 6 | `/how-it-works` | Any | The architecture diagram (section 02), both lanes | 1440 |
 | S7 | 7 | `/how-it-works` | Any | Section 03, the AG-UI and A2UI cards | 1440 |
 | S8 | 8 | `/capabilities` | Any | The table header, the summary line and the rows "Diagnose a complex or vague fault" and "Approve a re-plan" | 1440 |
+| S8b | 8 | `/workshop` | Lead mechanic | **Agent's view** switched on: the green "Agent's view" line and Lift 1, where the first job shows "C-1001" instead of the customer's name. Take it before S5a, while the board is the morning's plan | 1440 |
 | S9 | 9 | GitHub: `docs/triage-eval.md` | n/a | The Summary table (optional) | 1440 |
 
 After the screenshots, ask the team lead to run `npm run seed` again so the demo at 14:05 starts clean.
 
-## Five likely judge questions (not in the demo script)
+## Six likely judge questions (not in the demo script)
 
 These add to the 8 technical questions in [`demo-script.md`](demo-script.md) and the 16 in [`pitch-outline.md`](pitch-outline.md).
 
@@ -197,3 +198,4 @@ These add to the 8 technical questions in [`demo-script.md`](demo-script.md) and
 3. **What happens when a customer types their phone number or plate into the chat?** That text reaches the model as typed; it's our known GDPR limit [`README.md`]. The agent never asks for personal data and agent runs are kept in memory only; the next step is filtering personal data out of the message before the model sees it.
 4. **How do you get the first workshops to sign up?** In person: about 240 target workshops in Cluj is few enough to visit them all, with a free 60-day pilot where we set up their price list and lifts for them [`market.md` §5]. Then through a parts distributor's network, which visits those workshops every day.
 5. **What happens when the workshop's day doesn't match the app (a walk-in, a job running late)?** Mechanics mark their jobs started or done from their panel and report problems with *Report a problem*, so the board stays current. A re-plan always starts from the board as it is at that moment, and the lead mechanic still approves it.
+6. **What if the model ignores its instructions?** Then the server still refuses: every write the agent can make goes through a server function that calls the capability check, and there is no tool at all for booking, cancelling or approving. The demo shows one live (the estimate refusal under **Refused** on `/activity`), and `/capabilities` → **How each rule is enforced** links every rule to the code that enforces it [`src/app/capabilities/enforcement.ts`]. Where the server can't check, we say so on that page: the diagnosis ban has no tool to block, so what the agent writes in its own words is held by its prompt and measured by the eval, 28/30 routed right with 0 diagnoses [`triage-eval.md`]. Three rules have no feature for anyone yet: ordering parts, cancelling a booking, editing customer details [/capabilities].
