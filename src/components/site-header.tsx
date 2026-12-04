@@ -1,15 +1,121 @@
-import Link from "next/link";
+"use client";
 
-// Stub: replaced by the site-header issue. Keep the export name and no props.
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Menu, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { APP_NAME } from "@/lib/brand";
+
+const LINKS = [
+  { href: "/request", label: "Request a repair" },
+  { href: "/my-car", label: "My car" },
+  { href: "/workshop", label: "Workshop" },
+  { href: "/capabilities", label: "Capabilities" },
+] as const;
+
+function isCurrent(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function SiteHeader() {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   return (
-    <header className="flex items-center gap-6 border-b px-6 py-3 text-sm">
-      <Link href="/" className="font-semibold">
-        Workshop desk
-      </Link>
-      <nav className="flex gap-4 text-muted-foreground">
-        <Link href="/workshop">Workshop</Link>
-        <Link href="/capabilities">Capabilities</Link>
+    <header className="sticky top-0 z-40 border-b bg-background/95 supports-backdrop-filter:bg-background/80 supports-backdrop-filter:backdrop-blur-sm">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-6 px-4 sm:px-6">
+        <Link
+          href="/"
+          onClick={() => setOpen(false)}
+          aria-current={pathname === "/" ? "page" : undefined}
+          className="-mx-1 flex items-center gap-2 rounded-md px-1 py-1 font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <span
+            aria-hidden
+            className="grid size-6 place-items-center rounded-md bg-foreground text-[0.7rem] font-bold text-background"
+          >
+            {APP_NAME.charAt(0)}
+          </span>
+          {APP_NAME}
+        </Link>
+
+        <nav aria-label="Main" className="hidden md:block">
+          <ul className="flex items-center gap-1 text-sm">
+            {LINKS.map(({ href, label }) => {
+              const current = isCurrent(pathname, href);
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={current ? "page" : undefined}
+                    className={cn(
+                      "relative inline-flex h-9 items-center rounded-md px-3 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                      current
+                        ? "font-medium text-foreground after:absolute after:inset-x-3 after:-bottom-[11px] after:h-0.5 after:rounded-full after:bg-foreground"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    )}
+                  >
+                    {label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-controls="site-menu"
+          className="-mr-2 inline-flex size-10 items-center justify-center rounded-md text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 md:hidden"
+        >
+          {open ? <X aria-hidden className="size-5" /> : <Menu aria-hidden className="size-5" />}
+          <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
+        </button>
+      </div>
+
+      <nav
+        id="site-menu"
+        aria-label="Main"
+        hidden={!open}
+        className="border-t md:hidden"
+      >
+        <ul className="mx-auto flex w-full max-w-6xl flex-col px-2 py-2 sm:px-4">
+          {LINKS.map(({ href, label }) => {
+            const current = isCurrent(pathname, href);
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  onClick={() => setOpen(false)}
+                  aria-current={current ? "page" : undefined}
+                  className={cn(
+                    "flex h-12 items-center justify-between rounded-md px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                    current
+                      ? "bg-muted font-medium text-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  {label}
+                  {current && (
+                    <span className="text-xs font-normal text-muted-foreground">You are here</span>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </nav>
     </header>
   );
