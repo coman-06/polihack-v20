@@ -15,13 +15,13 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 ## 1. The phone nobody answers (20 s)
 
 **On slide:**
-> **Nearly 1 in 3** service calls to US repair shops go unanswered or unbooked.
+> **Nearly 30%** of service calls to US repair shops are dropped.
 > **68%** of those callers never call back.
 
 **Speaker notes:**
-"The phone rings in a workshop. The mechanic has both hands in an engine, and the customer hangs up. In the US, repair businesses drop nearly a third of the calls asking for service [Marchex, 8.7 million calls, 2019; `market.md` §3]. Sixty-eight percent of those callers don't try again [same]. That's a booked job going to the competitor."
+"The phone rings in a workshop. The mechanic has both hands in an engine, and the customer hangs up. In the US, repair businesses drop nearly 30% of the calls asking for service [Marchex, via Auto Service World; `market.md` §3]. Sixty-eight percent of those callers don't try again [same]. That's a booked job going to the competitor."
 
-**Visual:** Just the two numbers, huge, on a dark background. Small source line: "Marchex, 8.7M calls to 11 US brands, 2019."
+**Visual:** Just the two numbers, huge, on a dark background. Small source line: "Marchex, via Auto Service World."
 
 ---
 
@@ -149,7 +149,7 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 > Sold through the parts distributors that visit workshops **every day**.
 
 **Speaker notes:**
-"A monthly subscription: 249, 499 or 899 lei by size [`market.md` §3]; AutoLeap's AI receptionist alone costs 99 dollars in the US [same]. On Claude Haiku, a workshop with 15 jobs a day costs us about 10 lei of AI a month, 2% of the price [`market.md` §3]. We sell in person in Cluj, then through parts distributors' networks like AD Garage, with over 120 locations in Romania [`market.md` §5]: ten paying workshops in six months."
+"A monthly subscription: 249, 499 or 899 lei by size [`market.md` §3]; AutoLeap's AI receptionist alone costs 99 dollars in the US [same]. On Claude Haiku, a workshop with 15 jobs a day costs us 6 to 10 lei of AI a month, about 2% of the price [`market.md` §3]. We sell in person in Cluj, then through parts distributors' networks like AD Garage, with over 120 locations in Romania [`market.md` §5]: ten paying workshops in six months."
 
 **Visual:** Three price tiers as cards (249 / 499 / 899 RON), the middle one highlighted. Under them one line: "Cluj → distributor networks → Romania".
 
