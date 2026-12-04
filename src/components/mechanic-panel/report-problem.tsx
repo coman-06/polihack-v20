@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarClock, PackageX, TriangleAlert, Wrench, type LucideIcon } from "lucide-react";
+import { CalendarClock, ChevronDown, PackageX, TriangleAlert, Wrench, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { longDay, type BoardJob, type Plan } from "@/components/board/model";
 
 type Kind = "lift" | "late" | "parts";
@@ -161,22 +160,13 @@ export function ReportProblem({
           {kind === "lift" && (
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Lift" htmlFor="problem-lift">
-                <Select
-                  items={lifts.map((l) => ({ value: l.id, label: l.name }))}
-                  value={liftId}
-                  onValueChange={(v) => setLiftId(v as string | null)}
-                >
-                  <SelectTrigger id="problem-lift" className="w-full">
-                    <SelectValue placeholder="Pick a lift" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {lifts.map((l) => (
-                      <SelectItem key={l.id} value={l.id}>
-                        {l.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <NativeSelect id="problem-lift" value={liftId ?? ""} onChange={(v) => setLiftId(v || null)}>
+                  {lifts.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                    </option>
+                  ))}
+                </NativeSelect>
               </Field>
               <Field label="Out of service until" htmlFor="problem-until">
                 <Input
@@ -199,22 +189,13 @@ export function ReportProblem({
             ) : (
               <div className="grid gap-3">
                 <Field label="Which job?" htmlFor="problem-job">
-                  <Select
-                    items={openJobs.map((j) => ({ value: j.id, label: jobLabel(j) }))}
-                    value={jobId}
-                    onValueChange={(v) => setJobId(v as string | null)}
-                  >
-                    <SelectTrigger id="problem-job" className="w-full">
-                      <SelectValue placeholder="Pick a job" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {openJobs.map((j) => (
-                        <SelectItem key={j.id} value={j.id}>
-                          {jobLabel(j)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <NativeSelect id="problem-job" value={jobId ?? ""} onChange={(v) => setJobId(v || null)}>
+                    {openJobs.map((j) => (
+                      <option key={j.id} value={j.id}>
+                        {jobLabel(j)}
+                      </option>
+                    ))}
+                  </NativeSelect>
                 </Field>
                 {kind === "late" && (
                   <fieldset>
@@ -267,6 +248,36 @@ function Field({ label, htmlFor, children }: { label: string; htmlFor: string; c
         {label}
       </label>
       {children}
+    </div>
+  );
+}
+
+/**
+ * A native select styled like the kit's Select. The kit's popup sits at z-50, under
+ * this dialog (which must sit above the chat sidebar), and a native list also suits phones.
+ */
+function NativeSelect({
+  id,
+  value,
+  onChange,
+  children,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="relative">
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-8 w-full appearance-none truncate rounded-lg border border-input bg-transparent py-1 pr-8 pl-2.5 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 [&>option]:bg-popover [&>option]:text-popover-foreground"
+      >
+        {children}
+      </select>
+      <ChevronDown className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
     </div>
   );
 }
