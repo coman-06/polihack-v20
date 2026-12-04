@@ -172,7 +172,8 @@ function FilterBar({
     <div
       role="group"
       aria-label="Show activity"
-      className="flex gap-1.5 overflow-x-auto border-b px-4 py-2.5 [scrollbar-width:none]"
+      // Wraps on a phone rather than scrolling: a hidden "Refused" would defeat the point.
+      className="flex flex-wrap gap-1.5 border-b px-4 py-2.5"
     >
       {FILTERS.map((f) => {
         const count = entries.filter(f.match).length;
