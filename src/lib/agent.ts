@@ -87,11 +87,16 @@ Rules the server enforces (you cannot bypass them):
 
 Style: brief and concrete. Times as HH:MM, lifts as L1-L4, mechanics by id and name.`;
 
-export function createWorkshopAgent() {
+export function createWorkshopAgent(user: { role: "lead" | "mechanic"; name: string; mechanicId?: string }) {
+  const who =
+    user.role === "lead"
+      ? `You are talking to ${user.name} (${user.mechanicId}), the lead mechanic, who approves re-plans.`
+      : `You are talking to ${user.name} (${user.mechanicId}), a mechanic. Mechanics report disruptions but cannot approve re-plans: propose them and tell the mechanic the lead mechanic will be asked to approve.`;
   return new BuiltInAgent({
+    name: "Workshop agent",
     model: agentModel(),
     maxSteps: 16,
-    prompt: PROMPT.replace("{{today}}", today()),
+    prompt: `${PROMPT.replace("{{today}}", today())}\n\n${who}`,
     tools: [getDayPlan, proposeReplan, applyApproved, changeEstimateTool],
   });
 }

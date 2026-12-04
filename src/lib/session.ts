@@ -1,16 +1,73 @@
 import "server-only";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import type { Role } from "./capabilities";
 
-// Demo users: the role switcher sets a cookie. The server reads the role from it
-// and enforces capabilities.ts on every request.
-// Customer sign-in comes with the customer pages; until then the switcher offers staff roles.
-export const DEMO_USERS = {
-  lead: { role: "lead" as const, name: "Ioana M. (lead mechanic)", mechanicId: "M2" },
-  mechanic: { role: "mechanic" as const, name: "Andrei P. (mechanic)", mechanicId: "M1" },
+// Demo sign-in. The session is a signed cookie, so a visitor can't edit it to
+// become someone else; the server reads it on every request and enforces
+// capabilities.ts. Real sign-in (passwords, email links) is out of scope for
+// the hackathon: demo accounts are picked on /sign-in.
+
+export const SESSION_COOKIE = "session";
+
+export interface SessionUser {
+  role: Role;
+  name: string;
+  mechanicId?: string;
+  customerId?: string;
+}
+
+/** Demo staff accounts (fictional people from the seed data). */
+export const DEMO_STAFF: Record<"lead" | "mechanic", SessionUser> = {
+  lead: { role: "lead", name: "Ioana M.", mechanicId: "M2" },
+  mechanic: { role: "mechanic", name: "Andrei P.", mechanicId: "M1" },
 };
 
-export async function currentUser() {
-  const role = (await cookies()).get("role")?.value as Role | undefined;
-  return role === "mechanic" ? DEMO_USERS.mechanic : DEMO_USERS.lead;
+/** The demo customer offered on /sign-in. */
+export const DEMO_CUSTOMER_ID = "C-1006";
+
+// The signing key: SESSION_SECRET if set, otherwise derived from the Supabase
+// service key (already a server-only secret), so no extra secret is needed.
+function secret(): string {
+  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
+  const base = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base) throw new Error("No key to sign sessions: set SESSION_SECRET or SUPABASE_SERVICE_ROLE_KEY");
+  return createHash("sha256").update(`session-signing:${base}`).digest("hex");
 }
+
+const sign = (payload: string) => createHmac("sha256", secret()).update(payload).digest("base64url");
+
+export function encodeSession(user: SessionUser): string {
+  const payload = Buffer.from(JSON.stringify(user)).toString("base64url");
+  return `${payload}.${sign(payload)}`;
+}
+
+export function decodeSession(value: string | undefined): SessionUser | null {
+  if (!value) return null;
+  const [payload, mac] = value.split(".");
+  if (!payload || !mac) return null;
+  const expected = Buffer.from(sign(payload));
+  const given = Buffer.from(mac);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  try {
+    const user = JSON.parse(Buffer.from(payload, "base64url").toString()) as SessionUser;
+    return user.role === "lead" || user.role === "mechanic" || user.role === "customer" ? user : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The signed-in user in a route handler or server component, or null. */
+export async function currentUser(): Promise<SessionUser | null> {
+  return decodeSession((await cookies()).get(SESSION_COOKIE)?.value);
+}
+
+/** The signed-in user from a raw Request (used inside the agent runtime). */
+export function userFromRequest(request: Request): SessionUser | null {
+  const cookie = request.headers.get("cookie") ?? "";
+  const match = cookie.split(/;\s*/).find((c) => c.startsWith(`${SESSION_COOKIE}=`));
+  return decodeSession(match ? decodeURIComponent(match.slice(SESSION_COOKIE.length + 1)) : undefined);
+}
+
+export const isStaff = (u: SessionUser | null): u is SessionUser & { role: "lead" | "mechanic" } =>
+  u?.role === "lead" || u?.role === "mechanic";

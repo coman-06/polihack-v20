@@ -1,0 +1,70 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { check } from "@/lib/capabilities";
+import { catalogEntry, DIAGNOSTIC_ID } from "@/lib/catalog";
+import { db } from "@/lib/db";
+import { currentUser } from "@/lib/session";
+import { slotAt } from "@/lib/slots";
+import { containsPersonalData, logActivity } from "@/lib/workshop";
+
+const Body = z.object({
+  catalogId: z.string(),
+  vehicleId: z.string(),
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  start: z.string().regex(/^\d{2}:\d{2}$/),
+  symptoms: z.string().max(600).optional(),
+});
+
+// A customer confirms a booking with their own click. The agent cannot call this:
+// it has no booking tool, and this route only accepts a signed-in customer's session.
+export async function POST(request: Request) {
+  const user = await currentUser();
+  if (user?.role !== "customer" || !user.customerId) {
+    return NextResponse.json({ error: "Sign in as a customer to book" }, { status: 401 });
+  }
+  const parsed = Body.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Invalid booking" }, { status: 400 });
+  const { catalogId, vehicleId, day, start, symptoms } = parsed.data;
+
+  const entry = catalogEntry(catalogId);
+  if (!entry) return NextResponse.json({ error: "Unknown service" }, { status: 400 });
+  const isDiag = entry.id === DIAGNOSTIC_ID;
+  const perm = check("customer", isDiag ? "booking.diagnostic" : "booking.simple", { own: true });
+  if (!perm.ok) return NextResponse.json({ error: perm.reason }, { status: 403 });
+
+  // The car must belong to this customer.
+  const { data: car } = await db().from("vehicles").select("id").eq("id", vehicleId).eq("customer_id", user.customerId).maybeSingle();
+  if (!car) {
+    await logActivity({ actor: "customer", action: "book_job", target: vehicleId, allowed: false, detail: "Refused: not the customer's car" });
+    return NextResponse.json({ error: "That car isn't on your account" }, { status: 403 });
+  }
+
+  // Re-check the slot: the board may have changed since the agent offered it.
+  const slot = await slotAt(entry, day, start);
+  if (!slot) return NextResponse.json({ error: "That time was just taken. Ask for another slot." }, { status: 409 });
+
+  const jobId = `J-${Math.floor(200 + Math.random() * 799)}${Math.floor(Math.random() * 10)}`;
+  const { error } = await db().from("jobs").insert({
+    id: jobId,
+    vehicle_id: vehicleId,
+    // Agents read job descriptions, so customer text with personal data is never stored there.
+    work: isDiag
+      ? `Diagnostic: ${symptoms && !containsPersonalData(symptoms) ? symptoms.slice(0, 160) : "customer request (details withheld)"}`
+      : entry.name,
+    skill: entry.skill,
+    needs_lift_kind: entry.needsLiftKind,
+    duration_min: entry.durationMin,
+    day,
+    start_time: start,
+    lift_id: slot.liftId,
+    mechanic_id: slot.mechanicId,
+    part_ids: [],
+    estimate_ron: entry.priceMaxRon,
+    estimate_accepted: isDiag, // a diagnostic has a fixed price the customer just accepted
+    status: "scheduled",
+  });
+  if (error) return NextResponse.json({ error: "Could not save the booking, try again" }, { status: 500 });
+
+  await logActivity({ actor: "customer", action: "book_job", target: jobId, allowed: true, detail: `${entry.id} on ${day} ${start} (confirmed by the customer)` });
+  return NextResponse.json({ booked: true, jobId, service: entry.name, day, start, end: slot.end });
+}
