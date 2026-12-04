@@ -9,8 +9,8 @@ Issue #4. Researched on Fri Dec 4, 2026. Every fact below links to a page that w
 **Conventional path (our description, not a measured study):** the driver phones the workshop, or walks in, or messages it on WhatsApp or Facebook. Someone at the workshop, often a mechanic with dirty hands since small shops have no front desk, picks up between jobs. They ask about the symptom, guess at a time, write it in a notebook, a wall calendar, a spreadsheet or the workshop software, and call back when the car is ready.
 
 What the sources show:
-- **Calls get lost.** In 8.7 million calls to 11 US auto service brands, nearly 30% ended with no appointment or sale: the call went unanswered, no appointment was offered, or the person answering misunderstood the customer. 68% of callers who don't get through on the first try don't call back. ([Marchex Auto Services Industry Report 2019, via Auto Service World](https://www.autoserviceworld.com/phone-fails-lead-to-missed-automotive-service-revenue-report/))
-- **It's still true years later.** Across large multi-location US service operators, missed or failed call rates were above 20%, and even the best locations averaged nearly 10%. ([Marchex press release, undated](https://www.marchex.com/up-to-21-percent-of-automotive-service-customer-calls-go-unanswered-creating-significant-revenue-leakage/))
+- **Calls get lost.** Marchex analysed more than 8.7 million calls to 11 US auto service brands: repair businesses "drop the ball" on nearly 30% of calls from potential customers asking for service. The call goes unanswered, no appointment is offered, or the person answering doesn't understand what the customer needs. 68% of callers who don't reach the business on the first try don't call back. ([Marchex Institute, via Auto Service World, Nov 2019](https://www.autoserviceworld.com/phone-fails-lead-to-missed-automotive-service-revenue-report/))
+- **Another Marchex release says the same.** Across large multi-location automotive service operators that use Marchex, missed or failed call rates exceeded 20%, and even the best-performing locations averaged nearly 10% missed calls. The page gives no date and doesn't name a country. ([Marchex press release, undated](https://www.marchex.com/up-to-21-percent-of-automotive-service-customer-calls-go-unanswered-creating-significant-revenue-leakage/))
 - **In Romania the trade runs on WhatsApp and the phone.** The used-parts sites that workshops buy from send their offers back "pe WhatsApp sau telefonic" ([dez.ro](https://www.dez.ro/)) or check part compatibility on WhatsApp ([dezmembrareonline.ro](https://dezmembrareonline.ro/)).
 - **Romanian drivers use digital booking when it exists.** In BMW Group Romania's service network, more than 65 bookings a day are made online. The share of digital interactions for booking and handing over the car doubled in a year and is 50% above the regional average (BMW's own figures, in [Newsweek România, Feb 2025](https://newsweek.ro/auto/o-aplicatie-inventata-si-dezvoltata-in-romania-digitalizeaza-serviceurile-auto-din-intreaga-lume)). That is a premium dealer network, not an independent workshop.
 
@@ -43,9 +43,9 @@ The issue's starting figures check out: Shopmonkey from $215/month and AutoLeap 
 
 ### "AI service advisors"
 
-- **Podium**, "Jerry": an AI employee for **car dealerships** that answers service calls and books appointments 24/7. Podium says 6,000+ dealerships use it. ([Podium Automotive](https://automotive.podium.com/))
+- **Podium**, "Jerry": an AI employee for **car dealerships** that, in Podium's words, answers every sales and service lead 24/7 and books test drives and service appointments. Podium says 6,000+ dealerships trust it. ([Podium Automotive](https://automotive.podium.com/))
 - **Carly**: a general-purpose AI assistant (formerly CalBot), not an auto product. Through a Shopmonkey API key it books and moves appointments, creates repair orders after a call, follows up on declined work and answers "is my car ready?". Its own example sends the customer's full name to the AI ("Dana Lee's 2019 Civic"). ([Carly × Shopmonkey](https://www.usecarly.com/integrations/shopmonkey/), [Carly home](https://www.usecarly.com/))
-- **Allo**: an AI phone receptionist for repair shops at $32 a seat per month. It quotes only fixed-price services and sends status calls to the advisor, with one stated rule: **"Never diagnose a problem or price a repair over the phone."** ([Allo for auto repair](https://www.withallo.com/ai-receptionist/auto-repair-shops))
+- **Allo**: an AI phone receptionist for repair shops at $32 a seat per month billed yearly ($45 month to month). In the example setup on its page (a fictional shop), it quotes only fixed-price services, answers anything else with "we'll put it on the lift first", **books a drop-off for any problem** (noting make, model, year and the symptom), and transfers car-status and estimate calls to the service advisor. Its "Never" rule: **"Never diagnose a problem or price a repair over the phone."** ([Allo for auto repair](https://www.withallo.com/ai-receptionist/auto-repair-shops))
 - **AutoLeap AIR** (above).
 
 ### Romania
@@ -61,7 +61,7 @@ The issue's starting figures check out: Shopmonkey from $215/month and AutoLeap 
 | Site | What it is | API or workshop programme? |
 | --- | --- | --- |
 | [PartsTech](https://partstech.com/api-agreement-terms/) | US, new parts catalog and ordering | **Yes:** the "PartsTech API" for developers under a signed order form, used by shop management software. |
-| [Ovoko](https://about.ovoko.com/) | Europe's largest used-parts marketplace: 47M listings, 7,500+ sellers, 25+ markets | **Seller side only:** [scrapyards integrate their inventory by API](https://join.ovoko.com/). Ovoko's timeline lists "Launched Ovoko Pro for B2B customers" (2026), but I found no public details on a buyer API. |
+| [Ovoko](https://about.ovoko.com/) | Used-parts marketplace that calls itself Europe's largest: 47M listings, 7,500+ sellers, 25+ markets (Ovoko's own figures) | **Seller side only:** [scrapyards integrate their inventory by API](https://join.ovoko.com/). Ovoko's timeline lists "Launched Ovoko Pro for B2B customers" (2026), but I found no public details on a buyer API. |
 | [pieseauto.ro](https://www.pieseauto.ro/) | New and used parts, 25M+ listings; customers can request offers | None found on the site. It has a "Service-uri & Manoperă" directory. |
 | [piese.ro](https://piese.ro/) | Online parts market, 500+ shops and scrapyards | None found. |
 | [dez.ro](https://www.dez.ro/) | Request a part; scrapyards reply by WhatsApp or phone | None found. |
@@ -73,7 +73,7 @@ The issue's starting figures check out: Shopmonkey from $215/month and AutoLeap 
 ### Does anyone re-plan the day after a disruption, or refuse to diagnose?
 
 - **Re-plan after a disruption, with human approval: none found.** No product page I opened, and nothing in search results, describes proposing a new plan when a lift, mechanic or part falls through and having a person approve it. The AI products answer the phone and book appointments; workshop software lets a person move jobs by hand.
-- **Refuse to diagnose: yes, as a prompt rule.** Allo's setup says "no diagnosis by phone" and sends anything beyond fixed-price jobs to the advisor. So we should **not** pitch "the AI refuses to diagnose" as new. What we add: the rule is a capability in a table the server enforces, the agent books a **diagnostic appointment** instead of just transferring, and it works with **no front-desk advisor** to transfer to.
+- **Refuse to diagnose and book the car in: yes, as a prompt rule.** Allo's example setup says "Never diagnose a problem or price a repair over the phone" and books a drop-off for any problem. That is close to our diagnostic appointment, so we should **not** pitch "the AI refuses to diagnose and books an inspection" as new. What we add: the rule is a capability in a table the server enforces (the agent has no tool that prices anything outside the catalog), it works with **no service advisor** behind it, and it's one part of a front desk that also re-plans the day with the lead mechanic's approval.
 
 ## 3. Where we fit
 
@@ -85,14 +85,14 @@ US workshop software is a system of record that a person drives; AI receptionist
 | --- | --- | --- | --- | --- | --- |
 | Phone, WhatsApp, notebook | No | Depends on who answers | By hand | n/a | Yes |
 | Workshop software (Tekmetric, Shopmonkey, WinMENTOR) | Partly (calendar, reminders) | n/a | By hand on a board | n/a | WinMENTOR only |
-| AI receptionists (AutoLeap AIR, Allo, Podium, Carly) | Yes | Allo: won't diagnose; books or transfers | No | Not stated (Carly's example sends full names) | No |
+| AI receptionists (AutoLeap AIR, Allo, Podium, Carly) | Yes | Allo: won't diagnose; books a drop-off (prompt rule) | No | Not stated (Carly's example sends full names) | No |
 | Booking platforms (Anolla, BMW Digital Service) | Yes | No AI diagnosis; BMW: mechanic explains by video | No | Not stated | Anolla: Romanian site; BMW: built in Romania |
 | **Our app** | **Yes** | **Yes, enforced by the permission table** | **Yes: agent proposes, lead mechanic approves** | **Yes: references only** | **Yes (RON, Romanian workshops)** |
 
 ## 4. Numbers for slides
 
-1. **Nearly 30% of calls to auto service businesses end with no appointment or sale**, and **68% of callers who don't get through don't call back.** (8.7M calls, US.) [Marchex 2019 via Auto Service World](https://www.autoserviceworld.com/phone-fails-lead-to-missed-automotive-service-revenue-report/)
-2. **Even the best-run service locations miss nearly 10% of calls; the average is above 20%.** [Marchex](https://www.marchex.com/up-to-21-percent-of-automotive-service-customer-calls-go-unanswered-creating-significant-revenue-leakage/)
+1. **In the US, auto repair businesses drop the ball on nearly 30% of calls from customers asking for service** (unanswered, no appointment offered, or the need misunderstood), and **68% of callers who don't get through on the first try don't call back.** (8.7M+ calls to 11 US brands, 2019.) [Marchex via Auto Service World](https://www.autoserviceworld.com/phone-fails-lead-to-missed-automotive-service-revenue-report/)
+2. **Even the best-performing service locations miss nearly 10% of calls; missed or failed call rates exceeded 20% across locations.** (Large multi-location operators; undated.) [Marchex](https://www.marchex.com/up-to-21-percent-of-automotive-service-customer-calls-go-unanswered-creating-significant-revenue-leakage/)
 3. **Romanian drivers already book online:** 65+ online bookings a day in BMW's Romanian service network, with digital interactions 50% above the regional average. [Newsweek România](https://newsweek.ro/auto/o-aplicatie-inventata-si-dezvoltata-in-romania-digitalizeaza-serviceurile-auto-din-intreaga-lume)
 
 **Vendor claims, use with "according to":** Podium says 30–50% of service calls go unanswered ([Podium](https://automotive.podium.com/)). AutoLeap says 85% of callers don't call back after the first attempt and each missed call loses $250 ([AutoLeap AIR](https://autoleap.com/air/)). Neither page gives a method.

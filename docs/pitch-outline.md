@@ -22,19 +22,19 @@ Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `doc
 
 ### 1. Hook
 
-**Headline:** Nearly one call in three to a car repair business ends with no booking, and most of those drivers never call back.
+**Headline:** In the US, car repair businesses drop nearly one call in three from customers asking for service, and 68% of callers who don't get through don't call back.
 
-- Nearly 30% of calls to auto service businesses end with no appointment or sale (Marchex, 8.7 million calls, US).
+- Nearly 30% of calls asking for service go unanswered, get no appointment offered, or are misunderstood (Marchex, 8.7 million calls to 11 US brands, 2019).
 - 68% of callers who don't get through on the first try don't call back.
-- In a small workshop, the person who answers the phone is a mechanic with a car on the lift.
+- In a small workshop, the person who answers the phone is often a mechanic with a car on the lift.
 
-**Speaker note:** "The phone rings, the mechanic's hands are in an engine, and a customer is lost: that happens to almost a third of calls."
+**Speaker note:** "The phone rings, the mechanic's hands are in an engine, and the customer hangs up; in the US, repair businesses drop almost a third of service calls."
 
 **Covers:** Purpose (the problem).
 
 ### 2. Who suffers and how much
 
-**Headline:** Small independent workshops have no front desk, so booking, pricing and re-planning eat the mechanics' working day.
+**Headline:** Many small independent workshops have no front desk, so booking, pricing and re-planning eat the mechanics' working day.
 
 - Today: phone, WhatsApp, a notebook or a wall calendar; when a lift breaks, someone works out by hand which jobs move, then phones every customer.
 - Drivers lose: unanswered calls, no idea when the car will be ready, a time that changes without warning.
@@ -97,7 +97,7 @@ Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `doc
 **Headline:** One table decides what the customer, the mechanic, the lead mechanic and the agent may each do, and the server enforces exactly that table.
 
 - 14 capabilities; humans get `yes`, `own` (only their own car, booking or job) or `no`. The agent gets `allowed`, `needs_approval` or `never`.
-- Shared by agent and user, with approval: booking, moving appointments, re-planning, ordering parts, messaging customers. User only: diagnosing, cancelling, approving re-plans, changing an accepted estimate, seeing personal data.
+- Shared by agent and user: seeing the board (agent sees references only); with a human's approval: booking a job or a diagnostic, moving appointments, re-planning, ordering parts, messaging customers. User only: diagnosing, reporting a disruption, cancelling, approving re-plans, changing an accepted estimate, seeing or editing personal data.
 - The same file (`capabilities.ts`) is checked by the server and rendered on the Capabilities page, so the table on screen can't drift from the rules in code.
 
 **Speaker note:** "This is the brief's Capability Mapping: which capabilities both agent and user can exercise, which only the user, and the rights of every role, in one table that is also the code."
@@ -133,7 +133,7 @@ Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `doc
 **Headline:** Next, the agent finds the cheapest or closest second-hand part, the second thing a workshop's day loses hours to.
 
 - Market gap: AI receptionists (AutoLeap AIR, Allo, Podium) answer the phone; none we found re-plans the day with a human approving.
-- Parts: no Romanian used-parts site has a public API for workshops; Ovoko, Europe's largest used-parts marketplace, has a new B2B offer and is the first partner to approach.
+- Parts: no Romanian used-parts site has a public API for workshops; Ovoko, which calls itself Europe's largest used-parts marketplace, has a new B2B offer and is the first partner to approach.
 - The team: each member and what they built.
 
 **Speaker note:** "Today the front desk, tomorrow the parts counter, and here are the people who built it."
@@ -154,7 +154,7 @@ The agent does the work, not just the talking: it reads the workshop's day, save
 The agent can't do anything the capability table forbids, and the server checks every tool call, not the prompt. Anything that changes the day needs a human's confirmation, and the agent may never cancel, approve or change an accepted estimate.
 
 **4. Why remove the advisor?**
-Small independent workshops don't have one: the phone is answered by a mechanic between repairs, which is where the lost calls come from. We don't replace a person; we give the workshop the front desk it never had, and the mechanics keep every real decision.
+Many small independent workshops don't have one: whoever is free answers the phone, often a mechanic between repairs. Even large US service brands with staff on the phones drop nearly 30% of service calls (Marchex), so we don't replace a person; we give the workshop a front desk that is always on, and the mechanics keep every real decision.
 
 **5. How is GDPR handled?**
 The model only ever receives references (C-1042, J-118) and make, model and year; names, phones, emails and plates stay on our server. Messages use a {{customer_name}} placeholder that the server fills in after approval, and the demo data is fictional.
@@ -163,7 +163,7 @@ The model only ever receives references (C-1042, J-118) and make, model and year
 Off the shelf: Next.js, shadcn, CopilotKit's agent runtime and its AG-UI and A2UI support, Claude, Supabase and Vercel. We built the capability table and its server enforcement, the workshop logic that validates every plan (skills, shifts, lift kinds, outages, overlaps), the agent's tools and rules, the approval flow, the A2UI JobCard and the board.
 
 **7. Isn't "the AI won't diagnose" already done by others?**
-Yes: Allo, an AI phone receptionist, has "never diagnose" in its setup, and we say so. What's new is that it's a rule in a table the server enforces, the agent books a diagnostic appointment instead of transferring, and it works with no advisor to transfer to.
+Yes: Allo, an AI phone receptionist, has "never diagnose" in its example setup and books a drop-off instead, and we say so. What's new is that for us it's a rule in a table the server enforces, not only a line in a prompt, it works with no service advisor behind it, and it's one part of a front desk that also re-plans the day with the lead mechanic's approval.
 
 **8. What if the agent proposes an impossible plan?**
 The server checks every proposed change against mechanics' skills and shifts, lift types, outages and overlaps, and sends the problems back to the agent to fix. Nothing reaches the board until the plan passes and the lead mechanic approves it.
@@ -186,7 +186,7 @@ The workshop, per month, like existing workshop software (Tekmetric and AutoLeap
 
 Some claims depend on work that isn't on `main` yet. Before the deck is built, confirm each one in the deployed app, or cut it from the slides:
 
-- [ ] Customer booking with a price range and free slots, and the redirect to a diagnostic appointment (slides 3, 4, 5; Q1)
+- [ ] Customer booking with a price range and free slots, and the redirect to a diagnostic appointment (slides 3, 4, 5; Q1). Also that every price the agent gives comes from the catalog (slide 5)
 - [ ] The "my car" page (slide 3)
 - [ ] A mechanic reporting a disruption in the app (slide 6)
 - [ ] Ownership taken from the session, not from the agent's arguments (Q3); see the capability review in `docs/research.md`
