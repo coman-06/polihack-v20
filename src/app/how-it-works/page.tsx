@@ -7,6 +7,7 @@ import {
   EyeOff,
   Hand,
   MessagesSquare,
+  Minus,
   ServerCog,
   ShieldCheck,
   Wrench,
@@ -34,6 +35,7 @@ const CONTENTS = [
   { id: "architecture", label: "Architecture" },
   { id: "protocols", label: "AG-UI and A2UI" },
   { id: "approval", label: "Human approval" },
+  { id: "fallback", label: "Scripted fallback" },
   { id: "permissions", label: "Permissions" },
   { id: "gdpr", label: "GDPR" },
   { id: "tested", label: "Tested" },
@@ -104,12 +106,38 @@ const APPROVAL_STEPS = [
   },
 ];
 
+const AFTER_APPLY = [
+  {
+    title: "On the board",
+    body: "A “What changed” strip lists every moved job, old time to new, and any job still on a broken lift is drawn “Needs a new time”.",
+  },
+  {
+    title: "In the activity log",
+    body: "Staff see every proposal, approval and change. The Refused filter lists what the server turned down, with its reason.",
+  },
+];
+
 const REFUSALS = [
   "Applying a proposal that isn’t approved, or no longer fits the board",
   "Approval by anyone except the lead mechanic",
   "Changing an estimate the customer accepted",
   "Proposal texts with phone numbers, emails or number plates",
   "Booking a slot that was just taken, or moving someone else’s booking",
+];
+
+const FALLBACK_STEPS = ["plan_around_outage", "propose_replan", "request_approval", "apply_proposal"];
+
+const FALLBACK_SAME = [
+  "The same server tools, called in a fixed order",
+  "The same approval cards: nothing moves until the lead mechanic approves",
+  "The same permission checks on the server",
+  "The same AG-UI events, so the chat shows the same tool lines and the board moves the same way",
+];
+
+const FALLBACK_DIFFERENT = [
+  "No AI model: a script reads the message and runs the steps",
+  "Lift outages only, such as “Lift 2 is broken until Thursday”, in English or Romanian",
+  "No A2UI options card: jobs that don’t fit get a second approval card proposing their earliest real slots",
 ];
 
 const AGENT_SEES = ["C-1042 (a customer reference)", "J-107 (a job reference)", "Ford Focus 2015 (make, model, year)"];
@@ -323,6 +351,14 @@ export default function HowItWorksPage() {
             </li>
           ))}
         </ol>
+        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+          {AFTER_APPLY.map((a) => (
+            <div key={a.title} className="flex flex-col gap-0.5">
+              <dt className="font-medium">{a.title}</dt>
+              <dd className="text-pretty text-muted-foreground">{a.body}</dd>
+            </div>
+          ))}
+        </dl>
         <div className="flex flex-col gap-3 rounded-lg border p-4">
           <p className="flex items-center gap-2 text-sm font-medium">
             <ServerCog aria-hidden className="size-4 text-sky-600 dark:text-sky-400" />
@@ -336,12 +372,82 @@ export default function HowItWorksPage() {
               </li>
             ))}
           </ul>
+          <p className="text-xs text-pretty text-muted-foreground">
+            All of these except the taken slot are written to the activity log, under Refused.
+          </p>
         </div>
       </Section>
 
       <Section
-        id="permissions"
+        id="fallback"
         number={5}
+        title="If the model fails: a scripted fallback"
+        lead="A live demo can't depend on a model API answering. If it's down or misbehaving, the lead mechanic switches the workshop chat to a script with no AI model. It covers the demo's disruption, a broken lift, and nothing else."
+        files={["src/lib/scripted-agent.ts", "src/components/agent-mode-toggle.tsx"]}
+      >
+        <div className="flex flex-col gap-4 rounded-lg border p-4">
+          <p className="text-sm text-pretty">
+            <span className="font-medium">How it&apos;s switched on:</span>{" "}
+            <span className="text-muted-foreground">
+              the lead mechanic&apos;s <span className="font-medium text-foreground">AI agent</span>{" "}
+              switch in the Workshop header changes their own browser to{" "}
+              <span className="font-medium text-foreground">Scripted fallback on</span>. If the API is
+              down, <Code>AGENT_FALLBACK=scripted</Code> on the server turns it on for all staff. One
+              click switches the AI agent back on.
+            </span>
+          </p>
+          <div className="flex flex-col gap-2">
+            <p className="text-xs text-muted-foreground">For a lift outage it calls, in this order</p>
+            <ol className="flex flex-wrap items-center gap-1.5" aria-label="Fallback steps">
+              {FALLBACK_STEPS.map((t, i) => (
+                <li key={t} className="flex items-center gap-1.5">
+                  {i > 0 && <ArrowRight aria-hidden className="size-3.5 text-muted-foreground" />}
+                  <Badge variant="outline" className="font-mono font-normal">
+                    {t}
+                  </Badge>
+                </li>
+              ))}
+            </ol>
+            <p className="text-xs text-pretty text-muted-foreground">
+              Then, for jobs that don&apos;t fit before the lift is back, one more proposal with their
+              earliest real slots, approved the same way.
+            </p>
+          </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-3 rounded-lg border p-4">
+            <p className="text-sm font-medium">What stays the same</p>
+            <ul className="flex flex-col gap-2 text-sm">
+              {FALLBACK_SAME.map((s) => (
+                <li key={s} className="flex gap-2">
+                  <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span className="text-pretty">{s}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-col gap-3 rounded-lg border p-4">
+            <p className="text-sm font-medium">What doesn&apos;t</p>
+            <ul className="flex flex-col gap-2 text-sm">
+              {FALLBACK_DIFFERENT.map((s) => (
+                <li key={s} className="flex gap-2">
+                  <Minus aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                  <span className="text-pretty">{s}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <p className="max-w-2xl text-sm text-pretty text-muted-foreground">
+          <span className="font-medium text-foreground">It never passes as the AI:</span> the header
+          switch reads &ldquo;Scripted fallback on&rdquo;, and the chat says
+          &ldquo;Scripted fallback, no AI model&rdquo; with every plan it proposes.
+        </p>
+      </Section>
+
+      <Section
+        id="permissions"
+        number={6}
         title="One permissions table, enforced by the server"
         lead="Who may do what (customer, mechanic, lead mechanic, agent) lives in a single file. The API routes and the agent's write tools call its check(), and the Capabilities page renders the same file, so what judges read is what runs."
         files={["src/lib/capabilities.ts", "src/components/capability-table.tsx"]}
@@ -365,7 +471,7 @@ export default function HowItWorksPage() {
 
       <Section
         id="gdpr"
-        number={6}
+        number={7}
         title="GDPR: the agents never see customers' personal data"
         lead="Agent tools return references and the car's make, model and year. No agent tool returns data from the customers table. When an approved re-plan is applied, the server fills the customer's first name into the agent's draft message."
         files={["src/lib/workshop.ts", "src/lib/agent.ts", "src/lib/frontdesk.ts"]}
@@ -412,7 +518,7 @@ export default function HowItWorksPage() {
 
       <Section
         id="tested"
-        number={7}
+        number={8}
         title="Tested on the live site"
         lead="We sent the front desk 30 test messages in Romanian and English and recorded every tool call it made. It ran with Claude Haiku on commit 4406e43; the prompt fixes it led to haven't been re-measured."
         files={["docs/triage-eval.md", "docs/triage-examples.json", "scripts/eval-triage.mjs"]}
