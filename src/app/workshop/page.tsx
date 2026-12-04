@@ -6,6 +6,7 @@ export const metadata = { title: "Workshop" };
 
 // Staff only: the board shows customers' names, so it's behind the staff sign-in.
 export default async function WorkshopPage() {
-  if (!isStaff(await currentUser())) redirect("/sign-in?next=/workshop");
-  return <WorkshopView />;
+  const user = await currentUser();
+  if (!isStaff(user)) redirect("/sign-in?next=/workshop");
+  return <WorkshopView user={{ role: user.role, name: user.name, mechanicId: user.mechanicId }} />;
 }

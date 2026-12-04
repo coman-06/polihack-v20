@@ -30,6 +30,7 @@ export type CapabilityId =
   | "booking.move_own"
   | "diagnosis.give"
   | "disruption.report"
+  | "job.update_status"
   | "job.replan"
   | "part.order"
   | "message.send"
@@ -103,6 +104,13 @@ export const CAPABILITIES: readonly Capability[] = [
     label: "Report a disruption (lift down, delay, absence)",
     access: { customer: "no", mechanic: "yes", lead: "yes" },
     agent: "never",
+  },
+  {
+    id: "job.update_status",
+    label: "Mark a job as started or done",
+    access: { customer: "no", mechanic: "own", lead: "yes" },
+    agent: "never",
+    agentNote: "The customer is told automatically when their car is ready",
   },
   {
     id: "job.replan",

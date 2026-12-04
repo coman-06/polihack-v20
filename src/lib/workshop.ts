@@ -478,6 +478,42 @@ async function queueMessage(jobId: string, draft: string): Promise<boolean> {
   return !error;
 }
 
+export type JobStatus = "scheduled" | "in_progress" | "done";
+
+/**
+ * A mechanic (own jobs) or the lead mechanic marks a job started or done.
+ * When it's done, the customer gets a "ready for pickup" message on My car,
+ * written by the server (the agent is not involved).
+ */
+export async function setJobStatus(
+  jobId: string,
+  status: JobStatus,
+  user: { role: Role; mechanicId?: string },
+): Promise<{ ok: true } | { ok: false; reason: string; code: number }> {
+  const { data: job, error } = await db()
+    .from("jobs")
+    .select("id, mechanic_id, status, vehicle:vehicles(make, model)")
+    .eq("id", jobId)
+    .maybeSingle();
+  if (error || !job) return { ok: false, reason: `No job ${jobId}.`, code: 404 };
+
+  const perm = check(user.role, "job.update_status", { own: job.mechanic_id === user.mechanicId });
+  if (!perm.ok) {
+    await logActivity({ actor: user.role, action: "update_job_status", target: jobId, allowed: false, detail: perm.reason });
+    return { ok: false, reason: perm.reason, code: 403 };
+  }
+
+  const { error: e2 } = await db().from("jobs").update({ status }).eq("id", jobId);
+  if (e2) return { ok: false, reason: "Could not save the status.", code: 500 };
+  await logActivity({ actor: user.role, action: "update_job_status", target: jobId, allowed: true, detail: `${job.status} -> ${status}` });
+
+  if (status === "done") {
+    const car = (job as unknown as { vehicle: { make: string; model: string } }).vehicle;
+    await queueMessage(jobId, `Hello {{customer_name}}, your ${car.make} ${car.model} is ready for pickup.`);
+  }
+  return { ok: true };
+}
+
 /** The agent may never change an estimate the customer accepted; the server refuses and logs it. */
 export async function changeEstimate(jobId: string, newEstimateRon: number) {
   const { data: job, error } = await db().from("jobs").select("estimate_accepted").eq("id", jobId).single();
