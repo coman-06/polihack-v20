@@ -35,7 +35,7 @@ export function MyJobsList({
     );
   }
   return (
-    <ul className="max-h-64 divide-y overflow-y-auto overscroll-contain" aria-label="My jobs today">
+    <ul className="@container max-h-64 divide-y overflow-y-auto overscroll-contain" aria-label="My jobs today">
       {jobs.map((j) => (
         <JobRow key={j.id} job={j} onStatus={onStatus} />
       ))}
@@ -65,8 +65,8 @@ function JobRow({ job, onStatus }: { job: BoardJob; onStatus: (jobId: string, st
   const Icon = action?.icon;
   return (
     <li className={cn("px-4 py-2.5", job.status === "done" && "opacity-70")}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 sm:flex-nowrap">
-        <div className="flex w-28 shrink-0 items-center gap-1.5 font-mono text-sm tabular-nums">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 @xl:flex-nowrap @xl:gap-x-4">
+        <div className="flex shrink-0 items-center gap-1.5 font-mono text-sm whitespace-nowrap tabular-nums @xl:w-28">
           <Clock className="size-3.5 text-muted-foreground" aria-hidden />
           {job.start ? (
             <span>
@@ -77,7 +77,7 @@ function JobRow({ job, onStatus }: { job: BoardJob; onStatus: (jobId: string, st
             <span className="text-muted-foreground">Not placed</span>
           )}
         </div>
-        <div className="min-w-0 flex-1 basis-full sm:basis-auto">
+        <div className="order-last min-w-0 basis-full @xl:order-none @xl:flex-1 @xl:basis-auto">
           <p className="truncate text-sm font-medium">
             {job.vehicle} <span className="font-normal text-muted-foreground">· {job.id}</span>
           </p>
@@ -111,7 +111,7 @@ function JobRow({ job, onStatus }: { job: BoardJob; onStatus: (jobId: string, st
         </div>
       </div>
       {refusal && (
-        <p role="alert" className="mt-1.5 text-xs text-destructive sm:pl-32">
+        <p role="alert" className="mt-1.5 text-xs text-destructive @xl:pl-32">
           {refusal}
         </p>
       )}

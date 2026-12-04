@@ -119,7 +119,8 @@ export function ReportProblem({
           </Button>
         }
       />
-      <DialogContent className="sm:max-w-md">
+      {/* Above the chat sidebar (z 1200), which would otherwise cover the form. */}
+      <DialogContent className="z-[1300] max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Report a problem</DialogTitle>
