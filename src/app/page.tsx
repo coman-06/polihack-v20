@@ -1,21 +1,22 @@
-"use client";
+import Link from "next/link";
 
-import { CopilotSidebar, useDefaultRenderTool } from "@copilotkit/react-core/v2";
-import { Board } from "@/components/board";
-import { useApprovalTool } from "@/components/approval-card";
-
+// Placeholder: replaced by the landing-page issue.
 export default function Home() {
-  useApprovalTool();
-  // Show every tool call the agent makes, so people can watch it work.
-  useDefaultRenderTool();
   return (
-    <main className="flex flex-1 flex-col gap-6 p-6 pr-[26rem]">
-      <header>
-        <h1 className="text-2xl font-semibold">Workshop desk</h1>
-        <p className="text-sm text-muted-foreground">Today&apos;s plan, by lift</p>
-      </header>
-      <Board />
-      <CopilotSidebar defaultOpen />
+    <main className="mx-auto flex max-w-2xl flex-1 flex-col gap-4 px-6 py-16">
+      <h1 className="text-3xl font-semibold">Car trouble? Tell us what&apos;s wrong.</h1>
+      <p className="text-muted-foreground">
+        Describe the problem and book a slot online. Simple jobs get a price right away;
+        anything else goes straight to a mechanic.
+      </p>
+      <div className="flex gap-3">
+        <Link href="/request" className="underline">
+          Request a repair
+        </Link>
+        <Link href="/workshop" className="text-muted-foreground underline">
+          Workshop staff
+        </Link>
+      </div>
     </main>
   );
 }
