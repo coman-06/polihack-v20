@@ -177,7 +177,8 @@ async function* afterDecision(messages: InputMessage[], decision: { decision?: s
       messageDraft: `Hello {{customer_name}}, one of our lifts is out of service, so your ${u.vehicle} (${u.work}) is now booked for ${when}. If that time doesn't suit you, ask for another one on your My car page.`,
     };
   });
-  const summary = `${offers.map((u) => `${u.jobId} (${u.vehicle})`).join(" and ")} ${offers.length === 1 ? "doesn't" : "don't"} fit before ${s!.outage.liftId} is back. Earliest real slots: ${offers.map((u) => `${u.jobId} ${u.options[0].label.replace(/\.$/, "")}`).join("; ")}.`;
+  const slots = offers.map((u) => `${u.jobId} ${u.options[0].label}`).join("; ");
+  const summary = `${offers.map((u) => `${u.jobId} (${u.vehicle})`).join(" and ")} ${offers.length === 1 ? "doesn't" : "don't"} fit before ${s!.outage.liftId} is back. Earliest real slots: ${slots}${slots.endsWith(".") ? "" : "."}`;
   yield* propose(summary, undefined, changes);
 }
 
