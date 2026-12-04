@@ -1,13 +1,212 @@
 "use client";
 
-// Stub: replaced by the mechanic-panel issue. Keep the export name and props.
+import { useState } from "react";
+import { randomUUID, useAgent, useCopilotChatConfiguration, useCopilotKit } from "@copilotkit/react-core/v2";
+import { ChevronDown, LogIn, MessageSquareText, RotateCw, TriangleAlert } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SIGN_IN_HREF } from "@/components/board/states";
+import { MyJobsList, MyJobsSkeleton } from "@/components/mechanic-panel/my-jobs";
+import { ReportProblem } from "@/components/mechanic-panel/report-problem";
+import { useMyJobs } from "@/components/mechanic-panel/use-my-jobs";
+
 export interface MechanicPanelProps {
   role: "lead" | "mechanic";
   name: string;
   mechanicId?: string;
 }
 
-export function MechanicPanel(props: MechanicPanelProps) {
-  void props;
-  return null;
+const WORKSHOP_AGENT = "workshop";
+
+type Sent = { state: "sending" | "sent" | "failed"; message: string };
+
+/**
+ * The staff member's own strip above the board. A mechanic gets today's jobs with
+ * Start / Done; everyone gets "Report a problem", which hands the disruption to the
+ * workshop agent so the re-plan starts in the chat.
+ */
+export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
+  const { plan, jobs, error, signedOut, sample, retry, setStatus } = useMyJobs(role, mechanicId);
+  const { agent } = useAgent({ agentId: WORKSHOP_AGENT });
+  const { copilotkit } = useCopilotKit();
+  const chat = useCopilotChatConfiguration();
+  const [open, setOpen] = useState(true);
+  const [sent, setSent] = useState<Sent | null>(null);
+
+  async function sendToAgent(message: string) {
+    chat?.setModalOpen(true);
+    setSent({ state: "sending", message });
+    try {
+      agent.addMessage({ id: randomUUID(), role: "user", content: message });
+      await copilotkit.runAgent({ agent });
+      setSent({ state: "sent", message });
+    } catch {
+      setSent({ state: "failed", message });
+    }
+  }
+
+  const isLead = role === "lead";
+  const reportJobs = isLead ? jobs : jobs.filter((j) => j.mechanicId === mechanicId);
+  const report = <ReportProblem plan={plan} jobs={reportJobs} busy={agent.isRunning} onSend={sendToAgent} />;
+
+  return (
+    <section
+      aria-label={isLead ? "Lead mechanic" : "My jobs today"}
+      className="min-w-0 rounded-xl border bg-card text-card-foreground shadow-xs"
+    >
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+        {isLead ? (
+          <div className="mr-auto min-w-0">
+            <h2 className="font-semibold">
+              {name} <span className="font-normal text-muted-foreground">· Lead mechanic</span>
+            </h2>
+            <Summary plan={plan} loading={!plan && !error} />
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-controls="my-jobs-list"
+            className="group mr-auto flex min-w-0 items-center gap-2 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <ChevronDown
+              className={cn("size-4 shrink-0 text-muted-foreground transition-transform", !open && "-rotate-90")}
+              aria-hidden
+            />
+            <span className="min-w-0">
+              <span className="block font-semibold">My jobs today</span>
+              <MineSummary name={name} jobs={jobs} loading={!plan && !error} />
+            </span>
+          </button>
+        )}
+        {sample && <span className="text-xs text-muted-foreground">Sample data</span>}
+        {report}
+      </div>
+
+      {sent && <AgentNote sent={sent} onDismiss={() => setSent(null)} onRetry={() => sendToAgent(sent.message)} />}
+
+      {!isLead && open && (
+        <div id="my-jobs-list" className="border-t">
+          {plan ? (
+            <MyJobsList jobs={jobs} onStatus={setStatus} />
+          ) : signedOut ? (
+            <PanelSignedOut />
+          ) : error ? (
+            <PanelError message={error} onRetry={retry} />
+          ) : (
+            <MyJobsSkeleton />
+          )}
+        </div>
+      )}
+      {isLead && !plan && error && (
+        <div className="border-t">{signedOut ? <PanelSignedOut /> : <PanelError message={error} onRetry={retry} />}</div>
+      )}
+    </section>
+  );
+}
+
+function Summary({ plan, loading }: { plan: ReturnType<typeof useMyJobs>["plan"]; loading: boolean }) {
+  if (loading) return <Skeleton className="mt-1 h-4 w-56" />;
+  if (!plan) return <p className="text-sm text-muted-foreground">Today&apos;s numbers are unavailable right now.</p>;
+  const n = plan.jobs.length;
+  const waiting = plan.jobs.filter((j) => j.status === "waiting_parts").length;
+  const active = plan.jobs.filter((j) => j.status === "in_progress").length;
+  return (
+    <p className="text-sm text-muted-foreground">
+      {n === 0 ? "No jobs today" : `${n} ${n === 1 ? "job" : "jobs"} today`}
+      {active > 0 && <> · {active} in progress</>}
+      {waiting > 0 && <> · {waiting} waiting for parts</>}
+    </p>
+  );
+}
+
+function MineSummary({ name, jobs, loading }: { name: string; jobs: ReturnType<typeof useMyJobs>["jobs"]; loading: boolean }) {
+  if (loading) return <Skeleton className="mt-1 h-4 w-40" />;
+  const left = jobs.filter((j) => j.status !== "done").length;
+  const done = jobs.length - left;
+  return (
+    <span className="block truncate text-sm text-muted-foreground">
+      {name}
+      {jobs.length > 0 && (
+        <>
+          {" "}
+          · {left} to go{done > 0 && <>, {done} done</>}
+        </>
+      )}
+    </span>
+  );
+}
+
+function AgentNote({ sent, onDismiss, onRetry }: { sent: Sent; onDismiss: () => void; onRetry: () => void }) {
+  const failed = sent.state === "failed";
+  return (
+    <div
+      role={failed ? "alert" : "status"}
+      className={cn(
+        "flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 text-sm",
+        failed ? "bg-destructive/5" : "bg-muted/40",
+      )}
+    >
+      {failed ? (
+        <TriangleAlert className="size-4 shrink-0 text-destructive" aria-hidden />
+      ) : (
+        <MessageSquareText className={cn("size-4 shrink-0 text-primary", sent.state === "sending" && "animate-pulse")} aria-hidden />
+      )}
+      <p className="min-w-0 flex-1">
+        {failed ? (
+          <>The agent couldn&apos;t start the re-plan. Try again, or type it in the chat.</>
+        ) : sent.state === "sending" ? (
+          <>Sent to the agent. It&apos;s re-planning in the chat&hellip;</>
+        ) : (
+          <>The agent has answered in the chat. The lead mechanic approves the new plan there.</>
+        )}
+        <span className="block truncate text-xs text-muted-foreground">&ldquo;{sent.message}&rdquo;</span>
+      </p>
+      {failed && (
+        <Button size="xs" variant="outline" onClick={onRetry}>
+          <RotateCw data-icon="inline-start" />
+          Try again
+        </Button>
+      )}
+      {sent.state !== "sending" && (
+        <Button size="xs" variant="ghost" onClick={onDismiss}>
+          Dismiss
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function PanelError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 px-4 py-4 text-sm">
+      <TriangleAlert className="size-5 shrink-0 text-destructive" aria-hidden />
+      <p className="min-w-0 flex-1">
+        <span className="font-medium">Your jobs couldn&apos;t load.</span>{" "}
+        <span className="text-muted-foreground">Check the connection and try again.</span>
+        <span className="block font-mono text-xs text-muted-foreground/80">{message}</span>
+      </p>
+      <Button size="sm" variant="outline" onClick={onRetry}>
+        <RotateCw data-icon="inline-start" />
+        Try again
+      </Button>
+    </div>
+  );
+}
+
+function PanelSignedOut() {
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 px-4 py-4 text-sm">
+      <LogIn className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+      <p className="min-w-0 flex-1">
+        <span className="font-medium">You&apos;ve been signed out.</span>{" "}
+        <span className="text-muted-foreground">Sign in again to see your jobs.</span>
+      </p>
+      <a href={SIGN_IN_HREF} className="text-sm font-medium underline-offset-4 hover:underline">
+        Sign in
+      </a>
+    </div>
+  );
 }
