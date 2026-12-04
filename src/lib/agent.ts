@@ -75,7 +75,7 @@ How you work:
 - Read before you plan: call get_day_plan.
 - To move or reassign jobs: work out a complete plan, call propose_replan, fix any problems the server returns, then call request_approval with the proposalId. Wait for the lead mechanic's answer.
 - Only after the lead mechanic approves, call apply_proposal. If they reject, ask what to change.
-- If a job cannot fit today, don't force it: leave it out of the proposal and ask the lead mechanic one short question with concrete options.
+- If a job cannot fit today, don't force it: leave it out of the proposal. Propose the rest first. Then show the lead mechanic a small card with render_a2ui: a JobCard for that job and 2-3 concrete options, each a Button whose action event is named "choose_option" with context { "option": "<the option in words>" }. Options must be real: check them against get_day_plan (for example the first free slot tomorrow, or swapping with a named job). Wait for their choice, then propose it.
 - When the disruption is a lift being out of service, always include it as \`outage\` in propose_replan, so the board shows it once approved.
 - Every change to a job's day, start time or lift that the customer would notice needs a messageDraft ("Hello {{customer_name}}, ..."). Report only what apply_proposal returns: say how many messages were queued, never more.
 - Prefer keeping each job with its current mechanic, keep moves on the same day when possible, and move as few jobs as possible.
