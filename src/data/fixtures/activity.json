@@ -1,0 +1,65 @@
+[
+  {
+    "id": 28,
+    "at": "2026-12-04T19:35:10.23394+00:00",
+    "actor": "agent",
+    "action": "reschedule_job",
+    "target": "J-115",
+    "allowed": true,
+    "detail": "2026-12-04 16:00 on L3 with M4 (approved)"
+  },
+  {
+    "id": 27,
+    "at": "2026-12-04T19:35:09.789156+00:00",
+    "actor": "agent",
+    "action": "reschedule_job",
+    "target": "J-111",
+    "allowed": true,
+    "detail": "2026-12-04 12:00 on L3 with M4 (approved)"
+  },
+  {
+    "id": 26,
+    "at": "2026-12-04T19:35:08.877707+00:00",
+    "actor": "agent",
+    "action": "reschedule_job",
+    "target": "J-106",
+    "allowed": true,
+    "detail": "2026-12-04 10:30 on L3 with M4 (approved)"
+  },
+  {
+    "id": 25,
+    "at": "2026-12-04T19:35:07.766241+00:00",
+    "actor": "agent",
+    "action": "reschedule_job",
+    "target": "J-104",
+    "allowed": true,
+    "detail": "2026-12-04 09:00 on L3 with M5 (approved)"
+  },
+  {
+    "id": 24,
+    "at": "2026-12-04T19:35:07.310666+00:00",
+    "actor": "agent",
+    "action": "reschedule_job",
+    "target": "J-102",
+    "allowed": true,
+    "detail": "2026-12-04 08:00 on L3 with M2 (approved)"
+  },
+  {
+    "id": 22,
+    "at": "2026-12-04T19:34:08.5071+00:00",
+    "actor": "agent",
+    "action": "propose_replan",
+    "target": "48631cc7-4513-4ee4-8057-9bd24578b15c",
+    "allowed": true,
+    "detail": "5 changes, awaiting approval"
+  },
+  {
+    "id": 21,
+    "at": "2026-12-04T19:32:51.741356+00:00",
+    "actor": "system",
+    "action": "seed",
+    "target": null,
+    "allowed": true,
+    "detail": "Demo day 2026-12-04 loaded"
+  }
+]

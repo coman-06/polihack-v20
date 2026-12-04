@@ -1,0 +1,433 @@
+{
+  "day": "2026-12-04",
+  "lifts": [
+    {
+      "id": "L1",
+      "name": "Lift 1",
+      "kind": "two-post"
+    },
+    {
+      "id": "L2",
+      "name": "Lift 2",
+      "kind": "two-post"
+    },
+    {
+      "id": "L3",
+      "name": "Lift 3",
+      "kind": "four-post"
+    },
+    {
+      "id": "L4",
+      "name": "Alignment bay",
+      "kind": "alignment"
+    }
+  ],
+  "mechanics": [
+    {
+      "id": "M1",
+      "name": "Andrei P.",
+      "skills": [
+        "brakes",
+        "suspension",
+        "tyres"
+      ],
+      "shiftStart": "08:00",
+      "shiftEnd": "17:00"
+    },
+    {
+      "id": "M2",
+      "name": "Ioana M.",
+      "skills": [
+        "engine",
+        "diagnostics",
+        "electrical"
+      ],
+      "shiftStart": "08:00",
+      "shiftEnd": "17:00"
+    },
+    {
+      "id": "M3",
+      "name": "Radu C.",
+      "skills": [
+        "brakes",
+        "engine",
+        "gearbox"
+      ],
+      "shiftStart": "08:00",
+      "shiftEnd": "17:00"
+    },
+    {
+      "id": "M4",
+      "name": "Mihai D.",
+      "skills": [
+        "ac",
+        "electrical",
+        "diagnostics"
+      ],
+      "shiftStart": "10:00",
+      "shiftEnd": "18:00"
+    },
+    {
+      "id": "M5",
+      "name": "Sorin T.",
+      "skills": [
+        "alignment",
+        "tyres",
+        "suspension"
+      ],
+      "shiftStart": "08:00",
+      "shiftEnd": "17:00"
+    }
+  ],
+  "outages": [
+    {
+      "liftId": "L2",
+      "fromDay": "2026-12-04",
+      "untilDay": "2026-12-10",
+      "reason": "Lift 2 broken, out of service until Thursday"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "J-101",
+      "customerRef": "C-1001",
+      "vehicle": "Dacia Logan 2017",
+      "work": "Front brake pads, brake fluid top-up",
+      "skill": "brakes",
+      "needsLiftKind": "any",
+      "durationMin": 90,
+      "day": "2026-12-04",
+      "start": "08:00",
+      "end": "09:30",
+      "liftId": "L1",
+      "mechanicId": "M1",
+      "partIds": [
+        "P-1",
+        "P-2"
+      ],
+      "estimateRon": 540,
+      "estimateAccepted": true,
+      "status": "scheduled",
+      "customerName": "Elena Mureșan",
+      "plate": "CJ 14 RBM"
+    },
+    {
+      "id": "J-102",
+      "customerRef": "C-1004",
+      "vehicle": "Dacia Duster 2019",
+      "work": "Check-engine light, fault-code diagnostics",
+      "skill": "diagnostics",
+      "needsLiftKind": "any",
+      "durationMin": 60,
+      "day": "2026-12-04",
+      "start": "08:00",
+      "end": "09:00",
+      "liftId": "L3",
+      "mechanicId": "M2",
+      "partIds": [],
+      "estimateRon": 250,
+      "estimateAccepted": true,
+      "status": "scheduled",
+      "customerName": "Cristian Bălan",
+      "plate": "CJ 21 CBL"
+    },
+    {
+      "id": "J-103",
+      "customerRef": "C-1004",
+      "vehicle": "Dacia Duster 2023",
+      "work": "Wheel alignment, car pulls to the right",
+      "skill": "alignment",
+      "needsLiftKind": "alignment",
+      "durationMin": 60,
+      "day": "2026-12-04",
+      "start": "08:00",
+      "end": "09:00",
+      "liftId": "L4",
+      "mechanicId": "M5",
+      "partIds": [],
+      "estimateRon": 200,
+      "estimateAccepted": true,
+      "status": "scheduled",
+      "customerName": "Cristian Bălan",
+      "plate": "CJ 48 CBN"
+    },
+    {
+      "id": "J-104",
+      "customerRef": "C-1005",
+      "vehicle": "Dacia Sandero 2018",
+      "work": "Front lower control arms and anti-roll bar links",
+      "skill": "suspension",
+      "needsLiftKind": "any",
+      "durationMin": 90,
+      "day": "2026-12-04",
+      "start": "09:00",
+      "end": "10:30",
+      "liftId": "L3",
+      "mechanicId": "M5",
+      "partIds": [
+        "P-4",
+        "P-5"
+      ],
+      "estimateRon": 1050,
+      "estimateAccepted": true,
+      "status": "scheduled",
+      "customerName": "Ramona Lazăr",
+      "plate": "CJ 52 RML"
+    },
+    {
+      "id": "J-105",
+      "customerRef": "C-1003",
+      "vehicle": "Volkswagen Golf 2016",
+      "work": "Timing belt and water pump",
+      "skill": "engine",
+      "needsLiftKind": "two-post",
+      "durationMin": 180,
+      "day": "2026-12-04",
+      "start": "09:30",
+      "end": "12:30",
+      "liftId": "L1",
+      "mechanicId": "M2",
+      "partIds": [
+        "P-6",
+        "P-7"
+      ],
+      "estimateRon": 2100,
+      "estimateAccepted": true,
+      "status": "scheduled",
+      "customerName": "Ana-Maria Tudose",
+      "plate": "CJ 77 ANT"
+    },
+    {
+      "id": "J-107",
+      "customerRef": "C-1006",
+      "vehicle": "Ford Focus 2015",
+      "work": "Clutch and dual-mass flywheel replacement",
+      "skill": "gearbox",
+      "needsLiftKind": "two-post",
+      "durationMin": 180,
+      "day": "2026-12-04",
+      "start": "10:30",
+      "end": "13:30",
+      "liftId": "L2",
+      "mechanicId": "M3",
+      "partIds": [
+        "P-9",
+        "P-10"
+      ],
+      "estimateRon": 3550,
+      "estimateAccepted": true,
+      "status": "scheduled",
+      "customerName": "Dorin Neagu",
+      "plate": "CJ 39 DNE"
+    },
+    {
+      "id": "J-106",
+      "customerRef": "C-1010",
+      "vehicle": "BMW 320d 2018",
+      "work": "Rear parking sensor fault, wiring check",
+      "skill": "electrical",
+      "needsLiftKind": "any",
+      "durationMin": 90,
+      "day": "2026-12-04",
+      "start": "10:30",
+      "end": "12:00",
+      "liftId": "L3",
+      "mechanicId": "M4",
+      "partIds": [
+        "P-8"
+      ],
+      "estimateRon": 700,
+      "estimateAccepted": false,
+      "status": "scheduled",
+      "customerName": "Paul Sabău",
+      "plate": "CJ 05 PSB"
+    },
+    {
+      "id": "J-108",
+      "customerRef": "C-1011",
+      "vehicle": "Skoda Octavia 2017",
+      "work": "Winter tyre change, balancing and alignment",
+      "skill": "alignment",
+      "needsLiftKind": "alignment",
+      "durationMin": 90,
+      "day": "2026-12-04",
+      "start": "11:00",
+      "end": "12:30",
+      "liftId": "L4",
+      "mechanicId": "M5",
+      "partIds": [
+        "P-11",
+        "P-12"
+      ],
+      "estimateRon": 380,
+      "estimateAccepted": true,
+      "status": "scheduled",
+      "customerName": "Silvia Rus",
+      "plate": "CJ 26 SRU"
+    },
+    {
+      "id": "J-111",
+      "customerRef": "C-1007",
+      "vehicle": "Toyota Corolla 2021",
+      "work": "AC recharge and leak test",
+      "skill": "ac",
+      "needsLiftKind": "any",
+      "durationMin": 60,
+      "day": "2026-12-04",
+      "start": "12:00",
+      "end": "13:00",
+      "liftId": "L3",
+      "mechanicId": "M4",
+      "partIds": [
+        "P-20",
+        "P-21"
+      ],
+      "estimateRon": 480,
+      "estimateAccepted": false,
+      "status": "scheduled",
+      "customerName": "Iulia Pârvu",
+      "plate": "CJ 63 IPV"
+    },
+    {
+      "id": "J-109",
+      "customerRef": "C-1002",
+      "vehicle": "Skoda Octavia 2020",
+      "work": "Annual service: oil, oil/air/cabin/fuel filters",
+      "skill": "engine",
+      "needsLiftKind": "any",
+      "durationMin": 120,
+      "day": "2026-12-04",
+      "start": "12:30",
+      "end": "14:30",
+      "liftId": "L1",
+      "mechanicId": "M2",
+      "partIds": [
+        "P-13",
+        "P-14",
+        "P-15",
+        "P-16",
+        "P-17"
+      ],
+      "estimateRon": 1050,
+      "estimateAccepted": true,
+      "status": "scheduled",
+      "customerName": "Vlad Iacob",
+      "plate": "CJ 08 VIA"
+    },
+    {
+      "id": "J-110",
+      "customerRef": "C-1012",
+      "vehicle": "Volkswagen Golf 2019",
+      "work": "Front shock absorbers and top mounts",
+      "skill": "suspension",
+      "needsLiftKind": "any",
+      "durationMin": 120,
+      "day": "2026-12-04",
+      "start": "13:00",
+      "end": "15:00",
+      "liftId": "L3",
+      "mechanicId": "M5",
+      "partIds": [
+        "P-18",
+        "P-19"
+      ],
+      "estimateRon": 1650,
+      "estimateAccepted": true,
+      "status": "waiting_parts",
+      "customerName": "Horia Bota",
+      "plate": "CJ 84 HBT"
+    },
+    {
+      "id": "J-112",
+      "customerRef": "C-1008",
+      "vehicle": "Hyundai Tucson 2022",
+      "work": "Front brake discs and pads",
+      "skill": "brakes",
+      "needsLiftKind": "any",
+      "durationMin": 90,
+      "day": "2026-12-04",
+      "start": "14:30",
+      "end": "16:00",
+      "liftId": "L2",
+      "mechanicId": "M1",
+      "partIds": [
+        "P-22",
+        "P-2"
+      ],
+      "estimateRon": 1300,
+      "estimateAccepted": true,
+      "status": "scheduled",
+      "customerName": "Tudor Hossu",
+      "plate": "CJ 90 THS"
+    },
+    {
+      "id": "J-113",
+      "customerRef": "C-1013",
+      "vehicle": "Mercedes-Benz C 220d 2019",
+      "work": "Rear brake discs, pads and wear sensor",
+      "skill": "brakes",
+      "needsLiftKind": "any",
+      "durationMin": 120,
+      "day": "2026-12-04",
+      "start": "14:30",
+      "end": "16:30",
+      "liftId": "L1",
+      "mechanicId": "M3",
+      "partIds": [
+        "P-23",
+        "P-24"
+      ],
+      "estimateRon": 1900,
+      "estimateAccepted": true,
+      "status": "scheduled",
+      "customerName": "Bogdan Crișan",
+      "plate": "CJ 19 BCR"
+    },
+    {
+      "id": "J-114",
+      "customerRef": "C-1001",
+      "vehicle": "Dacia Logan 2012",
+      "work": "AC not cooling: leak search and recharge",
+      "skill": "ac",
+      "needsLiftKind": "any",
+      "durationMin": 60,
+      "day": "2026-12-04",
+      "start": "15:00",
+      "end": "16:00",
+      "liftId": "L3",
+      "mechanicId": "M4",
+      "partIds": [
+        "P-25",
+        "P-26"
+      ],
+      "estimateRon": 380,
+      "estimateAccepted": false,
+      "status": "waiting_parts",
+      "customerName": "Elena Mureșan",
+      "plate": "CJ 30 EMR"
+    },
+    {
+      "id": "J-115",
+      "customerRef": "C-1009",
+      "vehicle": "Renault Clio 2014",
+      "work": "ITP pre-check: lights, brakes, emissions",
+      "skill": "diagnostics",
+      "needsLiftKind": "any",
+      "durationMin": 60,
+      "day": "2026-12-04",
+      "start": "16:00",
+      "end": "17:00",
+      "liftId": "L3",
+      "mechanicId": "M4",
+      "partIds": [
+        "P-27",
+        "P-28"
+      ],
+      "estimateRon": 280,
+      "estimateAccepted": true,
+      "status": "scheduled",
+      "customerName": "Gabriela Vlaicu",
+      "plate": "CJ 11 GVL"
+    }
+  ]
+}
