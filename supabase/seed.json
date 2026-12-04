@@ -1,0 +1,78 @@
+{
+  "_note": "Entirely fictional demo data. Times are HH:MM on the demo day; the seed script puts every job on today's date.",
+  "lifts": [
+    { "id": "L1", "name": "Lift 1", "kind": "two-post" },
+    { "id": "L2", "name": "Lift 2", "kind": "two-post" },
+    { "id": "L3", "name": "Lift 3", "kind": "four-post" },
+    { "id": "L4", "name": "Alignment bay", "kind": "alignment" }
+  ],
+  "mechanics": [
+    { "id": "M1", "name": "Andrei P.", "skills": ["brakes", "suspension", "tyres"], "shiftStart": "08:00", "shiftEnd": "17:00" },
+    { "id": "M2", "name": "Ioana M.", "skills": ["engine", "diagnostics", "electrical"], "shiftStart": "08:00", "shiftEnd": "17:00" },
+    { "id": "M3", "name": "Radu C.", "skills": ["brakes", "engine", "gearbox"], "shiftStart": "08:00", "shiftEnd": "17:00" },
+    { "id": "M4", "name": "Mihai D.", "skills": ["ac", "electrical", "diagnostics"], "shiftStart": "10:00", "shiftEnd": "18:00" },
+    { "id": "M5", "name": "Sorin T.", "skills": ["alignment", "tyres", "suspension"], "shiftStart": "08:00", "shiftEnd": "17:00" }
+  ],
+  "customers": [
+    { "id": "C-1001", "name": "Elena Mureșan", "phone": "+40 741 203 118", "email": "elena.muresan@example.com" },
+    { "id": "C-1002", "name": "Vlad Iacob", "phone": "+40 752 880 412", "email": "vlad.iacob@example.com" },
+    { "id": "C-1003", "name": "Ana-Maria Tudose", "phone": "+40 723 415 960", "email": "anamaria.tudose@example.com" },
+    { "id": "C-1004", "name": "Cristian Bălan", "phone": "+40 766 109 374", "email": "cristian.balan@example.com" },
+    { "id": "C-1005", "name": "Ramona Lazăr", "phone": "+40 745 662 031", "email": "ramona.lazar@example.com" },
+    { "id": "C-1006", "name": "Dorin Neagu", "phone": "+40 731 590 227", "email": "dorin.neagu@example.com" },
+    { "id": "C-1007", "name": "Iulia Pârvu", "phone": "+40 758 034 815", "email": "iulia.parvu@example.com" },
+    { "id": "C-1008", "name": "Tudor Hossu", "phone": "+40 720 771 506", "email": "tudor.hossu@example.com" },
+    { "id": "C-1009", "name": "Gabriela Vlaicu", "phone": "+40 749 318 692", "email": "gabriela.vlaicu@example.com" },
+    { "id": "C-1010", "name": "Paul Sabău", "phone": "+40 762 245 083", "email": "paul.sabau@example.com" },
+    { "id": "C-1011", "name": "Silvia Rus", "phone": "+40 735 907 164", "email": "silvia.rus@example.com" },
+    { "id": "C-1012", "name": "Horia Bota", "phone": "+40 727 456 339", "email": "horia.bota@example.com" }
+  ],
+  "vehicles": [
+    { "id": "V-1", "customerId": "C-1001", "make": "Dacia", "model": "Logan", "year": 2017, "plate": "CJ 14 RBM" },
+    { "id": "V-2", "customerId": "C-1002", "make": "Skoda", "model": "Octavia", "year": 2020, "plate": "CJ 08 VIA" },
+    { "id": "V-3", "customerId": "C-1003", "make": "Volkswagen", "model": "Golf", "year": 2016, "plate": "CJ 77 ANT" },
+    { "id": "V-4", "customerId": "C-1004", "make": "Dacia", "model": "Duster", "year": 2019, "plate": "CJ 21 CBL" },
+    { "id": "V-5", "customerId": "C-1005", "make": "Dacia", "model": "Sandero", "year": 2018, "plate": "CJ 52 RML" },
+    { "id": "V-6", "customerId": "C-1006", "make": "Ford", "model": "Focus", "year": 2015, "plate": "CJ 39 DNE" },
+    { "id": "V-7", "customerId": "C-1007", "make": "Toyota", "model": "Corolla", "year": 2021, "plate": "CJ 63 IPV" },
+    { "id": "V-8", "customerId": "C-1008", "make": "Hyundai", "model": "Tucson", "year": 2022, "plate": "CJ 90 THS" },
+    { "id": "V-9", "customerId": "C-1009", "make": "Renault", "model": "Clio", "year": 2014, "plate": "CJ 11 GVL" },
+    { "id": "V-10", "customerId": "C-1010", "make": "BMW", "model": "320d", "year": 2018, "plate": "CJ 05 PSB" },
+    { "id": "V-11", "customerId": "C-1004", "make": "Dacia", "model": "Duster", "year": 2023, "plate": "CJ 48 CBN" },
+    { "id": "V-12", "customerId": "C-1011", "make": "Skoda", "model": "Octavia", "year": 2017, "plate": "CJ 26 SRU" },
+    { "id": "V-13", "customerId": "C-1012", "make": "Volkswagen", "model": "Golf", "year": 2019, "plate": "CJ 84 HBT" },
+    { "id": "V-14", "customerId": "C-1001", "make": "Dacia", "model": "Logan", "year": 2012, "plate": "CJ 30 EMR" },
+    { "id": "V-15", "customerId": "C-1005", "make": "Dacia", "model": "Sandero", "year": 2020, "plate": "CJ 17 RLZ" }
+  ],
+  "parts": [
+    { "id": "P-1", "name": "Front brake pads, Dacia Logan/Sandero", "fits": ["Dacia Logan", "Dacia Sandero"], "stock": 6, "priceRon": 165 },
+    { "id": "P-2", "name": "Oil filter + 5W-30 oil, 5 L", "fits": ["Skoda Octavia", "Volkswagen Golf"], "stock": 10, "priceRon": 290 },
+    { "id": "P-3", "name": "Timing belt kit with water pump", "fits": ["Volkswagen Golf"], "stock": 1, "priceRon": 980 },
+    { "id": "P-4", "name": "Front lower control arms (pair)", "fits": ["Dacia Sandero", "Dacia Logan"], "stock": 2, "priceRon": 420 },
+    { "id": "P-5", "name": "Clutch kit with flywheel", "fits": ["Ford Focus"], "stock": 1, "priceRon": 2150 },
+    { "id": "P-6", "name": "R1234yf refrigerant, 500 g", "fits": ["Toyota Corolla", "Hyundai Tucson"], "stock": 4, "priceRon": 210 },
+    { "id": "P-7", "name": "Front brake discs + pads set", "fits": ["Hyundai Tucson"], "stock": 1, "priceRon": 890 },
+    { "id": "P-8", "name": "Parking sensor, rear", "fits": ["BMW 320d"], "stock": 2, "priceRon": 340 },
+    { "id": "P-9", "name": "Front shock absorbers (pair)", "fits": ["Volkswagen Golf"], "stock": 0, "priceRon": 960 },
+    { "id": "P-10", "name": "Rear brake pads, Dacia Sandero", "fits": ["Dacia Sandero"], "stock": 3, "priceRon": 140 },
+    { "id": "P-11", "name": "Tyre valve kit", "fits": [], "stock": 40, "priceRon": 12 },
+    { "id": "P-12", "name": "R134a refrigerant, 500 g", "fits": ["Dacia Logan"], "stock": 0, "priceRon": 120 }
+  ],
+  "jobs": [
+    { "id": "J-101", "vehicleId": "V-1", "work": "Front brake pads", "skill": "brakes", "needsLiftKind": "any", "durationMin": 90, "liftId": "L1", "mechanicId": "M1", "start": "08:00", "partIds": ["P-1"], "estimateRon": 450, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-102", "vehicleId": "V-2", "work": "Oil and filter service", "skill": "engine", "needsLiftKind": "any", "durationMin": 60, "liftId": "L3", "mechanicId": "M3", "start": "08:00", "partIds": ["P-2"], "estimateRon": 650, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-103", "vehicleId": "V-3", "work": "Timing belt and water pump", "skill": "engine", "needsLiftKind": "two-post", "durationMin": 120, "liftId": "L1", "mechanicId": "M3", "start": "14:00", "partIds": ["P-3"], "estimateRon": 1900, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-104", "vehicleId": "V-4", "work": "Check-engine light diagnostics", "skill": "diagnostics", "needsLiftKind": "any", "durationMin": 60, "liftId": "L2", "mechanicId": "M2", "start": "08:00", "partIds": [], "estimateRon": 200, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-105", "vehicleId": "V-5", "work": "Front lower control arms", "skill": "suspension", "needsLiftKind": "any", "durationMin": 90, "liftId": "L2", "mechanicId": "M1", "start": "09:30", "partIds": ["P-4"], "estimateRon": 900, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-106", "vehicleId": "V-6", "work": "Clutch and flywheel replacement", "skill": "gearbox", "needsLiftKind": "two-post", "durationMin": 180, "liftId": "L2", "mechanicId": "M3", "start": "11:00", "partIds": ["P-5"], "estimateRon": 3200, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-107", "vehicleId": "V-7", "work": "AC recharge and leak test", "skill": "ac", "needsLiftKind": "any", "durationMin": 60, "liftId": "L2", "mechanicId": "M4", "start": "14:00", "partIds": ["P-6"], "estimateRon": 350, "estimateAccepted": false, "status": "scheduled" },
+    { "id": "J-108", "vehicleId": "V-8", "work": "Front brake discs and pads", "skill": "brakes", "needsLiftKind": "any", "durationMin": 90, "liftId": "L2", "mechanicId": "M1", "start": "15:00", "partIds": ["P-7"], "estimateRon": 1400, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-109", "vehicleId": "V-9", "work": "ITP pre-check", "skill": "diagnostics", "needsLiftKind": "any", "durationMin": 60, "liftId": "L3", "mechanicId": "M2", "start": "09:00", "partIds": [], "estimateRon": 150, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-110", "vehicleId": "V-10", "work": "Rear parking sensor fault", "skill": "electrical", "needsLiftKind": "any", "durationMin": 90, "liftId": "L3", "mechanicId": "M2", "start": "14:00", "partIds": ["P-8"], "estimateRon": 700, "estimateAccepted": false, "status": "scheduled" },
+    { "id": "J-111", "vehicleId": "V-11", "work": "Wheel alignment", "skill": "alignment", "needsLiftKind": "alignment", "durationMin": 60, "liftId": "L4", "mechanicId": "M5", "start": "10:00", "partIds": [], "estimateRon": 180, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-112", "vehicleId": "V-12", "work": "Winter tyre change and alignment", "skill": "alignment", "needsLiftKind": "alignment", "durationMin": 60, "liftId": "L4", "mechanicId": "M5", "start": "12:00", "partIds": ["P-11"], "estimateRon": 280, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-113", "vehicleId": "V-13", "work": "Front shock absorbers", "skill": "suspension", "needsLiftKind": "any", "durationMin": 90, "liftId": "L3", "mechanicId": "M5", "start": "15:30", "partIds": ["P-9"], "estimateRon": 1600, "estimateAccepted": true, "status": "waiting_parts" },
+    { "id": "J-114", "vehicleId": "V-14", "work": "AC not cooling, diagnostics", "skill": "ac", "needsLiftKind": "any", "durationMin": 60, "liftId": "L3", "mechanicId": "M4", "start": "10:00", "partIds": ["P-12"], "estimateRon": 250, "estimateAccepted": false, "status": "waiting_parts" },
+    { "id": "J-115", "vehicleId": "V-15", "work": "Rear brake pads", "skill": "brakes", "needsLiftKind": "any", "durationMin": 90, "liftId": "L1", "mechanicId": "M1", "start": "11:00", "partIds": ["P-10"], "estimateRon": 400, "estimateAccepted": true, "status": "scheduled" }
+  ]
+}

@@ -1,0 +1,95 @@
+import "server-only";
+import { BuiltInAgent, defineTool } from "@copilotkit/runtime/v2";
+import { z } from "zod";
+import { agentModel } from "./ai";
+import { AGENT_PART_ORDER_LIMIT_RON } from "./capabilities";
+import {
+  agentDayPlan,
+  applyProposal,
+  changeEstimate,
+  createReplanProposal,
+  today,
+} from "./workshop";
+
+const getDayPlan = defineTool({
+  name: "get_day_plan",
+  description:
+    "Read the workshop plan for one day: lifts, mechanics (skills, shifts), lift outages and every job with its lift, mechanic, start, duration, skill and estimate. Customers appear only as references like C-1042.",
+  parameters: z.object({
+    day: z.string().describe("YYYY-MM-DD; omit for today").optional(),
+  }),
+  execute: async ({ day }) => agentDayPlan(day ?? today()),
+});
+
+const proposeReplan = defineTool({
+  name: "propose_replan",
+  description:
+    "Save a proposed set of schedule changes for the advisor to approve. Nothing on the board changes yet. The server checks every change (skills, shifts, lift kind, outages, overlaps) and returns problems to fix if any. On success, call request_approval with the returned proposalId.",
+  parameters: z.object({
+    summary: z.string().describe("One or two plain sentences for the advisor: what changes and why"),
+    outage: z
+      .object({
+        liftId: z.string(),
+        untilDay: z.string().describe("YYYY-MM-DD, last day the lift is out"),
+        reason: z.string(),
+      })
+      .optional()
+      .describe("A lift outage the plan assumes, recorded when the plan is applied"),
+    changes: z
+      .array(
+        z.object({
+          jobId: z.string(),
+          day: z.string().describe("YYYY-MM-DD; omit to keep the job's day").optional(),
+          start: z.string().describe("HH:MM"),
+          liftId: z.string(),
+          mechanicId: z.string(),
+          messageDraft: z
+            .string()
+            .describe("Short message to the customer, starting 'Hello {{customer_name}},'. Never a real name.")
+            .optional(),
+        }),
+      )
+      .min(1),
+  }),
+  execute: async (input) => createReplanProposal(input),
+});
+
+const applyApproved = defineTool({
+  name: "apply_proposal",
+  description:
+    "Apply a proposal the advisor approved: updates the board and queues the customer messages. The server refuses proposals that are not approved.",
+  parameters: z.object({ proposalId: z.string() }),
+  execute: async ({ proposalId }) => applyProposal(proposalId),
+});
+
+const changeEstimateTool = defineTool({
+  name: "change_estimate",
+  description: "Change a job's estimate in RON.",
+  parameters: z.object({ jobId: z.string(), newEstimateRon: z.number() }),
+  execute: async ({ jobId, newEstimateRon }) => changeEstimate(jobId, newEstimateRon),
+});
+
+const PROMPT = `You are the service desk agent of an independent auto repair workshop in Cluj-Napoca, Romania. You work with the service advisor, who owns every decision. Today is ${"{{today}}"} (Europe/Bucharest).
+
+How you work:
+- Read before you plan: call get_day_plan.
+- To move or reassign jobs: work out a complete plan, call propose_replan, fix any problems the server returns, then call request_approval with the proposalId. Wait for the advisor's answer.
+- Only after the advisor approves, call apply_proposal. If they reject, ask what to change.
+- If a job cannot fit today, don't force it: leave it out of the proposal and ask the advisor one short question with concrete options.
+- Prefer keeping each job with its current mechanic, keep moves on the same day when possible, and move as few jobs as possible.
+
+Rules the server enforces (you cannot bypass them):
+- You never see customers' personal data, and you must never ask for it or write it. Refer to customers by reference (C-1042) and to cars by make and model. In customer messages write {{customer_name}}; the server fills it in after approval.
+- You may never change an estimate the customer already accepted, cancel a job, or approve a proposal.
+- Part orders above ${AGENT_PART_ORDER_LIMIT_RON} RON need the advisor's approval.
+
+Style: brief and concrete. Times as HH:MM, lifts as L1-L4, mechanics by id and name.`;
+
+export function createWorkshopAgent() {
+  return new BuiltInAgent({
+    model: agentModel(),
+    maxSteps: 16,
+    prompt: PROMPT.replace("{{today}}", today()),
+    tools: [getDayPlan, proposeReplan, applyApproved, changeEstimateTool],
+  });
+}
