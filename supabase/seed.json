@@ -1,5 +1,5 @@
 {
-  "_note": "Entirely fictional demo data. Times are HH:MM on the demo day; the seed script puts every job on today's date.",
+  "_note": "Entirely fictional demo data: a day at a repair workshop in Cluj-Napoca, open 08:00-18:00. Times are HH:MM on the demo day; the seed script puts every job on today's date.",
   "lifts": [
     { "id": "L1", "name": "Lift 1", "kind": "two-post" },
     { "id": "L2", "name": "Lift 2", "kind": "two-post" },
@@ -7,11 +7,11 @@
     { "id": "L4", "name": "Alignment bay", "kind": "alignment" }
   ],
   "mechanics": [
-    { "id": "M1", "name": "Andrei P.", "skills": ["brakes", "suspension", "tyres"], "shiftStart": "08:00", "shiftEnd": "17:00" },
-    { "id": "M2", "name": "Ioana M.", "skills": ["engine", "diagnostics", "electrical"], "shiftStart": "08:00", "shiftEnd": "17:00" },
-    { "id": "M3", "name": "Radu C.", "skills": ["brakes", "engine", "gearbox"], "shiftStart": "08:00", "shiftEnd": "17:00" },
-    { "id": "M4", "name": "Mihai D.", "skills": ["ac", "electrical", "diagnostics"], "shiftStart": "10:00", "shiftEnd": "18:00" },
-    { "id": "M5", "name": "Sorin T.", "skills": ["alignment", "tyres", "suspension"], "shiftStart": "08:00", "shiftEnd": "17:00" }
+    { "id": "M1", "name": "Andrei P.", "isLead": false, "skills": ["brakes", "suspension", "tyres"], "shiftStart": "08:00", "shiftEnd": "17:00" },
+    { "id": "M2", "name": "Ioana M.", "isLead": true, "skills": ["engine", "diagnostics", "electrical"], "shiftStart": "08:00", "shiftEnd": "17:00" },
+    { "id": "M3", "name": "Radu C.", "isLead": false, "skills": ["brakes", "engine", "gearbox"], "shiftStart": "08:00", "shiftEnd": "17:00" },
+    { "id": "M4", "name": "Mihai D.", "isLead": false, "skills": ["ac", "electrical", "diagnostics"], "shiftStart": "10:00", "shiftEnd": "18:00" },
+    { "id": "M5", "name": "Sorin T.", "isLead": false, "skills": ["alignment", "tyres", "suspension"], "shiftStart": "08:00", "shiftEnd": "17:00" }
   ],
   "customers": [
     { "id": "C-1001", "name": "Elena Mureșan", "phone": "+40 741 203 118", "email": "elena.muresan@example.com" },
@@ -25,7 +25,8 @@
     { "id": "C-1009", "name": "Gabriela Vlaicu", "phone": "+40 749 318 692", "email": "gabriela.vlaicu@example.com" },
     { "id": "C-1010", "name": "Paul Sabău", "phone": "+40 762 245 083", "email": "paul.sabau@example.com" },
     { "id": "C-1011", "name": "Silvia Rus", "phone": "+40 735 907 164", "email": "silvia.rus@example.com" },
-    { "id": "C-1012", "name": "Horia Bota", "phone": "+40 727 456 339", "email": "horia.bota@example.com" }
+    { "id": "C-1012", "name": "Horia Bota", "phone": "+40 727 456 339", "email": "horia.bota@example.com" },
+    { "id": "C-1013", "name": "Bogdan Crișan", "phone": "+40 744 518 207", "email": "bogdan.crisan@example.com" }
   ],
   "vehicles": [
     { "id": "V-1", "customerId": "C-1001", "make": "Dacia", "model": "Logan", "year": 2017, "plate": "CJ 14 RBM" },
@@ -42,37 +43,55 @@
     { "id": "V-12", "customerId": "C-1011", "make": "Skoda", "model": "Octavia", "year": 2017, "plate": "CJ 26 SRU" },
     { "id": "V-13", "customerId": "C-1012", "make": "Volkswagen", "model": "Golf", "year": 2019, "plate": "CJ 84 HBT" },
     { "id": "V-14", "customerId": "C-1001", "make": "Dacia", "model": "Logan", "year": 2012, "plate": "CJ 30 EMR" },
-    { "id": "V-15", "customerId": "C-1005", "make": "Dacia", "model": "Sandero", "year": 2020, "plate": "CJ 17 RLZ" }
+    { "id": "V-15", "customerId": "C-1013", "make": "Mercedes-Benz", "model": "C 220d", "year": 2019, "plate": "CJ 19 BCR" }
   ],
   "parts": [
-    { "id": "P-1", "name": "Front brake pads, Dacia Logan/Sandero", "fits": ["Dacia Logan", "Dacia Sandero"], "stock": 6, "priceRon": 165 },
-    { "id": "P-2", "name": "Oil filter + 5W-30 oil, 5 L", "fits": ["Skoda Octavia", "Volkswagen Golf"], "stock": 10, "priceRon": 290 },
-    { "id": "P-3", "name": "Timing belt kit with water pump", "fits": ["Volkswagen Golf"], "stock": 1, "priceRon": 980 },
-    { "id": "P-4", "name": "Front lower control arms (pair)", "fits": ["Dacia Sandero", "Dacia Logan"], "stock": 2, "priceRon": 420 },
-    { "id": "P-5", "name": "Clutch kit with flywheel", "fits": ["Ford Focus"], "stock": 1, "priceRon": 2150 },
-    { "id": "P-6", "name": "R1234yf refrigerant, 500 g", "fits": ["Toyota Corolla", "Hyundai Tucson"], "stock": 4, "priceRon": 210 },
-    { "id": "P-7", "name": "Front brake discs + pads set", "fits": ["Hyundai Tucson"], "stock": 1, "priceRon": 890 },
-    { "id": "P-8", "name": "Parking sensor, rear", "fits": ["BMW 320d"], "stock": 2, "priceRon": 340 },
-    { "id": "P-9", "name": "Front shock absorbers (pair)", "fits": ["Volkswagen Golf"], "stock": 0, "priceRon": 960 },
-    { "id": "P-10", "name": "Rear brake pads, Dacia Sandero", "fits": ["Dacia Sandero"], "stock": 3, "priceRon": 140 },
-    { "id": "P-11", "name": "Tyre valve kit", "fits": [], "stock": 40, "priceRon": 12 },
-    { "id": "P-12", "name": "R134a refrigerant, 500 g", "fits": ["Dacia Logan"], "stock": 0, "priceRon": 120 }
+    { "id": "P-1", "name": "Front brake pads, Dacia Logan/Sandero", "fits": ["Dacia Logan", "Dacia Sandero"], "stock": 6, "priceRon": 185 },
+    { "id": "P-2", "name": "Brake fluid DOT 4, 1 L", "fits": [], "stock": 12, "priceRon": 55 },
+    { "id": "P-3", "name": "EGR valve, Dacia Duster 1.5 dCi", "fits": ["Dacia Duster"], "stock": 1, "priceRon": 990 },
+    { "id": "P-4", "name": "Front lower control arms (pair), Dacia Sandero/Logan", "fits": ["Dacia Sandero", "Dacia Logan"], "stock": 2, "priceRon": 560 },
+    { "id": "P-5", "name": "Front anti-roll bar links (pair), Dacia Sandero/Logan", "fits": ["Dacia Sandero", "Dacia Logan"], "stock": 4, "priceRon": 140 },
+    { "id": "P-6", "name": "Timing belt kit with water pump, VW 1.6 TDI", "fits": ["Volkswagen Golf", "Skoda Octavia"], "stock": 1, "priceRon": 1150 },
+    { "id": "P-7", "name": "Coolant G13, 5 L", "fits": [], "stock": 8, "priceRon": 165 },
+    { "id": "P-8", "name": "Rear parking sensor, BMW 3 Series F30", "fits": ["BMW 320d"], "stock": 2, "priceRon": 360 },
+    { "id": "P-9", "name": "Clutch kit with dual-mass flywheel, Ford Focus 1.6 TDCi", "fits": ["Ford Focus"], "stock": 1, "priceRon": 2650 },
+    { "id": "P-10", "name": "Gearbox oil 75W-90, 2 L", "fits": [], "stock": 6, "priceRon": 130 },
+    { "id": "P-11", "name": "Tyre valves, set of 4", "fits": [], "stock": 40, "priceRon": 30 },
+    { "id": "P-12", "name": "Wheel balancing weights, box", "fits": [], "stock": 5, "priceRon": 45 },
+    { "id": "P-13", "name": "Oil filter, VW/Skoda 2.0 TDI", "fits": ["Skoda Octavia", "Volkswagen Golf"], "stock": 10, "priceRon": 65 },
+    { "id": "P-14", "name": "Engine oil 5W-30 (VW 507.00), 5 L", "fits": ["Skoda Octavia", "Volkswagen Golf"], "stock": 14, "priceRon": 260 },
+    { "id": "P-15", "name": "Air filter, Skoda Octavia III", "fits": ["Skoda Octavia"], "stock": 4, "priceRon": 85 },
+    { "id": "P-16", "name": "Cabin filter, Skoda Octavia III / VW Golf VII", "fits": ["Skoda Octavia", "Volkswagen Golf"], "stock": 6, "priceRon": 75 },
+    { "id": "P-17", "name": "Fuel filter, VW/Skoda 2.0 TDI", "fits": ["Skoda Octavia", "Volkswagen Golf"], "stock": 3, "priceRon": 140 },
+    { "id": "P-18", "name": "Front shock absorbers (pair), VW Golf VII", "fits": ["Volkswagen Golf"], "stock": 0, "priceRon": 980 },
+    { "id": "P-19", "name": "Front strut top mounts (pair), VW Golf VII", "fits": ["Volkswagen Golf"], "stock": 2, "priceRon": 210 },
+    { "id": "P-20", "name": "R1234yf refrigerant, 500 g", "fits": ["Toyota Corolla", "Hyundai Tucson"], "stock": 4, "priceRon": 240 },
+    { "id": "P-21", "name": "UV leak-detection dye", "fits": [], "stock": 10, "priceRon": 45 },
+    { "id": "P-22", "name": "Front brake discs + pads set, Hyundai Tucson", "fits": ["Hyundai Tucson"], "stock": 1, "priceRon": 920 },
+    { "id": "P-23", "name": "Rear brake discs + pads set, Mercedes C-Class W205", "fits": ["Mercedes-Benz C 220d"], "stock": 1, "priceRon": 1280 },
+    { "id": "P-24", "name": "Rear brake wear sensor, Mercedes C-Class W205", "fits": ["Mercedes-Benz C 220d"], "stock": 2, "priceRon": 85 },
+    { "id": "P-25", "name": "R134a refrigerant, 500 g", "fits": ["Dacia Logan", "Dacia Sandero", "Renault Clio"], "stock": 0, "priceRon": 130 },
+    { "id": "P-26", "name": "AC service valve cores, set", "fits": [], "stock": 15, "priceRon": 35 },
+    { "id": "P-27", "name": "Wiper blades (pair), Renault Clio IV", "fits": ["Renault Clio"], "stock": 3, "priceRon": 95 },
+    { "id": "P-28", "name": "H7 headlight bulb", "fits": [], "stock": 20, "priceRon": 40 },
+    { "id": "P-29", "name": "Outer tie rod end, Dacia Duster", "fits": ["Dacia Duster"], "stock": 2, "priceRon": 120 },
+    { "id": "P-30", "name": "Rear brake pads, Dacia Sandero/Logan", "fits": ["Dacia Sandero", "Dacia Logan"], "stock": 3, "priceRon": 140 }
   ],
   "jobs": [
-    { "id": "J-101", "vehicleId": "V-1", "work": "Front brake pads", "skill": "brakes", "needsLiftKind": "any", "durationMin": 90, "liftId": "L1", "mechanicId": "M1", "start": "08:00", "partIds": ["P-1"], "estimateRon": 450, "estimateAccepted": true, "status": "scheduled" },
-    { "id": "J-102", "vehicleId": "V-2", "work": "Oil and filter service", "skill": "engine", "needsLiftKind": "any", "durationMin": 60, "liftId": "L3", "mechanicId": "M3", "start": "08:00", "partIds": ["P-2"], "estimateRon": 650, "estimateAccepted": true, "status": "scheduled" },
-    { "id": "J-103", "vehicleId": "V-3", "work": "Timing belt and water pump", "skill": "engine", "needsLiftKind": "two-post", "durationMin": 120, "liftId": "L1", "mechanicId": "M3", "start": "14:00", "partIds": ["P-3"], "estimateRon": 1900, "estimateAccepted": true, "status": "scheduled" },
-    { "id": "J-104", "vehicleId": "V-4", "work": "Check-engine light diagnostics", "skill": "diagnostics", "needsLiftKind": "any", "durationMin": 60, "liftId": "L2", "mechanicId": "M2", "start": "08:00", "partIds": [], "estimateRon": 200, "estimateAccepted": true, "status": "scheduled" },
-    { "id": "J-105", "vehicleId": "V-5", "work": "Front lower control arms", "skill": "suspension", "needsLiftKind": "any", "durationMin": 90, "liftId": "L2", "mechanicId": "M1", "start": "09:30", "partIds": ["P-4"], "estimateRon": 900, "estimateAccepted": true, "status": "scheduled" },
-    { "id": "J-106", "vehicleId": "V-6", "work": "Clutch and flywheel replacement", "skill": "gearbox", "needsLiftKind": "two-post", "durationMin": 180, "liftId": "L2", "mechanicId": "M3", "start": "11:00", "partIds": ["P-5"], "estimateRon": 3200, "estimateAccepted": true, "status": "scheduled" },
-    { "id": "J-107", "vehicleId": "V-7", "work": "AC recharge and leak test", "skill": "ac", "needsLiftKind": "any", "durationMin": 60, "liftId": "L2", "mechanicId": "M4", "start": "14:00", "partIds": ["P-6"], "estimateRon": 350, "estimateAccepted": false, "status": "scheduled" },
-    { "id": "J-108", "vehicleId": "V-8", "work": "Front brake discs and pads", "skill": "brakes", "needsLiftKind": "any", "durationMin": 90, "liftId": "L2", "mechanicId": "M1", "start": "15:00", "partIds": ["P-7"], "estimateRon": 1400, "estimateAccepted": true, "status": "scheduled" },
-    { "id": "J-109", "vehicleId": "V-9", "work": "ITP pre-check", "skill": "diagnostics", "needsLiftKind": "any", "durationMin": 60, "liftId": "L3", "mechanicId": "M2", "start": "09:00", "partIds": [], "estimateRon": 150, "estimateAccepted": true, "status": "scheduled" },
-    { "id": "J-110", "vehicleId": "V-10", "work": "Rear parking sensor fault", "skill": "electrical", "needsLiftKind": "any", "durationMin": 90, "liftId": "L3", "mechanicId": "M2", "start": "14:00", "partIds": ["P-8"], "estimateRon": 700, "estimateAccepted": false, "status": "scheduled" },
-    { "id": "J-111", "vehicleId": "V-11", "work": "Wheel alignment", "skill": "alignment", "needsLiftKind": "alignment", "durationMin": 60, "liftId": "L4", "mechanicId": "M5", "start": "10:00", "partIds": [], "estimateRon": 180, "estimateAccepted": true, "status": "scheduled" },
-    { "id": "J-112", "vehicleId": "V-12", "work": "Winter tyre change and alignment", "skill": "alignment", "needsLiftKind": "alignment", "durationMin": 60, "liftId": "L4", "mechanicId": "M5", "start": "12:00", "partIds": ["P-11"], "estimateRon": 280, "estimateAccepted": true, "status": "scheduled" },
-    { "id": "J-113", "vehicleId": "V-13", "work": "Front shock absorbers", "skill": "suspension", "needsLiftKind": "any", "durationMin": 90, "liftId": "L3", "mechanicId": "M5", "start": "15:30", "partIds": ["P-9"], "estimateRon": 1600, "estimateAccepted": true, "status": "waiting_parts" },
-    { "id": "J-114", "vehicleId": "V-14", "work": "AC not cooling, diagnostics", "skill": "ac", "needsLiftKind": "any", "durationMin": 60, "liftId": "L3", "mechanicId": "M4", "start": "10:00", "partIds": ["P-12"], "estimateRon": 250, "estimateAccepted": false, "status": "waiting_parts" },
-    { "id": "J-115", "vehicleId": "V-15", "work": "Rear brake pads", "skill": "brakes", "needsLiftKind": "any", "durationMin": 90, "liftId": "L1", "mechanicId": "M1", "start": "11:00", "partIds": ["P-10"], "estimateRon": 400, "estimateAccepted": true, "status": "scheduled" }
+    { "id": "J-101", "vehicleId": "V-1", "work": "Front brake pads, brake fluid top-up", "skill": "brakes", "needsLiftKind": "any", "durationMin": 90, "liftId": "L1", "mechanicId": "M1", "start": "08:00", "partIds": ["P-1", "P-2"], "estimateRon": 540, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-102", "vehicleId": "V-4", "work": "Check-engine light, fault-code diagnostics", "skill": "diagnostics", "needsLiftKind": "any", "durationMin": 60, "liftId": "L2", "mechanicId": "M2", "start": "08:00", "partIds": [], "estimateRon": 250, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-103", "vehicleId": "V-11", "work": "Wheel alignment, car pulls to the right", "skill": "alignment", "needsLiftKind": "alignment", "durationMin": 60, "liftId": "L4", "mechanicId": "M5", "start": "08:00", "partIds": [], "estimateRon": 200, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-104", "vehicleId": "V-5", "work": "Front lower control arms and anti-roll bar links", "skill": "suspension", "needsLiftKind": "any", "durationMin": 90, "liftId": "L2", "mechanicId": "M5", "start": "09:00", "partIds": ["P-4", "P-5"], "estimateRon": 1050, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-105", "vehicleId": "V-3", "work": "Timing belt and water pump", "skill": "engine", "needsLiftKind": "two-post", "durationMin": 180, "liftId": "L1", "mechanicId": "M2", "start": "09:30", "partIds": ["P-6", "P-7"], "estimateRon": 2100, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-106", "vehicleId": "V-10", "work": "Rear parking sensor fault, wiring check", "skill": "electrical", "needsLiftKind": "any", "durationMin": 90, "liftId": "L3", "mechanicId": "M4", "start": "10:00", "partIds": ["P-8"], "estimateRon": 700, "estimateAccepted": false, "status": "scheduled" },
+    { "id": "J-107", "vehicleId": "V-6", "work": "Clutch and dual-mass flywheel replacement", "skill": "gearbox", "needsLiftKind": "two-post", "durationMin": 180, "liftId": "L2", "mechanicId": "M3", "start": "10:30", "partIds": ["P-9", "P-10"], "estimateRon": 3550, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-108", "vehicleId": "V-12", "work": "Winter tyre change, balancing and alignment", "skill": "alignment", "needsLiftKind": "alignment", "durationMin": 90, "liftId": "L4", "mechanicId": "M5", "start": "11:00", "partIds": ["P-11", "P-12"], "estimateRon": 380, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-109", "vehicleId": "V-2", "work": "Annual service: oil, oil/air/cabin/fuel filters", "skill": "engine", "needsLiftKind": "any", "durationMin": 120, "liftId": "L1", "mechanicId": "M2", "start": "12:30", "partIds": ["P-13", "P-14", "P-15", "P-16", "P-17"], "estimateRon": 1050, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-110", "vehicleId": "V-13", "work": "Front shock absorbers and top mounts", "skill": "suspension", "needsLiftKind": "any", "durationMin": 120, "liftId": "L3", "mechanicId": "M5", "start": "13:00", "partIds": ["P-18", "P-19"], "estimateRon": 1650, "estimateAccepted": true, "status": "waiting_parts" },
+    { "id": "J-111", "vehicleId": "V-7", "work": "AC recharge and leak test", "skill": "ac", "needsLiftKind": "any", "durationMin": 60, "liftId": "L2", "mechanicId": "M4", "start": "13:30", "partIds": ["P-20", "P-21"], "estimateRon": 480, "estimateAccepted": false, "status": "scheduled" },
+    { "id": "J-112", "vehicleId": "V-8", "work": "Front brake discs and pads", "skill": "brakes", "needsLiftKind": "any", "durationMin": 90, "liftId": "L2", "mechanicId": "M1", "start": "14:30", "partIds": ["P-22", "P-2"], "estimateRon": 1300, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-113", "vehicleId": "V-15", "work": "Rear brake discs, pads and wear sensor", "skill": "brakes", "needsLiftKind": "any", "durationMin": 120, "liftId": "L1", "mechanicId": "M3", "start": "14:30", "partIds": ["P-23", "P-24"], "estimateRon": 1900, "estimateAccepted": true, "status": "scheduled" },
+    { "id": "J-114", "vehicleId": "V-14", "work": "AC not cooling: leak search and recharge", "skill": "ac", "needsLiftKind": "any", "durationMin": 60, "liftId": "L3", "mechanicId": "M4", "start": "15:00", "partIds": ["P-25", "P-26"], "estimateRon": 380, "estimateAccepted": false, "status": "waiting_parts" },
+    { "id": "J-115", "vehicleId": "V-9", "work": "ITP pre-check: lights, brakes, emissions", "skill": "diagnostics", "needsLiftKind": "any", "durationMin": 60, "liftId": "L2", "mechanicId": "M4", "start": "16:00", "partIds": ["P-27", "P-28"], "estimateRon": 280, "estimateAccepted": true, "status": "scheduled" }
   ]
 }
