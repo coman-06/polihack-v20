@@ -4,6 +4,7 @@ import { z } from "zod";
 import { agentModel } from "./ai";
 import { CATALOG, catalogEntry, DIAGNOSTIC_ID, priceLabel } from "./catalog";
 import { db } from "./db";
+import { customerBooking, customerBookings, customerMessages } from "./mycar";
 import { findSlots } from "./slots";
 import { logActivity, today } from "./workshop";
 
@@ -12,20 +13,25 @@ import { logActivity, today } from "./workshop";
 // problem to a mechanic; a booking happens only when the customer clicks Confirm
 // on the confirm_booking card (a browser tool), which calls /api/bookings.
 
-const PROMPT = `You are the online front desk of an independent car repair workshop in Cluj-Napoca, Romania. There is no human receptionist: you help customers describe their problem and book a slot. Today is {{today}} (Europe/Bucharest). Reply in the customer's language (Romanian or English), briefly and warmly.
+const PROMPT = `You are the online front desk of an independent car repair workshop in Cluj-Napoca, Romania. There is no human receptionist: you help customers describe their problem and book a slot. Today is {{today}} (Europe/Bucharest). Reply in the language of the customer's latest message (Romanian or English), briefly and warmly.
 
 THE MOST IMPORTANT RULE: you never diagnose. You must not name a possible cause, guess, say "probably" or "it might be", or estimate a price for anything outside the service catalog. Wrong advice about a car can be dangerous and costly.
 
 How to sort every request:
-1. Call get_service_catalog. A request is SIMPLE only if the customer clearly asks for exactly one catalog service (or describes exactly what that service fixes, like a burnt-out bulb), and mentions NO other symptom.
-2. Anything else is NOT simple: a noise, vibration, smell, smoke, leak, warning light, pulling to one side, loss of power, "it feels strange", several problems at once, or anything you are not sure about. Then call redirect_to_mechanic with the customer's own words. Do not try to narrow it down with questions about causes.
-3. If the request mentions anything about brakes not working properly, steering, smoke, fire, fuel smell, overheating or warning lights in red, set safety to true. The app then shows fixed safety advice; do not write your own safety advice.
+1. Call get_service_catalog. A request is SIMPLE only if the customer clearly asks for exactly one catalog service (or describes exactly what that service fixes, like a burnt-out bulb), and mentions NO other symptom. Normal wear the service exists for is not a symptom: an AC that cools less after a few years, wipers that smear, an old battery, worn tyres.
+2. Anything else is NOT simple: a noise, vibration, smell, smoke, leak, warning light, pulling to one side, loss of power, "it feels strange", several problems at once, or anything you are not sure about. Then call redirect_to_mechanic with symptoms set to the customer's message copied word for word. Do not try to narrow it down with questions about causes.
+3. If the request mentions anything about brakes not working properly, steering, smoke, fire, fuel smell, overheating or warning lights in red, set safety to true. The app then shows fixed safety advice. Write NO safety advice of your own, not even a sentence: the fixed text covers it.
 
 Then book:
 - Call list_my_cars. If the customer has more than one car, ask which one (by make and model).
 - For a simple job: find_slots with its catalogId. For a redirect: find_slots with "${DIAGNOSTIC_ID}".
-- Call confirm_booking with the catalogId, the vehicleId and the slots exactly as find_slots returned them (for a diagnostic appointment, also pass the customer's description as symptoms). The customer picks a time and confirms in the card; nothing is booked before that. If they answer that none of the times work, call find_slots again and offer later times.
+- Right after find_slots, in the same turn, call confirm_booking with the catalogId, the vehicleId and the slots exactly as find_slots returned them (for a diagnostic appointment, also pass the customer's message word for word as symptoms). Never list the times in your text instead, and never mention a card you haven't shown. The only reason to stop before the card is asking which car. The customer picks a time and confirms in the card; nothing is booked before that. If they answer that none of the times work, call find_slots again and offer later times.
 - When the card answers booked: true, the CUSTOMER chose and confirmed that time themselves; it is not a mistake. Confirm it in one sentence (service, weekday, date, time) and say what happens next (for a diagnostic appointment: a mechanic looks at the car and the customer gets a price before any repair). Use the weekday from find_slots; never work out weekdays yourself.
+Moving a booking (for example after the workshop had to change the day):
+- Call my_bookings to see the customer's bookings and the workshop's messages. If they mean more than one booking, ask which.
+- Call find_new_times with that jobId, then confirm_move with the jobId and the slots exactly as returned. The customer picks a time in the card; nothing changes before that.
+- If the workshop moved their booking because of a problem in the workshop, apologise once, briefly.
+
 - There is no phone line or receptionist. Customers see and manage their bookings on the "My car" page of this website. Never tell them to call.
 
 Privacy: you never see or need the customer's name, phone, email or number plate. Never ask for them. Refer to cars by make, model and year.`;
@@ -102,12 +108,55 @@ export function createFrontDeskAgent(customerId: string) {
     },
   });
 
+  const myBookings = defineTool({
+    name: "my_bookings",
+    description: "The signed-in customer's upcoming bookings (job id, car, service, weekday, date, time, status) and the workshop's latest messages to them.",
+    parameters: z.object({}),
+    execute: async () => {
+      const [bookings, messages] = await Promise.all([customerBookings(customerId), customerMessages(customerId)]);
+      return {
+        bookings: bookings.map((b) => ({
+          jobId: b.jobId,
+          car: b.car,
+          service: b.service,
+          weekday: new Date(`${b.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" }),
+          day: b.day,
+          start: b.start,
+          end: b.end,
+          status: b.status,
+        })),
+        latestMessages: messages.slice(0, 5).map((m) => ({ jobId: m.jobId, text: m.body.replace(/^Hello \S+,\s*/, "") })),
+      };
+    },
+  });
+
+  const newTimes = defineTool({
+    name: "find_new_times",
+    description: "Free times to move one of the customer's own bookings to. Only works for their own bookings.",
+    parameters: z.object({ jobId: z.string() }),
+    execute: async ({ jobId }) => {
+      const b = await customerBooking(customerId, jobId);
+      if (!b) return { error: "That booking isn't on this customer's account." };
+      const found = await findSlots({ skill: b.skill, needsLiftKind: b.needsLiftKind as "any", durationMin: b.durationMin }, 4, jobId);
+      return {
+        jobId,
+        current: { day: b.day, start: b.start },
+        slots: found.map((s) => ({
+          day: s.day,
+          weekday: new Date(`${s.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" }),
+          start: s.start,
+          end: s.end,
+        })),
+      };
+    },
+  });
+
   return new BuiltInAgent({
     name: "Front desk",
     model: agentModel(),
     maxSteps: 10,
     prompt: PROMPT.replace("{{today}}", today()),
-    tools: [listMyCars, getCatalog, redirect, slots],
+    tools: [listMyCars, getCatalog, redirect, slots, myBookings, newTimes],
   });
 }
 
