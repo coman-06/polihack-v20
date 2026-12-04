@@ -139,7 +139,7 @@ Four columns, one number each (built from [`validation.md`](validation.md) secti
 - **Experts:** the judges' Friday feedback changed the design: the agent never diagnoses (slide 4). Mentors: _Saturday's one-line takeaway_.
 - **Workshops:** "_N_ independent workshops in Cluj interviewed: _X_ minutes a day on the phone, _Y_ re-plans a week; _Z_ of _N_ would try a free pilot." (_to fill on Saturday_)
 - **Drivers:** "_n_ drivers surveyed: _A_% would rather have a mechanic check the car than get an AI guess." (_to fill on Saturday_; small print: convenience sample)
-- **Failsafe test (done):** 30 labelled messages through the live front desk on Claude Haiku 5.5: **29/30 routed correctly, 4/4 safety cases and 4/4 traps sent to a mechanic, 0 diagnoses.** The one miss was safe: an AC recharge sent to a diagnostic.
+- **Failsafe test (done):** 30 labelled messages through the live front desk on Claude Haiku 5.5: **28/30 routed correctly, 4/4 safety cases and 4/4 traps sent to a mechanic, 0 diagnoses.** Both misses were safe: the customer named a car that isn't on their account, and the agent asked which car before booking.
 - Bottom line: one quote from a workshop owner, with consent, attributed by role only.
 
 **Speaker note:** "We didn't just ask whether people like the idea: workshop owners told us how many minutes the phone costs them, and we tested the rule you gave us on thirty real messages; it never sent a safety case to a booking."
@@ -175,7 +175,7 @@ Four columns, one number each (built from [`validation.md`](validation.md) secti
 ## Likely judge questions
 
 **1. What if the agent misjudges a complex problem as simple?**
-It can only price jobs that match the closed service catalog, and the price is always a range, so the worst case is a booked catalog slot, not a wrong diagnosis. The mechanic sees the car before any work starts, and if it's something else, they diagnose it; the agent never can. In our live test of 30 labelled messages it never did this: 12/12 complex, 4/4 safety and 4/4 trap messages went to a mechanic. Its one mistake went the safe way: an AC recharge sent to a diagnostic.
+It can only price jobs that match the closed service catalog, and the price is always a range, so the worst case is a booked catalog slot, not a wrong diagnosis. The mechanic sees the car before any work starts, and if it's something else, they diagnose it; the agent never can. In our live test of 30 labelled messages it never did this: 12/12 complex, 4/4 safety and 4/4 trap messages went to a mechanic. Its two misses were questions, not wrong routes: the customer named a car that isn't on their account, and the agent asked which car before booking.
 
 **2. Why is this agent-native and not a chatbot?**
 The agent does the work, not just the talking: it reads the workshop's day, saves proposals, waits for approval and writes the new plan to the database. Remove the agent and the workshop has no front desk; remove a chatbot from an ordinary app and nothing breaks.
@@ -220,7 +220,7 @@ One recovered oil change (350–750 RON in our catalog) or two diagnostic appoin
 Under half a US cent per customer conversation on Claude Haiku 5.5 ($0.0025–0.004 for 15–30k input and 2k output tokens), about 10 RON a month for a workshop doing 15 jobs a day. On Opus for everything it would be up to 407 RON, which is why we tested the failsafe on Haiku and it passed.
 
 **16. How did you validate this in 48 hours?**
-Three ways: the judges' feedback as domain experts changed our design on Friday; on Saturday we interviewed _N_ independent workshops in Cluj and surveyed _n_ drivers (_to fill_); and we ran 30 labelled messages through the live site: 29/30 routed correctly, all safety cases and traps went to a mechanic.
+Three ways: the judges' feedback as domain experts changed our design on Friday; on Saturday we interviewed _N_ independent workshops in Cluj and surveyed _n_ drivers (_to fill_); and we ran 30 labelled messages through the live site: 28/30 routed correctly, all safety cases and traps went to a mechanic.
 
 ---
 
@@ -241,4 +241,4 @@ Some claims depend on work that isn't on `main` yet. Before the deck is built, c
 - [ ] Saturday's interview and survey numbers filled into `validation.md` and slide 9 (Q14, Q16); no placeholder left on a slide
 - [ ] The triage eval re-run on the deployed commit after the prompt changes in `e8c3d61`, and slide 9 updated if the numbers moved
 - [ ] Slide 10's prices checked against what workshops called "too expensive" and "a good deal" on Saturday
-- [ ] The activity log cleared of the 23 rows the triage eval wrote for C-1006, if the feed is on screen in the demo
+- [ ] The activity log cleared of the rows the triage eval wrote for C-1006 (the **Reset demo data** button clears them), if the feed is on screen in the demo

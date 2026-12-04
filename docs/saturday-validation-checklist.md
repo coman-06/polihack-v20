@@ -24,7 +24,7 @@ Validation and market side are 25% of the score together. This morning turns the
 | 11:30–12:00 | Fill the tables in `validation.md` sections 2.3 and 3.4. Compute the summary rows. Commit as `docs: Saturday validation results`. | Results keeper | Tables filled, numbers checked by a second person |
 | by 14:00 | Draft slide 9 from section 3.5; update the numbers on slide 10 if interview prices disagree with our tiers | Results keeper | Slide reviewed at Gate 2 |
 
-Already done, nothing to run on Saturday: the failsafe test (29/30 routed correctly, 4/4 safety cases, 4/4 traps, 0 diagnoses; [`triage-eval.md`](triage-eval.md)). Re-run it only if the front-desk prompt changes again.
+Already done, nothing to run on Saturday: the failsafe test (28/30 routed correctly on the deployed prompt, 4/4 safety cases, 4/4 traps, 0 diagnoses; [`triage-eval.md`](triage-eval.md)). Re-run it only if the front-desk prompt changes again.
 
 ## Rules (public repo, real people)
 

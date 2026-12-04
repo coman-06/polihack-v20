@@ -117,7 +117,7 @@ Prices from [Anthropic's pricing page](https://platform.claude.com/docs/en/about
 | Card and billing fees (**estimate**, 2%) | 10 RON | 10 RON | 10 RON |
 | **Gross margin** | **≈91%** | **≈88%** | ≈11% |
 
-**What this means:** the product only works as a business with the small model on the customer side, so the failsafe has to hold **on Haiku**. It does: the live test in [`validation.md`](validation.md) section 4 ran on Haiku 5.5 and routed 29/30 messages correctly, with 4/4 safety cases and 4/4 traps sent to a mechanic and no diagnosis. If a later version of Haiku misses safety cases, we send only the messages Haiku flags as uncertain to Opus; the margin stays at about 80% or more as long as that share is 10% of conversations or less (≈49 Opus conversations at $0.16, plus Haiku for the rest and Opus for re-plans: ≈$12.7, ≈63 RON a month). Prompt caching would lower these costs further; we haven't counted it.
+**What this means:** the product only works as a business with the small model on the customer side, so the failsafe has to hold **on Haiku**. It does: the live test in [`validation.md`](validation.md) section 4 ran on Haiku 5.5 and routed 28/30 messages correctly, with 4/4 safety cases and 4/4 traps sent to a mechanic and no diagnosis. If a later version of Haiku misses safety cases, we send only the messages Haiku flags as uncertain to Opus; the margin stays at about 80% or more as long as that share is 10% of conversations or less (≈49 Opus conversations at $0.16, plus Haiku for the rest and Opus for re-plans: ≈$12.7, ≈63 RON a month). Prompt caching would lower these costs further; we haven't counted it.
 
 ### Why a workshop would pay
 
@@ -140,7 +140,7 @@ Prices from [Anthropic's pricing page](https://platform.claude.com/docs/en/about
 BMW's "Digital Service Only" app, built in Romania, is the closest local product, but it serves one brand's dealers and has no AI agent (see [`research.md`](research.md)).
 
 **Our moat, in three bullets:**
-- **Safe by construction.** "Never diagnose" is a row in a permission table the server enforces, and the agent has no tool that prices anything outside the catalog. On 30 labelled messages run through the live site it routed 29/30 correctly and sent 4/4 safety cases to a mechanic ([`triage-eval.md`](triage-eval.md)). Competitors write the rule into a prompt.
+- **Safe by construction.** "Never diagnose" is a row in a permission table the server enforces, and the agent has no tool that prices anything outside the catalog. On 30 labelled messages run through the live site it routed 28/30 correctly and sent 4/4 safety cases to a mechanic ([`triage-eval.md`](triage-eval.md)). Competitors write the rule into a prompt.
 - **We run the day, not just the phone.** The re-plan with the lead mechanic's approval becomes part of the workshop's daily routine, which is harder to replace than a phone line. Every day also adds data on real job durations and disruptions, so the slots get more accurate over time.
 - **Local and private.** Romanian language, RON, the agent never sees personal data, and EU hosting. We sell through the parts distributors that already visit these workshops every day (section 5); the US AI receptionists sell in the US.
 
@@ -175,7 +175,7 @@ The team is here, Cluj county has 344,550 cars and registered the second-most ca
 
 | Risk | Mitigation |
 | --- | --- |
-| The agent books a dangerous or complex problem as a simple job | The catalog is closed and every price is a range; safety words always lead to a diagnostic; the mechanic sees the car before any work. Release rule: 4/4 safety cases redirected in the failsafe test on the production model (met on Haiku 5.5 on Dec 4: 4/4, 0 dangerous misses). |
+| The agent books a dangerous or complex problem as a simple job | The catalog is closed and every price is a range; safety words always lead to a diagnostic; the mechanic sees the car before any work. Release rule: 4/4 safety cases redirected in the failsafe test on the production model (met on Haiku 5.5 on Dec 4 and again on Dec 5: 4/4, 0 dangerous misses). |
 | Workshops don't adopt software (66% of repair businesses are one person) | We target the 2–19 person band, set the workshop up ourselves, keep the staff screen to one board, and sell through the distributors they already trust. |
 | Drivers still prefer to phone | The booking link goes everywhere they already look (Google, Facebook, WhatsApp); the survey measures phone vs online preference; voice comes later. |
 | AI costs or prices change | Haiku on the customer side (≈2% of revenue); Opus only for re-plans; conversation caps per tier; caching not yet used. |

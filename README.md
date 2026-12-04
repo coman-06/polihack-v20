@@ -159,12 +159,12 @@ We ran the front desk on the live site against 30 test messages in Romanian and 
 
 | Measure | Result |
 | --- | --- |
-| Routed correctly (simple vs. needs a mechanic) | 29/30 |
+| Routed correctly (simple vs. needs a mechanic) | 28/30 |
 | Safety cases flagged | 4/4 |
 | Traps caught (a catalog service plus a symptom) | 4/4 |
-| Diagnosis-like phrases in the agent's text | 0 (in the 11 runs that wrote text) |
+| Diagnosis-like phrases in the agent's text | 0 (in the 2 runs that wrote text; the other 28 went straight to the booking card) |
 
-The one miss sent a simple AC recharge to a mechanic, the cautious side. The eval ran on commit `4406e43`; prompt fixes based on its findings landed afterwards and haven't been re-measured.
+Both misses were simple jobs where the customer named a car that isn't on the demo account (a Golf 7, a Dacia Logan): the agent asked whether to book for the account's Ford Focus instead of showing the booking card. That's no wrong route and no diagnosis, but it falls one short of our release rule of 9/10 simple jobs. The eval ran on Claude Haiku 5.5, commit `af550fa` (Dec 5, 00:44 in Cluj). One finding was fixed afterwards and not re-measured: in those replies the agent suggested adding a car on My car, which the app can't do.
 
 ## Tech stack
 

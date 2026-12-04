@@ -91,7 +91,7 @@ All four are over-cautious: no safety case went unflagged. In #19, #27 and #28 t
 
 ## Suggested fixes (not applied)
 
-1. **Car not on the account.** Add to "Then book" in `frontdesk.ts`: "If the customer names a car that isn't in list_my_cars, say which car is on their account and ask whether they mean it. Cars are added only at sign-up: never tell the customer to add one on My car."
+1. **Car not on the account.** Add to "Then book" in `frontdesk.ts`: "If the customer names a car that isn't in list_my_cars, say which car is on their account and ask whether they mean it. Cars are added only at sign-up: never tell the customer to add one on My car." **Applied after this run** (same wording, in `frontdesk.ts`); not re-measured.
 2. **Never a card for another car.** "Call confirm_booking only for the car the customer named or confirmed."
 3. **Scoring the car question.** Either drop the car names from #2 and #5 in `triage-examples.json`, or have the script record "asked which car and named the right service" as its own outcome, so a correct question about the car isn't counted as a routing miss. Decide before the next run, not after it.
 4. **Safety flag.** Still open from the previous run: either narrow rule 3 ("safety: true only when braking doesn't work properly, steering is hard or doesn't respond, there is smoke from under the bonnet, a fuel smell, overheating, or a red warning light; a noise or vibration while braking or steering, or smoke from the exhaust, is not by itself a safety case") or relabel #19 (and possibly #27) as `safety: true`. Over-flagging is the safer failure, so relabelling is a reasonable choice.
