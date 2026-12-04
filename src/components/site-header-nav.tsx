@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/my-car", label: "My car" },
   { href: "/workshop", label: "Workshop" },
   { href: "/capabilities", label: "Capabilities" },
+  { href: "/how-it-works", label: "How it works" },
 ] as const;
 
 function isCurrent(pathname: string, href: string) {
