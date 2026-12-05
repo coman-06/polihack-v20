@@ -163,8 +163,9 @@ function ApprovalCard({
         </div>
         <p className="text-pretty">{proposal.summary}</p>
         {proposal.endOutage && (
-          <Badge variant="outline" className="h-auto gap-1.5 border-emerald-600/40 bg-emerald-500/10 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-            {proposal.endOutage.liftId} back in service · was out until {shortDay(proposal.endOutage.untilDay)}
+          // The title already names the lift: a shorter badge fits a 375 px phone, and wraps below that.
+          <Badge variant="outline" className="h-auto max-w-full gap-1.5 border-emerald-600/40 bg-emerald-500/10 py-0.5 text-xs font-semibold whitespace-normal text-emerald-800 dark:text-emerald-300">
+            Back in service · was out until {shortDay(proposal.endOutage.untilDay)}
           </Badge>
         )}
         {proposal.outage && (
