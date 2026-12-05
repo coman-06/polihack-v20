@@ -217,7 +217,9 @@ function FilterBar({
 
 function Row({ entry, now, fresh }: { entry: ActivityEntry; now: number; fresh: boolean }) {
   const actor = actorMeta(entry.actor);
-  const { verb, ref, tail } = describe(entry);
+  const { verb, ref, tail, detail } = describe(entry);
+  // describe() may put the server's detail in words (or hide it, null); otherwise it shows as it came.
+  const shownDetail = detail === undefined ? entry.detail : detail;
   const refused = !entry.allowed;
   const agent = entry.actor === "agent";
   const approval = isApproval(entry);
@@ -294,8 +296,8 @@ function Row({ entry, now, fresh }: { entry: ActivityEntry; now: number; fresh: 
             </p>
           )
         ) : (
-          entry.detail && (
-            <p className="mt-0.5 text-sm break-words text-pretty text-muted-foreground">{entry.detail}</p>
+          shownDetail && (
+            <p className="mt-0.5 text-sm break-words text-pretty text-muted-foreground">{shownDetail}</p>
           )
         )}
       </div>
