@@ -123,13 +123,14 @@ export function SignInForm({ next }: { next: string }) {
       return;
     }
     if (!res.ok) {
+      // The server's reasons are fixed sentences, never the typed details.
       const reason = (await res.json().catch(() => ({}))).error;
       setError({
         where,
         message:
           typeof reason === "string" && reason
-            ? `${reason.replace(/\.?$/, ".")} Nothing was saved.`
-            : "Something went wrong on our side. Nothing was saved; try again in a moment.",
+            ? reason.replace(/\.?$/, ".")
+            : "Something went wrong on our side. Try again in a moment.",
       });
       setBusy(null);
       return;
