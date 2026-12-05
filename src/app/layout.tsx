@@ -5,6 +5,7 @@ import "@copilotkit/react-core/v2/styles.css";
 import "./globals.css";
 import { Providers } from "./providers";
 import { SiteHeader } from "@/components/site-header";
+import { currentUser } from "@/lib/session";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -21,7 +22,9 @@ export const metadata: Metadata = {
   description: "An agent-native service desk for auto repair workshops",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // The chat tools depend on who is signed in. Sign-in and sign-out reload the page, so this is always current.
+  const user = await currentUser();
   return (
     <html
       lang="en"
@@ -32,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         {/* Light by default, whatever the OS says; a visitor's choice persists in localStorage. */}
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
-          <Providers>
+          <Providers role={user?.role ?? null}>
             <SiteHeader />
             {children}
           </Providers>

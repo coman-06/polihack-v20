@@ -4,7 +4,9 @@ import { useEffect } from "react";
 import { CopilotKit, useCopilotKit } from "@copilotkit/react-core/v2";
 import { toast } from "sonner";
 import { workshopCatalog } from "@/components/a2ui-catalog";
+import { AgentTools } from "@/components/agent-tools/agent-tools";
 import { Toaster } from "@/components/ui/sonner";
+import type { Role } from "@/lib/capabilities";
 
 const RUN_FAILURES = new Set(["agent_run_failed", "agent_run_failed_event", "agent_run_error_event", "agent_connect_failed"]);
 
@@ -31,10 +33,11 @@ function AgentErrorToasts() {
   return null;
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children, role }: { children: React.ReactNode; role: Role | null }) {
   return (
     <CopilotKit runtimeUrl="/api/copilotkit" a2ui={{ catalog: workshopCatalog }}>
       <AgentErrorToasts />
+      <AgentTools role={role} />
       {children}
       <Toaster position="top-center" />
     </CopilotKit>
