@@ -7,7 +7,7 @@ import { ArrowRight, Bell, CalendarClock, CalendarPlus, Car, Clock, RotateCw, Tr
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { FRONTDESK, fmtDay, useFrontDeskTools } from "@/components/frontdesk-tools";
+import { FRONTDESK, fmtDay } from "@/components/frontdesk-tools";
 
 interface Booking {
   jobId: string;
@@ -55,7 +55,6 @@ const LOAD_ERROR: Record<LoadError, { title: string; body: string }> = {
 const isFresh = (m: { at: string }) => Date.now() - new Date(m.at).getTime() < 24 * 60 * 60 * 1000;
 
 export function MyCarView() {
-  useFrontDeskTools();
   const { agent } = useAgent({ agentId: FRONTDESK });
   const { copilotkit } = useCopilotKit();
   const [data, setData] = useState<MyCar | null>(null);
