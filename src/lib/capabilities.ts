@@ -1,5 +1,5 @@
 // The single table of who may do what. The server enforces it (see `check`),
-// and the Capabilities page, the README and the deck render it.
+// and docs/capabilities.md, the README and the deck describe it.
 //
 // There is no front-desk advisor: customers use the website themselves, the
 // agent does the front desk's work, and the lead mechanic approves changes to
@@ -125,7 +125,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: "Order a part",
     access: { customer: "no", mechanic: "yes", lead: "yes" },
     agent: "needs_approval",
-    agentNote: `Alone up to ${AGENT_PART_ORDER_LIMIT_RON} RON; the lead mechanic approves above`,
+    agentNote: `Searches our stock and second-hand ads; orders alone up to ${AGENT_PART_ORDER_LIMIT_RON} RON, the lead mechanic approves above`,
   },
   {
     id: "message.send",
@@ -145,6 +145,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: "Cancel a booking",
     access: { customer: "own", mechanic: "no", lead: "yes" },
     agent: "never",
+    agentNote: "Only a person's click cancels; it can be undone for 15 minutes",
   },
   {
     id: "proposal.approve",

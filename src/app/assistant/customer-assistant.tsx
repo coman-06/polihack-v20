@@ -3,7 +3,7 @@
 import { CopilotChat, randomUUID, useAgent, useCopilotKit } from "@copilotkit/react-core/v2";
 import { useEffect, useRef } from "react";
 import { EyeOff, Sparkles, Stethoscope, Tag } from "lucide-react";
-import { FRONTDESK, useFrontDeskTools } from "@/components/frontdesk-tools";
+import { FRONTDESK } from "@/components/frontdesk-tools";
 
 /** One-click starters: two simple jobs from the price list, two that go to a mechanic. */
 const EXAMPLES = [
@@ -19,8 +19,8 @@ const PROMISES = [
   { icon: EyeOff, text: "The assistant never sees your name, phone or plate" },
 ];
 
-export function RequestView({ firstName }: { firstName: string }) {
-  useFrontDeskTools();
+/** The customer Assistant tab: the front desk, full page. The same conversation as the chat panel on My car. */
+export function CustomerAssistant({ firstName }: { firstName: string }) {
   const { agent } = useAgent({ agentId: FRONTDESK });
   const { copilotkit } = useCopilotKit();
   const empty = agent.messages.length === 0;
@@ -50,7 +50,7 @@ export function RequestView({ firstName }: { firstName: string }) {
     // The chat sets the grey again on each of its parts (unlayered CSS, hence the !), so they get it too, in light mode.
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 pt-8 pb-6 sm:px-6 sm:pt-12 [--muted-foreground:oklch(0.44_0_0)] dark:[--muted-foreground:oklch(0.708_0_0)] [html:not(.dark)_&_[data-copilotkit]]:[--muted-foreground:oklch(0.44_0_0)]!">
       <header className="flex flex-col gap-3">
-        <p className="text-sm font-medium text-muted-foreground">Request a repair</p>
+        <p className="text-sm font-medium text-muted-foreground">Assistant</p>
         <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
           What&apos;s wrong with your car, {name}?
         </h1>
