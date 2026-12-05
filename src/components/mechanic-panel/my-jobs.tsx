@@ -94,7 +94,8 @@ function useInView<T extends HTMLElement>(trigger: unknown) {
 }
 
 /** The small actions under a job: compact on desktop, thumb-sized on phones. */
-const SUB_ACTION = "h-6 px-2 text-xs text-foreground/75 max-sm:h-11 max-sm:px-3 max-sm:text-sm";
+const SUB_ACTION =
+  "h-6 px-2 text-xs text-foreground/75 max-sm:h-auto max-sm:min-h-11 max-sm:justify-start max-sm:px-2 max-sm:text-left max-sm:text-sm max-sm:leading-tight max-sm:whitespace-normal";
 
 function JobRow({
   job,
@@ -172,7 +173,7 @@ function JobRow({
           )}
         </div>
         <div className="order-last min-w-0 basis-full @xl:order-none @xl:flex-1 @xl:basis-auto">
-          <p className="truncate text-sm font-medium">
+          <p className="truncate text-sm font-medium" title={`${job.vehicle} · ${job.id}`}>
             {job.vehicle} <span className="font-normal text-muted-foreground">· {job.id}</span>
           </p>
           <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
@@ -221,14 +222,15 @@ function JobRow({
             disabled={busy}
             aria-label={`${back.label}: put ${job.id} back to ${statusLabel(back.to).toLowerCase()}`}
             title={`${back.label}: back to ${statusLabel(back.to)}`}
-            className="shrink-0 text-muted-foreground max-sm:h-11 max-sm:px-3 max-sm:text-sm"
+            className="shrink-0 text-muted-foreground max-sm:h-11 max-sm:px-3 max-sm:text-sm @max-sm:order-last"
           >
             {stepping ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Undo2 data-icon="inline-start" />}
             {stepping ? "Saving" : "Undo"}
           </Button>
         )}
-        {/* Sized to its label on phones, so time, status and the button share one line. */}
-        <div className="ml-auto shrink-0 text-right @xl:w-24">
+        {/* On a phone the time line has no room for the button: Undo and the main action go under
+            the car instead, with the main action at the right edge, under the thumb. */}
+        <div className="ml-auto shrink-0 text-right @xl:w-24 @max-sm:order-last">
           {action && Icon && (
             <Button
               size="sm"
@@ -253,7 +255,7 @@ function JobRow({
       )}
 
       {(active || diagnostic) && (
-        <div className="mt-0.5 -ml-2 flex flex-wrap items-center gap-x-1 @xl:ml-30">
+        <div className="mt-0.5 -ml-2 flex flex-wrap items-center gap-x-1 @xl:ml-30 @max-sm:grid @max-sm:grid-cols-2">
           {job.status === "in_progress" && (
             <Button
               size="xs"

@@ -75,7 +75,7 @@ export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-controls="my-jobs-list"
-            className="group mr-auto flex min-w-0 items-center gap-2 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="group mr-auto flex min-w-0 items-center gap-2 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:min-h-11"
           >
             <ChevronDown
               className={cn("size-4 shrink-0 text-muted-foreground transition-transform", !open && "-rotate-90")}
@@ -200,13 +200,13 @@ function AgentNote({ sent, onDismiss, onRetry }: { sent: Sent; onDismiss: () => 
         <span className="block truncate text-xs text-foreground/70">&ldquo;{sent.message}&rdquo;</span>
       </p>
       {failed && (
-        <Button size="xs" variant="outline" onClick={onRetry} className="max-sm:h-10 max-sm:px-3 max-sm:text-sm">
+        <Button size="xs" variant="outline" onClick={onRetry} className="max-sm:h-11 max-sm:px-3.5 max-sm:text-sm">
           <RotateCw data-icon="inline-start" />
           Try again
         </Button>
       )}
       {sent.state !== "sending" && (
-        <Button size="xs" variant="ghost" onClick={onDismiss} className="max-sm:h-10 max-sm:px-3 max-sm:text-sm">
+        <Button size="xs" variant="ghost" onClick={onDismiss} className="max-sm:h-11 max-sm:px-3.5 max-sm:text-sm">
           Dismiss
         </Button>
       )}
@@ -231,7 +231,7 @@ function PanelError({
         {/* Already a friendly sentence (board/failures.ts), never the server's raw text. */}
         <span className="text-muted-foreground">{message}</span>
       </p>
-      <Button size="sm" variant="outline" onClick={onRetry}>
+      <Button size="sm" variant="outline" onClick={onRetry} className="max-sm:h-11 max-sm:px-4 max-sm:text-sm">
         <RotateCw data-icon="inline-start" />
         Try again
       </Button>
@@ -250,12 +250,12 @@ function PanelStale({ since, signedOut, onRetry }: { since: Date | null; signedO
       {signedOut ? (
         <a
           href={SIGN_IN_HREF}
-          className="rounded-sm font-medium text-amber-900 underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-amber-200"
+          className="rounded-sm font-medium text-amber-900 underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:-my-1 max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:px-1 max-sm:text-sm dark:text-amber-200"
         >
           Sign in again
         </a>
       ) : (
-        <Button variant="ghost" size="xs" onClick={onRetry} className="text-amber-900 dark:text-amber-200 max-sm:h-9">
+        <Button variant="ghost" size="xs" onClick={onRetry} className="text-amber-900 dark:text-amber-200 max-sm:-my-1 max-sm:h-11 max-sm:px-3 max-sm:text-sm">
           <RotateCw data-icon="inline-start" aria-hidden />
           Try again
         </Button>
@@ -274,7 +274,7 @@ function PanelSignedOut() {
       </p>
       <a
         href={SIGN_IN_HREF}
-        className="rounded-sm text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="rounded-sm text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:px-2 max-sm:underline"
       >
         Sign in
       </a>
