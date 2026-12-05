@@ -60,6 +60,8 @@ export function WorkshopView({ user }: { user: MechanicPanelProps }) {
         onOpenChange={setChatOpen}
         messageView={CHAT_MESSAGE_VIEW}
         input={CHAT_INPUT}
+        // Not CopilotKit's "CopilotKit Chat" / "Copilot chat sidebar", which screen readers read too.
+        labels={{ modalHeaderTitle: "Workshop assistant", sidebarLabel: "Workshop assistant" }}
       />
     </main>
   );
