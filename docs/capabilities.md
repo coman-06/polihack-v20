@@ -33,6 +33,39 @@
 | Approve a re-plan of the workshop's day | No | No | Yes | **Never** |
 | Reset the demo data to the starting day | No | No | Yes | **Never** |
 
+## The same 18 capabilities, with their tools
+
+This is the table the judges asked every team to fill in. It has the same rows as the table above, and adds the tools that carry each capability.
+
+**Tool types:**
+- **Backend tool:** runs on the server (`defineTool` in `src/lib/agent.ts` and `src/lib/frontdesk.ts`) and returns references, never personal data.
+- **Frontend tool:** runs in the browser (`useFrontendTool`) and changes what the person sees.
+- **Human-in-the-loop card:** a `useHumanInTheLoop` card that waits for a person's click. The click calls the route that writes, with the person's own session.
+- **Generative UI:** our own component draws a backend tool's result as a card (`useRenderTool`), so prices and statuses are never retyped by the model.
+- **A2UI:** the agent composes a card from our component catalog (`render_a2ui`).
+- **None:** a button on a screen; the agent has no tool for it.
+
+| Capability | Human only | Agent friendly | Restrictions | Tool type |
+| --- | --- | --- | --- | --- |
+| See customer personal data | **Yes** | No | The customer sees their own data; the lead mechanic sees everyone's; mechanics see none. Agent tools return C-1042 and make, model and year only (GDPR). | None |
+| Create or edit customer details | **Yes** | No | The rule allows the customer (their own details) and the lead mechanic. The demo has no edit screen yet. | None |
+| See jobs and the workshop board | No | **Yes**, read only | Customers see their own bookings, mechanics their own jobs, the lead mechanic everything. Customer tools only see the signed-in customer. | Backend: `get_day_plan`, `my_bookings`, `list_my_cars`. Generative UI: `car_status` (status card). Frontend: `show_on_board`, `set_agent_view`, `open_my_car` |
+| Book a simple job from the service catalog | No | **Yes, with confirmation** | Only the 15 catalog jobs, each with a price range. The server re-checks the slot and the customer's other bookings. The customer's click books, and it can be undone for 15 minutes. | Backend: `get_service_catalog`, `find_slots`. Human-in-the-loop: `confirm_booking` |
+| Book a diagnostic appointment with a mechanic | No | **Yes, with confirmation** | Used for every complex, vague or safety problem, at a fixed 250 RON. A safety problem gets fixed advice that the model doesn't write. | Backend: `redirect_to_mechanic`, `find_slots`. Human-in-the-loop: `confirm_booking` |
+| Move an appointment | No | **Yes, with confirmation** | The customer's own bookings only. The server re-checks the new time. | Backend: `my_bookings`, `find_new_times`. Human-in-the-loop: `confirm_move` |
+| Diagnose a complex or vague fault | **Yes** | No | Mechanics and the lead mechanic only. The agent names no cause and no price outside the catalog: 0 diagnoses in our 30-message eval. | None: the agent calls `redirect_to_mechanic` instead |
+| Suggest likely causes and checks to the mechanic | No | **Yes**, staff only | Staff only; the customer never sees the suggestions. Built from the symptoms and the car's make, model and year. | Backend + generative UI: `job_brief`, `read_tester` |
+| Report a disruption (lift down, delay, absence) | **Yes** | No | Mechanics and the lead mechanic report it, in the chat or with the mechanic panel's "Report a problem". The agent then plans around it (next rows). | None |
+| Mark a job as started, waiting for parts or done | No | **Yes, with confirmation** | A mechanic's own jobs; the lead mechanic, any job. One step at a time. The customer sees each step on My car. | Human-in-the-loop: `confirm_job_update` (Confirm calls `PATCH /api/jobs/[id]/status`) |
+| Send the customer an update on their car | No | **Yes, with confirmation** | The mechanic's own words, up to 200 characters. The server refuses phone numbers, emails and plates. | Human-in-the-loop: `confirm_job_update` (Confirm calls `POST /api/jobs/[id]/note`) |
+| Re-plan the workshop's jobs | No | **Yes, with confirmation** | The lead mechanic approves. The server checks skills, shifts, lift kind, outages and overlaps, refuses a plan that isn't approved, and keeps an undo. | Backend: `plan_around_outage`, `propose_replan`, `propose_end_outage`, `apply_proposal`. Human-in-the-loop: `request_approval`. A2UI: options card for jobs that don't fit. Frontend: `show_on_board` |
+| Buy a part from a second-hand ad | **Yes** | Finds it only | The agent searches our stock and live listings (OLX, Publi24, Autovit) with only the part and the car's make, model and year, and links to them. A person buys on the seller's site; the app records it for the lead mechanic. | Backend + generative UI: `find_part` (parts card). Buying: None |
+| Send a customer message | No | **Yes, with confirmation** | Drafts say `{{customer_name}}`, never a real name. They are sent only when the lead mechanic approves the change, and the server fills in the name. | Inside `propose_replan`. Human-in-the-loop: `request_approval` |
+| Change an estimate the customer accepted | **Yes** | No | The lead mechanic only, with the customer. | Backend: `change_estimate` exists so the demo can show the server refusing it and logging the attempt |
+| Cancel a booking | **Yes** | No | The customer's own bookings; the lead mechanic, any booking. It can be undone for 15 minutes. | None: the Cancel button on My car and on the status card |
+| Approve a re-plan of the workshop's day | **Yes** | No | The lead mechanic only. | The lead mechanic's answer on the `request_approval` card |
+| Reset the demo data to the starting day | **Yes** | No | The lead mechanic only, from Account. | None |
+
 ## How each rule is enforced
 
 Almost never by the prompt. A rule holds because the server calls `check()`, because the agent has no tool for it, because only a person's click can do it, or because the data is never selected. Each rule below says which, and links the code that does it. Where a rule rests on the agent's instructions, or the feature isn't built yet, the entry says so.
