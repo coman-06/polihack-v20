@@ -60,7 +60,7 @@ export default function Home() {
           </p>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <Link
-              href="/request"
+              href="/assistant"
               className={cn(
                 buttonVariants({ size: "lg" }),
                 "h-12 gap-2 px-5 text-base has-data-[icon=inline-end]:pr-4",
