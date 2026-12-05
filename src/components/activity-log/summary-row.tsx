@@ -28,7 +28,8 @@ export function SummaryRow({
   const scope = c.total >= API_LIMIT ? `Last ${c.total} actions:` : "So far:";
   return (
     // A phone gets a 2 x 2 grid of thumb-sized buttons rather than a wrapped sentence with stray dots.
-    <p className="flex flex-wrap items-center gap-x-1 gap-y-1 border-b px-4 py-2 text-sm text-muted-foreground max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-2 max-sm:gap-y-0">
+    // The first column takes the spare width: "3 refused by the server" doesn't fit half of a 375 px row.
+    <p className="flex flex-wrap items-center gap-x-1 gap-y-1 border-b px-4 py-2 text-sm text-muted-foreground max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-0">
       <span className="mr-0.5 font-medium text-foreground max-sm:col-span-2 max-sm:mb-0.5">{scope}</span>
       <Count id="agent" active={filter} onFilter={onFilter}>
         the agent did <strong>{c.agent}</strong>
@@ -79,7 +80,7 @@ function Count({
       aria-controls="activity-list"
       onClick={() => onFilter(id)}
       className={cn(
-        "inline-flex h-7 items-center gap-1 rounded-md px-1 whitespace-nowrap max-sm:justify-start underline decoration-dotted decoration-1 underline-offset-4 transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:h-11 max-sm:px-1.5",
+        "inline-flex h-7 items-center gap-1 rounded-md px-1 whitespace-nowrap max-sm:justify-start max-sm:text-left max-sm:whitespace-normal underline decoration-dotted decoration-1 underline-offset-4 transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:h-11 max-sm:px-1.5",
         "[&_strong]:font-semibold [&_strong]:tabular-nums",
         alarm ? "text-red-800 dark:text-red-300 [&_strong]:text-red-800 dark:[&_strong]:text-red-300" : "[&_strong]:text-foreground",
         on && "bg-muted text-foreground no-underline",
