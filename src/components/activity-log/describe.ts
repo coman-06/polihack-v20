@@ -64,6 +64,7 @@ const SENTENCES: Record<string, [Sentence, Sentence]> = {
   rejected_proposal: [{ verb: "rejected re‑plan" }, { verb: "tried to reject re‑plan" }],
   decide_proposal: [{ verb: "decided on re‑plan" }, { verb: "tried to decide on re‑plan" }],
   apply_proposal: [{ verb: "applied re‑plan" }, { verb: "tried to apply re‑plan" }],
+  undo_proposal: [{ verb: "undid re‑plan", tail: "and put the board back" }, { verb: "tried to undo re‑plan" }],
   reschedule_job: [{ verb: "moved" }, { verb: "tried to move" }],
   change_estimate: [{ verb: "changed the estimate on" }, { verb: "tried to change the estimate on" }],
   redirect_to_mechanic: [
@@ -79,9 +80,23 @@ const SENTENCES: Record<string, [Sentence, Sentence]> = {
   demo_reset: [{ verb: "reset the demo workshop" }, { verb: "tried to reset the demo workshop" }],
 };
 
+/** Status steps that go backwards ("in_progress -> scheduled"): a mechanic undoing a Start or a Done. */
+const STEP_BACK: Record<string, string> = {
+  "in_progress -> scheduled": "not started yet",
+  "done -> in_progress": "not done yet",
+};
+
 export function describe(entry: ActivityEntry): Sentence {
   const known = SENTENCES[entry.action];
   const ref = entry.target ?? undefined;
+  const detail = entry.detail?.trim() ?? "";
+  // A job the undo of a re-plan put back where it was: the server marks its row " (undo)".
+  if (entry.action === "reschedule_job" && entry.allowed && detail.endsWith("(undo)")) {
+    return { verb: "moved back", ref, tail: "to its time before the re‑plan" };
+  }
+  if (entry.action === "update_job_status" && entry.allowed && STEP_BACK[detail]) {
+    return { verb: "stepped back", ref, tail: `to “${STEP_BACK[detail]}”` };
+  }
   if (known) return { ...known[entry.allowed ? 0 : 1], ref };
   // Unknown actions still read as text: "ran “send message” on J-107".
   const name = `“${humanize(entry.action) || "an action"}”`;
