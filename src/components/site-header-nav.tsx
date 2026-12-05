@@ -56,7 +56,17 @@ export function SiteHeaderNav({ role, session }: { role: NavRole; session: React
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 supports-backdrop-filter:bg-background/80 supports-backdrop-filter:backdrop-blur-sm">
+    // On /workshop the chat panel sits below the header. While it's open, CopilotKit narrows the
+    // body by the panel's width (480 px from 768 px up); the header takes that width back, in step
+    // with the body's 300 ms slide, so the tabs, who's signed in and Sign out all still fit.
+    // On a phone the open menu drops over the panel.
+    <header
+      className={cn(
+        "sticky top-0 z-40 border-b bg-background/95 supports-backdrop-filter:bg-background/80 supports-backdrop-filter:backdrop-blur-sm",
+        "md:transition-[margin-inline-end] md:duration-300 md:ease-out md:[body:has([data-chat-below-header]_[data-copilot-sidebar][aria-hidden=false])_&]:-me-[480px]",
+        open && "z-[1250] bg-background supports-backdrop-filter:bg-background",
+      )}
+    >
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-6 px-4 sm:px-6">
         <Link
           href="/"

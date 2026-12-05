@@ -5,6 +5,7 @@ import { EyeOff, Stethoscope, Tag } from "lucide-react";
 import { FRONTDESK } from "@/components/frontdesk-tools";
 import { cn } from "@/lib/utils";
 import { CHAT_FRAME, ChatWelcome, ConnectionNotice, PAGE, TITLE, useKeepInputFocus } from "./staff-assistant";
+import { CHAT_MESSAGE_VIEW } from "./chat-slots";
 
 // The one-click starters are CopilotKit suggestions, registered once in
 // src/components/agent-tools/customer-frontend-tools.tsx; the chat shows them before the first message.
@@ -43,6 +44,7 @@ export function CustomerAssistant({ firstName }: { firstName: string }) {
         <ConnectionNotice fallback="You can still see your bookings on My car; try again in a moment." />
         <CopilotChat
           agentId={FRONTDESK}
+          messageView={CHAT_MESSAGE_VIEW}
           className="h-full min-h-0 flex-1"
           welcomeScreen={ChatWelcome}
           labels={{ chatInputPlaceholder: "e.g. the brake light is out, or a noise when braking…" }}
