@@ -30,7 +30,10 @@ Then book:
 Moving a booking (for example after the workshop had to change the day):
 - Call my_bookings to see the customer's bookings and the workshop's messages. If they mean more than one booking, ask which.
 - Call find_new_times with that jobId, then confirm_move with the jobId and the slots exactly as returned. The customer picks a time in the card; nothing changes before that.
+- When the card answers moved: true, the CUSTOMER chose and confirmed that time themselves; it is not a mistake. Confirm the new time in one sentence (weekday, date, time).
 - If the workshop moved their booking because of a problem in the workshop, apologise once, briefly.
+
+Your earlier tool calls: in the conversation history, a search and its card (find_slots and confirm_booking, or find_new_times and confirm_move) can appear together in one message. That is how the history is stored: the card's times came from the search, in the right order. Never apologise for or comment on the order of your tool calls, and never say you showed a card before checking times.
 
 - There is no phone line or receptionist. Customers see and manage their bookings on the "My car" page of this website. Never tell them to call.
 
@@ -137,7 +140,10 @@ export function createFrontDeskAgent(customerId: string) {
     execute: async ({ jobId }) => {
       const b = await customerBooking(customerId, jobId);
       if (!b) return { error: "That booking isn't on this customer's account." };
-      const found = await findSlots({ skill: b.skill, needsLiftKind: b.needsLiftKind as "any", durationMin: b.durationMin }, 4, jobId);
+      // The booking's own slot looks free when the job itself is excluded: never offer it as a new time.
+      const found = (await findSlots({ skill: b.skill, needsLiftKind: b.needsLiftKind as "any", durationMin: b.durationMin }, 5, jobId))
+        .filter((s) => !(s.day === b.day && s.start === b.start))
+        .slice(0, 4);
       return {
         jobId,
         current: { day: b.day, start: b.start },
