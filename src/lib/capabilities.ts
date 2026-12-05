@@ -36,6 +36,7 @@ export type CapabilityId =
   | "job.replan"
   | "part.order"
   | "message.send"
+  | "notify.whatsapp"
   | "estimate.change_accepted"
   | "job.cancel"
   | "proposal.approve"
@@ -56,7 +57,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: "See customer personal data (name, phone, email, plate)",
     access: { customer: "own", mechanic: "no", lead: "yes" },
     agent: "never",
-    agentNote: "Sees references such as C-1042 only (GDPR)",
+    agentNote: "Sees references such as C-1042 only (GDPR); the one exception is notify.whatsapp",
   },
   {
     id: "customer.edit",
@@ -146,6 +147,13 @@ export const CAPABILITIES: readonly Capability[] = [
     access: { customer: "no", mechanic: "no", lead: "yes" },
     agent: "needs_approval",
     agentNote: "Drafts with {{customer_name}}; sent when the change is approved",
+  },
+  {
+    id: "notify.whatsapp",
+    label: "Send WhatsApp status updates",
+    access: { customer: "own", mechanic: "no", lead: "no" },
+    agent: "allowed",
+    agentNote: "Only after the customer confirmed twice; gets the phone number for that one send; stops on opt-out",
   },
   {
     id: "estimate.change_accepted",

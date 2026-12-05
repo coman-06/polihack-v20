@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import {
@@ -9,6 +9,7 @@ import {
   SESSION_COOKIE,
   type SessionUser,
 } from "@/lib/session";
+import { recordSignUpConsent, requestConfirmation, siteOrigin } from "@/lib/whatsapp";
 import { containsPersonalData, logActivity } from "@/lib/workshop";
 
 const cookieOptions = {
@@ -33,6 +34,9 @@ const Body = z.discriminatedUnion("as", [
     model: z.string().trim().min(1).max(40),
     year: z.number().int().min(1980).max(2027),
     plate: z.string().trim().min(4).max(15),
+    // The terms box (required on the form) and the separate, optional WhatsApp box.
+    acceptTerms: z.boolean().optional(),
+    whatsapp: z.boolean().optional(),
   }),
 ]);
 
@@ -66,6 +70,12 @@ export async function POST(request: Request) {
     if (e2) return NextResponse.json({ error: "Could not save the car, try again" }, { status: 500 });
     user = { role: "customer", name: body.name.split(" ")[0], customerId };
     await logActivity({ actor: "customer", action: "register", target: customerId, allowed: true, detail: containsPersonalData(body.make + body.model) ? undefined : `${body.make} ${body.model} ${body.year}` });
+    // Consent is saved separately, so a database without the WhatsApp columns still signs people up.
+    await recordSignUpConsent(customerId, { acceptTerms: body.acceptTerms === true, whatsapp: body.whatsapp === true });
+    if (body.whatsapp === true) {
+      const origin = siteOrigin(request);
+      after(() => requestConfirmation(customerId, origin));
+    }
   }
 
   const res = NextResponse.json(user);

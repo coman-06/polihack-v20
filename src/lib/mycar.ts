@@ -162,12 +162,19 @@ export function bookingActions(status: string, started = false) {
 export const stripGreeting = (body: string) => body.replace(/^Hello \S+,\s*/, "");
 
 export async function customerMessages(customerId: string) {
-  const { data, error } = await db()
-    .from("messages_outbox")
-    .select("id, job_id, body, created_at")
-    .eq("customer_id", customerId)
-    .order("created_at", { ascending: false })
-    .limit(20);
+  const query = (columns: string) =>
+    db().from("messages_outbox").select(columns).eq("customer_id", customerId).order("created_at", { ascending: false }).limit(20);
+  // whatsapp_state comes from migrations/002-whatsapp.sql; without it, messages still load.
+  let { data, error } = await query("id, job_id, body, created_at, whatsapp_state");
+  if (error) ({ data, error } = await query("id, job_id, body, created_at"));
   if (error) throw error;
-  return (data ?? []).map((m) => ({ id: m.id, jobId: m.job_id, body: m.body, at: m.created_at }));
+  const rows = (data ?? []) as unknown as { id: string; job_id: string | null; body: string; created_at: string; whatsapp_state?: string | null }[];
+  return rows.map((m) => ({
+    id: m.id,
+    jobId: m.job_id,
+    body: m.body,
+    at: m.created_at,
+    // "sent": also delivered on WhatsApp; "failed" / "skipped": tried, not delivered; null: not sent there.
+    whatsappState: (m.whatsapp_state ?? null) as "sent" | "failed" | "skipped" | null,
+  }));
 }
