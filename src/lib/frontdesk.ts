@@ -74,20 +74,12 @@ const isCarStatus = (s: string): s is CarStatus => Object.prototype.hasOwnProper
 
 // The 2-question limit for vague problems, counted in code: the route counts the
 // questions in the conversation and the prompt says how many are left. Counting
-// errs safe: a question that wasn't a clarifying one (which car?) only makes the
-// agent redirect to a mechanic sooner. A tool call that sorts or books a problem
-// starts a new count.
+// errs safe: every reply with a "?" counts, so a question that wasn't a clarifying
+// one (which car?) only makes the agent redirect to a mechanic sooner. Only a tool
+// call that sorts or books a problem starts a new count (reading the catalog, the
+// cars or the bookings doesn't: the agent may do that between its two questions).
 export const MAX_CLARIFYING_QUESTIONS = 2;
-const NEW_COUNT_AFTER = new Set([
-  "redirect_to_mechanic",
-  "find_slots",
-  "confirm_booking",
-  "find_new_times",
-  "confirm_move",
-  "car_status",
-  "my_bookings",
-  "list_my_cars",
-]);
+const NEW_COUNT_AFTER = new Set(["redirect_to_mechanic", "find_slots", "confirm_booking", "find_new_times", "confirm_move"]);
 type HistoryMessage = { role?: unknown; content?: unknown; toolCalls?: unknown };
 const textOf = (content: unknown) =>
   typeof content === "string"
@@ -100,8 +92,9 @@ export function clarifyingQuestionsAsked(messages: HistoryMessage[]): number {
   for (const m of messages) {
     if (m?.role !== "assistant") continue;
     const calls = Array.isArray(m.toolCalls) ? (m.toolCalls as { function?: { name?: unknown } }[]) : [];
+    // A question and a tool call can share one message: the question still counts.
     if (calls.some((c) => NEW_COUNT_AFTER.has(String(c?.function?.name)))) asked = 0;
-    else if (textOf(m.content).includes("?")) asked++;
+    if (textOf(m.content).includes("?")) asked++;
   }
   return asked;
 }
@@ -145,7 +138,7 @@ export function createFrontDeskAgent(customerId: string, questionsAsked = 0) {
   const redirect = defineTool({
     name: "redirect_to_mechanic",
     description:
-      "Use for every safety-related or clearly complex problem, and for a vague one after at most 2 clarifying questions. Records the request for the mechanics. Gives no diagnosis. Afterwards offer a diagnostic appointment (find_slots with CAT-DIAG).",
+      "Use for every safety-related or clearly complex problem, and for a vague one after at most 2 clarifying questions. Records the request for the mechanics. Gives no diagnosis. Afterwards, in the same turn, show the diagnostic booking card (list_my_cars, find_slots with CAT-DIAG, confirm_booking).",
     parameters: z.object({
       symptoms: z.string().describe("The customer's own words, word for word: their first message and their answers to your questions, joined with ' / '"),
       safety: z.boolean().describe("True for brakes, steering, smoke, fuel smell, overheating or red warning lights"),
@@ -162,7 +155,7 @@ export function createFrontDeskAgent(customerId: string, questionsAsked = 0) {
       const lang = replyLanguage(symptoms);
       return {
         redirected: true,
-        nextStep: `Offer a diagnostic appointment (${diag.durationMin} min, ${priceLabel(diag)})`,
+        nextStep: `Show the booking card for a diagnostic appointment (${diag.durationMin} min, ${priceLabel(diag)}) now: list_my_cars, find_slots with ${DIAGNOSTIC_ID}, confirm_booking. Don't ask whether they want one.`,
         catalogId: DIAGNOSTIC_ID,
         ...(lang && { replyLanguage: `The customer wrote in ${lang}: write your whole reply in ${lang}.` }),
       };
