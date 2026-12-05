@@ -47,3 +47,5 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 - **Slow (20 s):** "The model is thinking; nothing changes without a person's click."
 - **Re-plan fails twice, scripted fallback on:** "The model isn't answering, so we switch to the scripted fallback: the same server plan, the same approval, no AI model."
 - **Refusal declined in words, nothing under Refused:** "This time the model declined on its own; the server check is the backstop if it ever tries."
+
+**Ready for Q&A, not in the 3:30:** in B's workshop chat, `What should I check first on J-102?` or `Read the tester on J-102.` One sentence back: suggestions for the mechanic, **never a diagnosis for the customer** (qa-bank Q13).

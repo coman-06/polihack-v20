@@ -3,7 +3,7 @@ import codeTable from "../data/tester/codes.json";
 import { TESTER_REPORTS } from "../data/tester/reports";
 import { predictFromTester, type TesterFinding } from "./ai";
 import { db } from "./db";
-import { logActivity, today } from "./workshop";
+import { containsPersonalData, logActivity, today } from "./workshop";
 
 // The mechanic plugs a diagnostic tester (OBD-II scanner) into the car and the
 // agent reads it: what each fault code means (from our own table, never made
@@ -36,6 +36,13 @@ export interface TesterResult {
 
 const CODES = codeTable as Record<string, string>;
 const VIN = /\b[A-HJ-NPR-Z0-9]{17}\b/gi;
+// A pasted report may carry the owner's details. Lines about a person or a contact,
+// and any line that looks like a phone number, email or plate, are dropped before
+// parsing, so they can never become a "reading" that reaches the model. "Driver"
+// counts only as a label of its own ("Driver: ...", "Driver phone ..."), because
+// real readings start with it too ("Driver's demand engine torque", "Driver airbag resistance").
+const PERSONAL_LABEL =
+  /^(owner|customer|client|driver(?=\s*:|\s*$|\s{2}|\s+(?:name|phone|tel|mobile|e-?mail|address)\b)|name|nume|contact|phone|tel(ephone)?|mobile|e-?mail|plate|reg(istration)?|licen[cs]e|address|adresa|vin)\b/i;
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 
 /** Fault codes and readings from a scanner report (our demo format, and most plain-text exports). */
@@ -53,7 +60,7 @@ export function parseTesterReport(raw: string) {
       section = head[1].toLowerCase();
       continue;
     }
-    if (/^vin\b/i.test(l)) continue;
+    if (PERSONAL_LABEL.test(l) || containsPersonalData(l)) continue;
     const km = l.match(/^(?:mileage|odometer)\s*:?\s*([\d.,\s]+)\s*km/i);
     if (km) {
       mileageKm = Number(km[1].replace(/[^\d]/g, "")) || null;

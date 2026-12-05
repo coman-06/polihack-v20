@@ -20,7 +20,7 @@ For customers, in the Assistant and on My car.
 - Finds new times when a customer wants to move a booking, never the time it already has
 - **Never:** diagnoses, prices outside the catalog, or books and moves by itself
 
-Its tools: `get_service_catalog` · `list_my_cars` · `redirect_to_mechanic` · `find_slots` · `confirm_booking` · `my_bookings` · `find_new_times` · `confirm_move`
+Its tools: `get_service_catalog` · `list_my_cars` · `redirect_to_mechanic` · `find_slots` · `confirm_booking` · `my_bookings` · `find_new_times` · `confirm_move` · `car_status` · `open_my_car`
 
 ### Workshop agent
 
@@ -30,9 +30,21 @@ For mechanics and the lead mechanic, on the Workshop board.
 - Turns a disruption (“Lift 2 is down”) into a re-plan proposal; for a lift outage the server computes a plan that passes every rule, and the agent proposes it
 - Draws an options card when a job can’t fit today
 - Applies the re-plan only after the lead mechanic approves
-- **Never:** approves its own plan, changes an accepted estimate, or cancels a job
+- Finds a part: our stock, then second-hand ads
+- Suggests to the mechanic what to check on a job (likely causes, first checks, parts to have ready, who is best suited), and reads the diagnostic tester (fault codes in plain words, what is likely to fail soon)
+- **Never:** approves its own plan, changes an accepted estimate, cancels a job, or tells a customer what it suggested to the mechanic
 
-Its tools: `plan_around_outage` · `get_day_plan` · `propose_replan` · `request_approval` · `apply_proposal` · `change_estimate` · `render_a2ui`
+Its tools: `plan_around_outage` · `get_day_plan` · `propose_replan` · `request_approval` · `apply_proposal` · `propose_end_outage` · `change_estimate` · `find_part` · `job_brief` · `read_tester` · `show_on_board` · `set_agent_view` · `render_a2ui`
+
+### Why suggestions and predictions are safe
+
+A customer with a vague problem still gets no diagnosis: the front desk sends it to a mechanic. The workshop agent helps the mechanic with that job, and only staff see its help:
+- **The customer never sees it.** `job_brief` and `read_tester` exist only on the workshop agent, which is built for staff sessions only, and the brief route answers only to staff. The agent's instructions forbid putting any of it into a customer message.
+- **Every tester prediction must cite readings that are really in the report.** The server checks each one and drops any that doesn't.
+- **Fault code meanings come from our own table,** never from the model. A code that isn't in the table is shown as unknown, and no prediction can rest on it.
+- **No personal data or VIN reaches the model.** The brief gets the customer's description and the car's make, model and year, and a description withheld for personal data gets no suggestions. The tester report has its VIN removed first.
+
+The mechanic still decides: these are suggestions to check, never a diagnosis given to anyone. For now they show in the workshop chat as the agent's one-sentence answer; their own cards are not built yet.
 
 Where in the code: [`src/lib/frontdesk.ts`](../src/lib/frontdesk.ts) · [`src/lib/agent.ts`](../src/lib/agent.ts) · [`src/app/api/copilotkit/[[...slug]]/route.ts`](../src/app/api/copilotkit/%5B%5B...slug%5D%5D/route.ts)
 
@@ -151,7 +163,7 @@ Where in the code: [`src/lib/scripted-agent.ts`](../src/lib/scripted-agent.ts) �
 
 Who may do what (customer, mechanic, lead mechanic, agent) lives in a single file. The API routes and the agent's write tools call its `check()`, so what judges read is what runs.
 
-**16 capabilities. For the agent:** 1 allowed · 6 need a person's approval · 9 never allowed. The full table is in [`capabilities.md`](capabilities.md).
+**18 capabilities. For the agent:** 2 allowed · 6 need a person's approval · 10 never allowed. The full table is in [`capabilities.md`](capabilities.md).
 
 **Every rule links to the code that enforces it.** [How each rule is enforced](capabilities.md#how-each-rule-is-enforced) says what stops people and what stops the agent for each capability, with links to the functions. Its Try it steps break one rule live: ask the workshop agent to lower an accepted estimate, and the server refuses and logs it under Refused.
 

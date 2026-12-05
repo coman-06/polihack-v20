@@ -16,7 +16,7 @@
 | Mandatory item | What we built | Where to see it |
 | --- | --- | --- |
 | Purpose | Today: phone and notebook. Here: the agent's front desk | `/` · README → Purpose |
-| Capability mapping | 16 capabilities, one file the server enforces; the agent: 9 never, 6 need approval, 1 allowed | [`docs/capabilities.md`](capabilities.md) → How each rule is enforced |
+| Capability mapping | 18 capabilities, one file the server enforces; the agent: 10 never, 6 need approval, 2 allowed | [`docs/capabilities.md`](capabilities.md) → How each rule is enforced |
 | Agent execution | Re-plan → approval → board moves → customer messaged, all logged | `/workshop` chat · `/activity` |
 | Interoperability | **AG-UI**: tool calls and the approval pause. **A2UI**: the options card | [`docs/how-it-works.md`](how-it-works.md) §3 · README → Architecture |
 | GDPR | The agent gets references (C-1042) and the car, never names, phones, emails or plates | **Agent's view** on `/workshop` · [`docs/how-it-works.md`](how-it-works.md) §7 |
