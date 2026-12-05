@@ -13,7 +13,10 @@ export interface Destination {
 export type MyChangeLine =
   /** Still mine, another lift or time today. */
   | { kind: "moved"; job: ViewJob; was: string; now: string }
-  /** Gone from my list: to another day, another mechanic, or (no log entry) just off today. */
+  /**
+   * Gone from my list. `to` only when it's still mine on another day: where another
+   * mechanic's job went isn't mine to see (board.view is "own"), so that says no more.
+   */
   | { kind: "gone"; job: ViewJob; to: Destination | null }
   /** Came to me from another mechanic. */
   | { kind: "yours"; job: ViewJob }
@@ -28,6 +31,8 @@ export interface MyChanges {
   why: string[];
   /** Rows that get the "Moved" badge. */
   movedIds: Set<string>;
+  /** Rows that get the "New" badge: they came to me from another mechanic. */
+  newIds: Set<string>;
   /** One paragraph for screen readers. */
   summary: string;
 }
@@ -81,21 +86,25 @@ export const needsDestinations = (r: ChangeReport) => r.added.length > 0 || r.le
  * it shows up in the list as usual, without a line here.
  */
 export function describe(report: ChangeReport, plan: ViewPlan, me: string, log: Map<string, Destination> | null): MyChanges | null {
-  const mechanic = (id: string | null) => plan.mechanics.find((m) => m.id === id)?.name ?? "another mechanic";
   const slot = (start: string | null, liftId: string | null) => (start && liftId ? `${start} ${liftShort(plan, liftId)}` : "not on a lift");
   const lines: MyChangeLine[] = [];
 
   for (const { job, from } of report.moved) {
-    lines.push({ kind: "moved", job, was: slot(from.start, from.liftId), now: slot(job.start, job.liftId) });
+    const was = slot(from.start, from.liftId);
+    const now = slot(job.start, job.liftId);
+    // Same lift and time (only the mechanic or day field differed): nothing moved for me.
+    if (was !== now) lines.push({ kind: "moved", job, was, now });
   }
   for (const job of report.added) if (!log || log.has(job.id)) lines.push({ kind: "yours", job });
   for (const job of report.leftToday) {
     const to = log?.get(job.id) ?? null;
-    // An entry that still puts the job on my list today is an older move, not where it went now.
-    lines.push({ kind: "gone", job, to: to && (to.day !== plan.day || to.mechanicId !== me) ? to : null });
+    // Only a move that keeps the job mine, on another day, says where. An entry that still puts
+    // it on my list today is an older move; one with another mechanic isn't mine to show.
+    lines.push({ kind: "gone", job, to: to && to.mechanicId === me && to.day !== plan.day ? to : null });
   }
   const broken = new Set(report.newOutages.map((o) => o.liftId));
-  for (const job of needsNewTime(plan)) if (broken.has(job.liftId!)) lines.push({ kind: "stuck", job });
+  const listed = new Set(lines.map((l) => l.job.id));
+  for (const job of needsNewTime(plan)) if (broken.has(job.liftId!) && !listed.has(job.id)) lines.push({ kind: "stuck", job });
   if (!lines.length) return null;
 
   const liftName = (id: string) => plan.lifts.find((l) => l.id === id)?.name ?? id;
@@ -106,7 +115,7 @@ export function describe(report: ChangeReport, plan: ViewPlan, me: string, log: 
     if (l.kind === "moved") return `${name} moved from ${l.was} to ${l.now}.`;
     if (l.kind === "yours") return `${name} is now yours, ${slot(l.job.start, l.job.liftId)}.`;
     if (l.kind === "stuck") return `${name} needs a new time.`;
-    return `${name} ${goneText(l.to, plan, me, mechanic)}.`;
+    return `${name} ${goneText(l.to, plan)}.`;
   });
   const summary = ["Your plan changed:", ...said, ...why.map((w) => `${w}.`)].join(" ");
 
@@ -114,16 +123,14 @@ export function describe(report: ChangeReport, plan: ViewPlan, me: string, log: 
     at: report.at,
     lines,
     why,
-    movedIds: new Set(lines.filter((l) => l.kind === "moved" || l.kind === "yours").map((l) => l.job.id)),
+    movedIds: new Set(lines.filter((l) => l.kind === "moved").map((l) => l.job.id)),
+    newIds: new Set(lines.filter((l) => l.kind === "yours").map((l) => l.job.id)),
     summary,
   };
 }
 
-/** "moved to Mon 7 Dec 10:30 (L1, Radu C.)", "now with Radu C.", or "is off your list today". */
-export function goneText(to: Destination | null, plan: ViewPlan, me: string, mechanic: (id: string | null) => string) {
-  if (!to) return "is off your list today";
-  const lift = liftShort(plan, to.liftId);
-  if (to.day === plan.day) return `now with ${mechanic(to.mechanicId)} (${to.start} ${lift})`;
-  const who = to.mechanicId === me ? "" : `, ${mechanic(to.mechanicId)}`;
-  return `moved to ${shortDay(to.day)} ${to.start} (${lift}${who})`;
+/** "moved to Mon 7 Dec 10:30 (L1)" when it's still mine on another day, else "is no longer on your list". */
+export function goneText(to: Destination | null, plan: ViewPlan) {
+  if (!to) return "is no longer on your list";
+  return `moved to ${shortDay(to.day)} ${to.start} (${liftShort(plan, to.liftId)})`;
 }

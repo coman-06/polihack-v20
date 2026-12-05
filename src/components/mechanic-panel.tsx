@@ -100,9 +100,7 @@ export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
         </p>
       )}
       {/* Above the list and outside it: a mechanic with the list folded still sees what moved. */}
-      {!isLead && plan && changes && mechanicId && (
-        <ChangesNotice changes={changes} plan={plan} me={mechanicId} onDismiss={dismissChanges} />
-      )}
+      {!isLead && plan && changes && <ChangesNotice changes={changes} plan={plan} onDismiss={dismissChanges} />}
 
       {!isLead && open && (
         <div id="my-jobs-list" className="border-t">
@@ -115,6 +113,7 @@ export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
                 jobs={jobs}
                 onStatus={setStatus}
                 movedIds={changes?.movedIds}
+                newIds={changes?.newIds}
                 stuckIds={new Set(needsNewTime(plan).map((j) => j.id))}
               />
             </>

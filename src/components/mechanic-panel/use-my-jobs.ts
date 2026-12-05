@@ -78,11 +78,16 @@ export function useMyJobs(role: "lead" | "mechanic", mechanicId?: string) {
       }
       if (!myReport(prev, next)) return;
       const now = Date.now();
-      if (!changeBase.current || now - lastChangeAt.current > SAME_CHANGE_MS) changeBase.current = prev;
+      const grouped = changeBase.current !== null && now - lastChangeAt.current <= SAME_CHANGE_MS;
+      if (!grouped) changeBase.current = prev;
       lastChangeAt.current = now;
-      const report = myReport(changeBase.current, next);
-      if (!report) return;
+      const report = myReport(changeBase.current!, next);
       const seq = ++changeSeq.current;
+      if (!report) {
+        // Moved and moved back within one change: nothing differs from before it any more.
+        setChanges(null);
+        return;
+      }
       let log = needsDestinations(report) ? await fetchDestinations() : null;
       // The server writes the job first and its log entry right after: one more look if it lags.
       if (log && [...report.added, ...report.leftToday].some((j) => !log!.has(j.id))) {
@@ -91,7 +96,9 @@ export function useMyJobs(role: "lead" | "mechanic", mechanicId?: string) {
       }
       if (!alive || seq !== changeSeq.current) return;
       const notice = describe(report, next, mechanicId!, log);
-      if (notice) setChanges(notice);
+      // Within one change, a notice with nothing left to say replaces the old one. A later change
+      // with nothing to say (a new booking) leaves the last notice up.
+      if (notice || grouped) setChanges(notice);
     };
 
     const load = async () => {

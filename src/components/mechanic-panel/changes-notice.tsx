@@ -13,16 +13,12 @@ import { car, goneText, type MyChanges } from "./my-changes";
 export function ChangesNotice({
   changes,
   plan,
-  me,
   onDismiss,
 }: {
   changes: MyChanges;
   plan: ViewPlan;
-  /** The signed-in mechanic's id. */
-  me: string;
   onDismiss: () => void;
 }) {
-  const mechanic = (id: string | null) => plan.mechanics.find((m) => m.id === id)?.name ?? "another mechanic";
   return (
     <section
       aria-label="Your plan changed"
@@ -64,7 +60,7 @@ export function ChangesNotice({
                     <CalendarX2 className="size-3.5 shrink-0" aria-hidden /> needs a new time
                   </span>
                 ) : (
-                  <span className="tabular-nums text-foreground/80">{goneText(l.to, plan, me, mechanic)}</span>
+                  <span className="tabular-nums text-foreground/80">{goneText(l.to, plan)}</span>
                 )}
               </li>
             ))}
