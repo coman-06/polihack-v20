@@ -18,8 +18,9 @@ const AGENT = "workshop";
 /** "1 job", "3 jobs". */
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** "2026-12-10" -> "Thu 10 Dec"; anything else as it came. */
-const dayLabel = (day: string | undefined) => (day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? shortDay(day) : (day ?? ""));
+/** "2026-12-10" -> "Thu 10 Dec"; anything else (or a date that doesn't exist) as it came. */
+const dayLabel = (day: string | undefined) =>
+  day && /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(`${day}T12:00:00Z`)) ? shortDay(day) : (day ?? "");
 
 function parse<T>(result: string | undefined): T | null {
   if (!result) return null;

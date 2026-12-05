@@ -923,7 +923,20 @@ export interface LastApplied {
  */
 export async function lastAppliedProposal(): Promise<{ latest: LastApplied | null; undoable: LastApplied | null }> {
   const all = await appliedProposals();
-  return { latest: all[0] ?? null, undoable: all.find((p) => p.undoable) ?? null };
+  return { latest: all[0] ?? null, undoable: newestUndoable(all) };
+}
+
+/**
+ * Newest first: skips re-plans that were undone and stops at the first one that can still be
+ * undone. An undone "lift back in service" ends the search: its undo put the outage back as a
+ * new row, which the older proposals' undo records don't know, so their undo would be refused.
+ */
+function newestUndoable(all: LastApplied[]): LastApplied | null {
+  for (const p of all) {
+    if (p.undoable) return p;
+    if (p.undoneAt && p.kind === "end_outage") return null;
+  }
+  return null;
 }
 
 /** Applied proposals, and applied-then-undone ones, newest first. */
