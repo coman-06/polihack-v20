@@ -6,7 +6,6 @@ import { ArrowRight, CircleAlert, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { whatsapp, type WhatsAppStatus } from "@/components/whatsapp-toggle";
 import { cn } from "@/lib/utils";
 
 type As = "demo_customer" | "lead" | "mechanic" | "mechanic_radu";
@@ -105,7 +104,10 @@ function Problem({ message, alertRef }: { message: string; alertRef?: React.Ref<
   );
 }
 
-export function SignInForm({ next }: { next: string }) {
+/** WhatsApp updates on offer at sign-up: the page reads it on the server (the API answers signed-in customers only). */
+export type WhatsAppOffer = { enabled: boolean; trialOnly: boolean };
+
+export function SignInForm({ next, whatsapp: wa }: { next: string; whatsapp?: WhatsAppOffer }) {
   const [busy, setBusy] = useState<string | null>(null);
   // Which part failed, so the message sits next to the button that was pressed.
   const [error, setError] = useState<{ where: "demo" | "form"; message: string } | null>(null);
@@ -115,17 +117,12 @@ export function SignInForm({ next }: { next: string }) {
   const termsRef = useRef<HTMLSpanElement>(null);
   const [terms, setTerms] = useState(false);
   const [termsError, setTermsError] = useState(false);
-  // The WhatsApp box shows only when the workshop has bought the add-on; until we know, or if we can't ask, it stays hidden.
-  const [wa, setWa] = useState<WhatsAppStatus | null>(null);
+  // The WhatsApp box shows only when the workshop has bought the add-on; without the prop it stays hidden.
   const [wantsWa, setWantsWa] = useState(false);
 
   useEffect(() => {
     if (error) alertRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [error]);
-
-  useEffect(() => {
-    whatsapp().then(setWa, () => setWa(null));
-  }, []);
 
   async function signIn(body: Record<string, unknown>, fallback: string) {
     const where = body.as === "new_customer" ? "form" : "demo";

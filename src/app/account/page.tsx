@@ -8,9 +8,10 @@ import { DemoResetButton } from "@/components/demo-reset-button";
 import { SignOutButton } from "@/components/sign-out-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { WhatsAppAddonStatus, WhatsAppLine, WhatsAppProvider, WhatsAppToggle } from "@/components/whatsapp-toggle";
+import { WhatsAppLine, WhatsAppProvider, WhatsAppToggle, type WhatsAppStatus } from "@/components/whatsapp-toggle";
 import { db } from "@/lib/db";
 import { currentUser, type SessionUser } from "@/lib/session";
+import { trialOnly, whatsappAvailable, whatsappView } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Account" };
@@ -82,7 +83,12 @@ export default async function AccountPage() {
           <CarsSection customerId={user.customerId} />
         </Suspense>
       )}
-      {user.role === "customer" && <WhatsAppSection />}
+      {user.role === "customer" && user.customerId && (
+        // Nothing shows until we know the add-on is on: no placeholder that names WhatsApp.
+        <Suspense fallback={null}>
+          <WhatsAppSection customerId={user.customerId} />
+        </Suspense>
+      )}
       {user.role === "mechanic" && <NextStep href="/workshop" label="Open the workshop board" />}
       {user.role === "lead" && <DemoSettings />}
     </main>
@@ -204,9 +210,17 @@ function SettingRow({
 }
 
 // Only when the workshop has bought the add-on: otherwise nothing about WhatsApp shows.
-function WhatsAppSection() {
+async function WhatsAppSection({ customerId }: { customerId: NonNullable<SessionUser["customerId"]> }) {
+  let initial: WhatsAppStatus | undefined;
+  try {
+    initial = await whatsappView(customerId);
+  } catch (e) {
+    // The client asks again, and shows a retry if that fails too.
+    console.error("Account: couldn't read the WhatsApp status", e);
+  }
+  if (initial && !initial.enabled) return null;
   return (
-    <WhatsAppProvider hideWhenDisabled>
+    <WhatsAppProvider initial={initial} hideWhenDisabled>
       <section id="whatsapp" aria-labelledby="whatsapp-title" className="flex scroll-mt-20 flex-col gap-3">
         <header className="flex flex-col gap-0.5">
           <h2 id="whatsapp-title" className="text-lg font-semibold tracking-tight">
@@ -257,15 +271,9 @@ function DemoSettings() {
         >
           <AgentModeToggle />
         </SettingRow>
-        <WhatsAppProvider>
-          <SettingRow
-            icon={MessageCircle}
-            title="WhatsApp updates (paid add-on)"
-            line="Repair updates sent by the agent through Infobip, only to customers who confirmed twice. Read-only here."
-          >
-            <WhatsAppAddonStatus />
-          </SettingRow>
-        </WhatsAppProvider>
+        <Suspense fallback={<AddonRow state={null} />}>
+          <WhatsAppAddon />
+        </Suspense>
         <SettingRow
           icon={RotateCcw}
           title="Demo data"
@@ -275,5 +283,39 @@ function DemoSettings() {
         </SettingRow>
       </ul>
     </section>
+  );
+}
+
+async function WhatsAppAddon() {
+  const on = await whatsappAvailable().catch(() => false);
+  return <AddonRow state={on ? (trialOnly() ? "trial" : "active") : "off"} />;
+}
+
+// Read-only: the add-on is set up in the server's environment (Infobip key and sender), not here.
+function AddonRow({ state }: { state: "active" | "trial" | "off" | null }) {
+  return (
+    <SettingRow
+      icon={MessageCircle}
+      title="WhatsApp updates (paid add-on)"
+      line={
+        state === "trial"
+          ? "Active in trial mode: only the workshop's test phone receives messages. Customers opt in twice."
+          : "Repair updates sent by the agent through Infobip, only to customers who confirmed twice."
+      }
+    >
+      {state === null ? (
+        <Skeleton className="h-6 w-24 rounded-full" />
+      ) : (
+        <span
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm font-medium",
+            state === "off" ? "text-muted-foreground" : "border-emerald-600/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300",
+          )}
+        >
+          <span aria-hidden className={cn("size-1.5 rounded-full", state === "off" ? "bg-muted-foreground/60" : "bg-emerald-600")} />
+          {state === "off" ? "Not set up" : state === "trial" ? "Active (trial)" : "Active"}
+        </span>
+      )}
+    </SettingRow>
   );
 }

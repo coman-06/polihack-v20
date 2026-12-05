@@ -23,7 +23,17 @@ type Action = "enable" | "disable" | "resend";
 
 const API = "/api/whatsapp";
 
-/** GET (no action) or POST an action. Throws an Error whose message is safe to show. */
+/** A failed request. `view` is the status the server sent with its error (e.g. with a 429), if any. */
+export class WhatsAppError extends Error {
+  constructor(
+    message: string,
+    readonly view?: WhatsAppStatus,
+  ) {
+    super(message);
+  }
+}
+
+/** GET (no action) or POST an action, as the signed-in customer. Throws a WhatsAppError whose message is safe to show. */
 export async function whatsapp(action?: Action): Promise<WhatsAppStatus> {
   let res: Response;
   try {
@@ -34,15 +44,16 @@ export async function whatsapp(action?: Action): Promise<WhatsAppStatus> {
       body: action ? JSON.stringify({ action }) : undefined,
     });
   } catch {
-    throw new Error("We couldn't reach the workshop. Check your connection and try again.");
+    throw new WhatsAppError("We couldn't reach the workshop. Check your connection and try again.");
   }
   const body = await res.json().catch(() => ({}));
-  if (!res.ok || typeof body?.enabled !== "boolean") {
-    // The server's reasons are fixed sentences (e.g. "Wait a few minutes before asking for another link").
+  const view = typeof body?.enabled === "boolean" ? ({ enabled: body.enabled, state: body.state, trialOnly: body.trialOnly } as WhatsAppStatus) : undefined;
+  if (!res.ok || !view) {
+    // The server's reasons are fixed sentences (e.g. "Wait a few minutes before asking for another").
     const reason = typeof body?.error === "string" && body.error ? body.error.replace(/\.?$/, ".") : null;
-    throw new Error(reason ?? "Something went wrong on our side. Try again in a moment.");
+    throw new WhatsAppError(reason ?? "Something went wrong on our side. Try again in a moment.", view);
   }
-  return body as WhatsAppStatus;
+  return view;
 }
 
 const DONE: Record<Action, (s: WhatsAppStatus) => { title: string; description: string }> = {
@@ -68,13 +79,16 @@ const Ctx = createContext<(Load & { set: (s: WhatsAppStatus) => void; reload: ()
  * the add-on isn't bought; a neutral skeleton shows while it's loading.
  */
 export function WhatsAppProvider({
+  initial,
   hideWhenDisabled = false,
   children,
 }: {
+  /** The status the server page already read; without it, the provider asks the API. */
+  initial?: WhatsAppStatus;
   hideWhenDisabled?: boolean;
   children: React.ReactNode;
 }) {
-  const [load, setLoad] = useState<Load>({ status: null, error: null, loading: true });
+  const [load, setLoad] = useState<Load>({ status: initial ?? null, error: null, loading: !initial });
   const fetchStatus = useCallback(
     () =>
       whatsapp().then(
@@ -83,9 +97,10 @@ export function WhatsAppProvider({
       ),
     [],
   );
+  const fetched = initial !== undefined;
   useEffect(() => {
-    fetchStatus();
-  }, [fetchStatus]);
+    if (!fetched) fetchStatus();
+  }, [fetched, fetchStatus]);
   const reload = useCallback(() => {
     setLoad((l) => ({ ...l, loading: true, error: null }));
     fetchStatus();
@@ -176,6 +191,8 @@ export function WhatsAppToggle() {
       const done = DONE[action](next);
       toast.success(done.title, { id: "whatsapp", description: done.description });
     } catch (e) {
+      // A 429 or 502 still says where things stand (e.g. a 502 after "enable" leaves it pending).
+      if (e instanceof WhatsAppError && e.view) ctx!.set(e.view);
       toast.error("That didn't work", { id: "whatsapp", description: (e as Error).message });
     } finally {
       setBusy(null);
@@ -201,34 +218,6 @@ export function WhatsAppToggle() {
       )}
       {state === "confirmed" && btn("disable", "Turn off", "Turning off…", "outline")}
     </div>
-  );
-}
-
-/** The lead's read-only line: is the paid add-on active? */
-export function WhatsAppAddonStatus() {
-  const ctx = useContext(Ctx);
-  if (!ctx || ctx.loading) return <Skeleton className="h-6 w-24 rounded-full" />;
-  if (!ctx.status) {
-    return (
-      <Button variant="outline" size="sm" onClick={ctx.reload}>
-        <RotateCw data-icon="inline-start" aria-hidden />
-        Couldn&apos;t check. Try again
-      </Button>
-    );
-  }
-  const on = ctx.status.enabled;
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm font-medium",
-        on
-          ? "border-emerald-600/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
-          : "text-muted-foreground",
-      )}
-    >
-      <span aria-hidden className={cn("size-1.5 rounded-full", on ? "bg-emerald-600" : "bg-muted-foreground/60")} />
-      {on ? (ctx.status.trialOnly ? "Active (trial)" : "Active") : "Not set up"}
-    </span>
   );
 }
 
