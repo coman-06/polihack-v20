@@ -1,17 +1,12 @@
 "use client";
 
-import { CopilotChat, randomUUID, useAgent, useCopilotKit } from "@copilotkit/react-core/v2";
+import { CopilotChat, useAgent } from "@copilotkit/react-core/v2";
 import { useEffect, useRef } from "react";
-import { EyeOff, Sparkles, Stethoscope, Tag } from "lucide-react";
+import { EyeOff, Stethoscope, Tag } from "lucide-react";
 import { FRONTDESK } from "@/components/frontdesk-tools";
 
-/** One-click starters: two simple jobs from the price list, two that go to a mechanic. */
-const EXAMPLES = [
-  "My brake light is out",
-  "I need an oil change",
-  "The car shakes at 110 km/h",
-  "Mi se aude un scârțâit când frânez",
-];
+// The one-click starters are CopilotKit suggestions, registered once in
+// src/components/agent-tools/customer-frontend-tools.tsx; the chat shows them before the first message.
 
 const PROMISES = [
   { icon: Tag, text: "Jobs from our price list get a price and a slot" },
@@ -22,7 +17,6 @@ const PROMISES = [
 /** The customer Assistant tab: the front desk, full page. The same conversation as the chat panel on My car. */
 export function CustomerAssistant({ firstName }: { firstName: string }) {
   const { agent } = useAgent({ agentId: FRONTDESK });
-  const { copilotkit } = useCopilotKit();
   const empty = agent.messages.length === 0;
   const chatRef = useRef<HTMLDivElement>(null);
 
@@ -34,16 +28,6 @@ export function CustomerAssistant({ firstName }: { firstName: string }) {
     return () => cancelAnimationFrame(id);
   }, [empty]);
   const name = firstName.split(" ")[0];
-
-  async function send(text: string) {
-    if (agent.isRunning) return;
-    agent.addMessage({ id: randomUUID(), role: "user", content: text });
-    try {
-      await copilotkit.runAgent({ agent });
-    } catch {
-      // The chat shows its own friendly error; nothing else to do here.
-    }
-  }
 
   return (
     // Projector: the muted grey is 4.7:1 on white but 3.4:1 washed out; this page uses a darker one (7.6:1, 4.9:1).
@@ -67,27 +51,6 @@ export function CustomerAssistant({ firstName }: { firstName: string }) {
           ))}
         </ul>
       </header>
-
-      {empty && (
-        <section aria-labelledby="examples" className="flex flex-col gap-2">
-          <h2 id="examples" className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <Sparkles className="size-3.5" aria-hidden /> Not sure how to put it? Start with one of these
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {EXAMPLES.map((e) => (
-              <button
-                key={e}
-                type="button"
-                onClick={() => send(e)}
-                disabled={agent.isRunning}
-                className="rounded-full border bg-card px-3.5 py-1.5 text-sm shadow-xs transition-colors outline-none hover:border-foreground/30 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
-              >
-                {e}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
 
       <div ref={chatRef} className="flex min-h-[32rem] flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-xs">
         <CopilotChat
