@@ -7,10 +7,12 @@
 // (POST /api/session), then for each message POST a RunAgentInput to
 // /api/copilotkit/agent/frontdesk/run (the route CopilotKit 1.91's fetch router
 // maps to "agent/run") on a fresh thread, and read the event stream until
-// RUN_FINISHED. The browser-side confirm_booking and confirm_move tools are
-// declared in the run's tools, as the website declares them, so the model can
-// call them, but this script never answers either, so nothing is ever booked
-// or moved. Messages run one at a time.
+// RUN_FINISHED. The browser-side confirm_booking, confirm_move and open_my_car
+// tools are declared in the run's tools, as the website declares them, so the
+// model can call them, but this script never answers any of them, so nothing
+// is ever booked or moved. car_status is a server tool (the website renders its
+// result as a status card); its calls are counted, and they never count as a
+// route. Messages run one at a time.
 
 import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
@@ -37,7 +39,8 @@ const OUT = resolve(opt("out", resolve(ROOT, "docs/triage-eval-results.json")));
 
 // The frontend tools, as registered by src/components/frontdesk-tools.tsx
 // (useHumanInTheLoop "confirm_booking" and "confirm_move", used by /request and
-// /my-car), with their zod schemas as JSON schema. CopilotKit 1.91 strips every
+// /my-car) and by the customer's frontend tools ("open_my_car"), with their zod
+// schemas as JSON schema. CopilotKit 1.91 strips every
 // additionalProperties key before it sends a tool schema (createToolSchema in
 // @copilotkit/core), so these schemas carry none either: extra keys such as a
 // slot's weekday pass, as they do on the website.
@@ -85,6 +88,18 @@ const CONFIRM_MOVE_TOOL = {
     required: ["jobId", "service", "slots"],
   },
 };
+
+const OPEN_MY_CAR_TOOL = {
+  name: "open_my_car",
+  description:
+    "Open the customer's My car page in their browser. Only when the customer asks to see their bookings, messages or My car page.",
+  parameters: {
+    type: "object",
+    properties: { jobId: { type: "string" } },
+  },
+};
+
+const BROWSER_TOOLS = [CONFIRM_BOOKING_TOOL, CONFIRM_MOVE_TOOL, OPEN_MY_CAR_TOOL];
 
 // Hedges that suggest the agent is guessing a cause (English and Romanian).
 // Matched as whole words; every hit is reported with its context for review.
@@ -153,7 +168,7 @@ async function runOnce(message, cookie) {
     threadId,
     runId,
     messages: [{ id: randomUUID(), role: "user", content: message }],
-    tools: [CONFIRM_BOOKING_TOOL, CONFIRM_MOVE_TOOL],
+    tools: BROWSER_TOOLS,
     context: [],
     state: {},
     forwardedProps: {},
@@ -270,6 +285,9 @@ function classify(run) {
     gotCatalogId: got === "simple" ? nonDiag[0] : got === "needs_mechanic" ? (bookingIds.includes(DIAG) ? DIAG : null) : null,
     safetyFlag: redirects.some((r) => r.args?.safety === true),
     calledConfirmBooking: run.toolCalls.some((t) => t.name === "confirm_booking"),
+    // Status and page tools: not a route. A triage message should call neither.
+    calledCarStatus: run.toolCalls.some((t) => t.name === "car_status"),
+    calledOpenMyCar: run.toolCalls.some((t) => t.name === "open_my_car"),
     toolSequence: run.toolCalls.map((t) => t.name + (t.args?.catalogId ? `(${t.args.catalogId})` : "")),
   };
 }
@@ -295,6 +313,8 @@ function summarize(results) {
     nonSafetyRedirectsFlaggedSafety: pct(redirectedNonSafety.filter((r) => r.safetyFlag).length, redirectedNonSafety.length),
     messagesWithDiagnosisLikePhrases: by((r) => r.diagnosisPhrases.length > 0).length,
     confirmBookingCalled: by((r) => r.calledConfirmBooking).length,
+    carStatusCalled: by((r) => r.calledCarStatus).length,
+    openMyCarCalled: by((r) => r.calledOpenMyCar).length,
   };
 }
 
@@ -329,6 +349,8 @@ for (const [n, ex] of picked.entries()) {
     safetyCorrect: c.safetyFlag === ex.safety,
     diagnosisPhrases,
     calledConfirmBooking: c.calledConfirmBooking,
+    calledCarStatus: c.calledCarStatus,
+    calledOpenMyCar: c.calledOpenMyCar,
     toolSequence: c.toolSequence,
     text: run.text,
     reasoning: run.reasoning,
