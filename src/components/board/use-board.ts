@@ -5,6 +5,11 @@ import { FriendlyError, SignedOutError, asFriendly, httpFailure } from "./failur
 import type { ViewPlan } from "./model";
 
 const POLL_MS = 4000;
+/**
+ * Failed polls in a row after which the next good plan counts as a recovery and is drawn
+ * quietly. One failed poll is a blip: a re-plan the lead just approved still glides in.
+ */
+const OUTAGE_POLLS = 2;
 const IS_DEV = process.env.NODE_ENV === "development";
 
 export type SampleName = "before" | "after";
@@ -61,8 +66,8 @@ export function useBoard(onBeforeChange: (prev: ViewPlan | null, next: ViewPlan)
   }
   const sourceRef = useRef(source);
   const quiet = useRef(false);
-  /** The last poll failed: the next good plan is a recovery, not a change. */
-  const failing = useRef(false);
+  /** Failed polls in a row: after OUTAGE_POLLS, the next good plan is a recovery, not a change. */
+  const failedPolls = useRef(0);
   const lastOkAt = useRef<Date | null>(null);
 
   const planRef = useRef<ViewPlan | null>(null);
@@ -92,7 +97,7 @@ export function useBoard(onBeforeChange: (prev: ViewPlan | null, next: ViewPlan)
       planRef.current = null;
       sigRef.current = "";
       quiet.current = true;
-      failing.current = false;
+      failedPolls.current = 0;
       lastOkAt.current = null;
     }
     const load = async () => {
@@ -100,10 +105,10 @@ export function useBoard(onBeforeChange: (prev: ViewPlan | null, next: ViewPlan)
       try {
         const next = await fetchBoard(source);
         if (!alive) return;
-        // Back after failed polls: whatever changed meanwhile is drawn quietly, without
+        // Back after an outage: whatever changed meanwhile is drawn quietly, without
         // the move animation or "What changed" (the lead didn't see it happen).
-        if (failing.current) quiet.current = true;
-        failing.current = false;
+        if (failedPolls.current >= OUTAGE_POLLS) quiet.current = true;
+        failedPolls.current = 0;
         show(next);
         lastOkAt.current = new Date();
         setStaleSince(null);
@@ -117,7 +122,7 @@ export function useBoard(onBeforeChange: (prev: ViewPlan | null, next: ViewPlan)
           show(await loadSample("before"));
           return;
         }
-        failing.current = true;
+        failedPolls.current += 1;
         // Keep the last plan on screen and say how old it is.
         if (planRef.current) setStaleSince(lastOkAt.current);
         setSignedOut(e instanceof SignedOutError);

@@ -65,8 +65,10 @@ function ApprovalCard({
   }, [proposalId, attempt]);
 
   async function decide(approve: boolean) {
+    if (busy) return;
     setBusy(true);
     setDecideError(null);
+    let failure: string | null = null;
     try {
       const res = await fetch(`/api/proposals/${proposalId}/decision`, {
         method: "POST",
@@ -74,23 +76,28 @@ function ApprovalCard({
         body: JSON.stringify({ approve, rejectedChangeIds: [...excluded] }),
       });
       if (!res.ok) {
-        // Nothing was decided: say so, keep the buttons, and tell the agent nothing.
         const body = await res.json().catch(() => null);
-        setDecideError(
-          res.status >= 500
-            ? "The workshop server couldn't save your decision, so nothing changed. Try again."
-            : res.status === 401
-              ? "You've been signed out, so nothing was decided. Sign in again."
-              : readableRefusal(body?.error) ?? `${httpFailure(res.status)} Nothing was decided.`,
-        );
-        return;
+        // A retry after an answer that got lost on the way: the first click was saved.
+        const alreadySaved = body?.error === `Proposal is already ${approve ? "approved" : "rejected"}.`;
+        if (!alreadySaved)
+          failure =
+            res.status >= 500
+              ? "The workshop server couldn't save your decision, so nothing changed. Try again."
+              : res.status === 401
+                ? "You've been signed out, so nothing was decided. Sign in again."
+                : readableRefusal(body?.error) ?? `${httpFailure(res.status)} Nothing was decided.`;
       }
     } catch {
-      setDecideError(`${OFFLINE} Nothing was decided; try again.`);
-      return;
-    } finally {
-      setBusy(false);
+      failure = `${OFFLINE} Nothing was decided; try again.`;
     }
+    if (failure) {
+      // Nothing was decided: say so, keep the buttons, and tell the agent nothing.
+      setDecideError(failure);
+      setBusy(false);
+      return;
+    }
+    // Saved: the buttons stay busy until the card turns into "Decision recorded", so a
+    // second click can't send the decision twice.
     await respond?.({
       decision: approve ? "approved" : "rejected",
       proposalId,
