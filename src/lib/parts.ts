@@ -32,6 +32,8 @@ export type FindPartResult = {
     searchedAt: string;
     /** kind "used": an ad on a classifieds site; "new": an offer in a parts shop. */
     listings: { title: string; priceText: string | null; url: string; site: string; kind: "used" | "new" }[];
+    /** With status "ok": a search that didn't answer, "used" (classifieds) or "new" (shops). */
+    missed?: ("used" | "new")[];
   };
 };
 
@@ -108,13 +110,15 @@ async function withoutDeadLinks<T extends { url: string }>(listings: T[], timeou
 }
 
 type Listing = FindPartResult["web"]["listings"][number];
+type Kind = Listing["kind"];
 
 /**
  * Second-hand ads (classifieds) and new offers (parts shops), searched at the same time, so
- * both fit the same 20-second budget. One search failing still returns the other's results;
- * both failing throws, so the caller falls back.
+ * both fit the same 20-second budget. One search failing still returns the other's results,
+ * with its kind in `missed` so the card says it didn't answer (not "none found"); both
+ * failing throws, so the caller falls back.
  */
-async function marketOffers(what: string): Promise<Listing[]> {
+async function marketOffers(what: string): Promise<{ listings: Listing[]; missed: Kind[] }> {
   const started = Date.now();
   const search = (domains: string[], kind: "used" | "new") =>
     searchSecondHandListings({ what, domains, maxSearches: 2, timeoutMs: SEARCH_TIMEOUT_MS, condition: kind }).then(
@@ -126,16 +130,18 @@ async function marketOffers(what: string): Promise<Listing[]> {
     );
   const [used, fresh] = await Promise.all([search(SITES, "used"), search(NEW_SHOPS, "new")]);
   if (!used && !fresh) throw new Error("web search failed");
+  const missed: Kind[] = [...(used ? [] : (["used"] as const)), ...(fresh ? [] : (["new"] as const))];
   // The link check stays inside the same 20-second budget (3 s at most).
-  return withoutDeadLinks([...(used ?? []), ...(fresh ?? [])], Math.min(3000, SEARCH_TIMEOUT_MS - (Date.now() - started)));
+  const listings = await withoutDeadLinks([...(used ?? []), ...(fresh ?? [])], Math.min(3000, SEARCH_TIMEOUT_MS - (Date.now() - started)));
+  return { listings, missed };
 }
 
 async function webFor(what: string): Promise<FindPartResult["web"]> {
   const hit = cache.get(what);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.web;
   try {
-    const listings = await marketOffers(what);
-    const web = { status: "ok" as const, searchedAt: new Date().toISOString(), listings };
+    const { listings, missed } = await marketOffers(what);
+    const web = { status: "ok" as const, searchedAt: new Date().toISOString(), listings, missed };
     if (cache.size >= 200) cache.delete(cache.keys().next().value!);
     cache.set(what, { at: Date.now(), web });
     return web;
@@ -210,6 +216,8 @@ export type PartsReport = {
       status: "ok" | "unavailable";
       searchedAt: string;
       listings: FindPartResult["web"]["listings"];
+      /** A search that didn't answer: "used" (classifieds) or "new" (shops). */
+      missed?: Kind[];
       searchLinks: { site: string; url: string }[];
     };
   }[];
@@ -232,25 +240,33 @@ const shopSearchLinks = (q: string) => [
 
 const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-/** The ad's title has every word of the part's Romanian name: "Baie ulei" is not "ulei motor". */
+// Neighbouring parts whose ads share the part's words: "Carcasa filtru ulei", "Pompa ulei".
+const NEIGHBOURS = /\b(baie|carcasa|pompa|capac|suport|termoflot|senzor|buson|garnitura|racitor|conducta|furtun|motoras|brat|rezervor)\b/;
+
+/**
+ * The ad's title names the part, as a phrase from the start of a word ("Baie ulei carter
+ * motor" is not "ulei motor"), and isn't a neighbouring part ("Carcasa filtru ulei").
+ * Words under 3 letters are left out, so "lichid frana DOT 4" matches "Lichid frână DOT4".
+ */
 const namesPart = (title: string, ro: string) => {
-  const t = plain(title);
-  return plain(ro)
+  const t = ` ${plain(title).replace(/[^a-z0-9]+/g, " ")}`;
+  const phrase = plain(ro)
     .split(/[^a-z0-9]+/)
     .filter((w) => w.length >= 3)
-    .every((w) => t.includes(w));
+    .join(" ");
+  return t.includes(` ${phrase}`) && !NEIGHBOURS.test(t);
 };
 
 async function buyOptions(what: string, searchWords: string, ro?: string): Promise<NonNullable<PartsReport["parts"][number]["buy"]>> {
   const searchLinks = shopSearchLinks(searchWords);
   try {
-    const found = await marketOffers(what);
+    const { listings: found, missed } = await marketOffers(what);
     // New parts first: for a filter or oil that is what the mechanic fits. Classified ads
     // drift to neighbouring parts (an oil pan for "engine oil"), so when we know the part's
     // Romanian name, an ad must name it.
     const used = found.filter((l) => l.kind === "used" && (!ro || namesPart(l.title, ro)));
     const listings = [...found.filter((l) => l.kind === "new"), ...used];
-    return { status: "ok", searchedAt: new Date().toISOString(), listings, searchLinks };
+    return { status: "ok", searchedAt: new Date().toISOString(), listings, missed, searchLinks };
   } catch (e) {
     console.error("[parts_report] search failed:", e instanceof Error ? e.message : e);
     return { status: "unavailable", searchedAt: new Date().toISOString(), listings: [], searchLinks };

@@ -144,10 +144,14 @@ Use only URLs from your search results. A URL may be a page that lists several a
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 120);
+    // A shop's search page is not an offer ("Cauți ulei ford focus? Alege din oferta eMAG.ro").
+    if (/^cau[tț]i\b|alege din oferta/i.test(title)) continue;
     // One page of results can hold several ads: keep each ad once.
     if (seen.has(`${key} ${title}`)) continue;
     seen.add(`${key} ${title}`);
-    const price = typeof p.price === "string" && /\d/.test(p.price) ? stripContactDetails(p.price).trim().slice(0, 40) : null;
+    // A price is a number with lei or RON ("41,75 Lei"), never a product name with a digit in it.
+    const price =
+      typeof p.price === "string" && /\d[\d.,\s]*(lei|ron)\b/i.test(p.price) ? stripContactDetails(p.price).trim().slice(0, 40) : null;
     listings.push({ title, priceText: price || null, url: hit.url });
     if (listings.length === 6) break;
   }

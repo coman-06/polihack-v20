@@ -38,6 +38,7 @@ interface FindPartResult {
     status: "ok" | "saved" | "unavailable";
     searchedAt: string;
     listings: { title: string; priceText: string | null; url: string; site: string; kind?: "used" | "new" }[];
+    missed?: ("used" | "new")[];
   };
 }
 
@@ -344,6 +345,7 @@ function PartsCard({ r }: { r: FindPartResult }) {
   // Results from before the shops were added have no kind: they are second-hand ads.
   const listings = r.web.listings.filter((l) => l.kind !== "new").slice(0, MAX_LISTINGS);
   const shopOffers = r.web.listings.filter((l) => l.kind === "new").slice(0, MAX_LISTINGS);
+  const missed = Array.isArray(r.web.missed) ? r.web.missed : [];
   const title = r.for ? (
     <>
       Parts for {r.for.jobId} <span className="font-normal text-foreground/70">· {r.for.vehicle}</span>
@@ -379,11 +381,16 @@ function PartsCard({ r }: { r: FindPartResult }) {
           ) : (
             <p className="flex items-center gap-1.5 text-foreground/70">
               <SearchX className="size-4 shrink-0" aria-hidden />
-              {r.web.status === "unavailable" ? "No listings to show." : "No second-hand listings found."}
+              {r.web.status === "unavailable"
+                ? "No listings to show."
+                : missed.includes("used")
+                  ? "Couldn't search OLX, Publi24 and Autovit right now."
+                  : "No second-hand listings found."}
             </p>
           )}
         </div>
-        {r.web.status === "ok" && (
+        {/* Only results that searched the shops have `missed` (older chats searched classifieds only). */}
+        {r.web.status === "ok" && Array.isArray(r.web.missed) && (
           <div>
             <SectionTitle icon={ShoppingCart}>New, in parts shops</SectionTitle>
             {shopOffers.length ? (
@@ -395,7 +402,7 @@ function PartsCard({ r }: { r: FindPartResult }) {
             ) : (
               <p className="flex items-center gap-1.5 text-foreground/70">
                 <SearchX className="size-4 shrink-0" aria-hidden />
-                No new offers found on eMAG or PieseAuto.
+                {missed.includes("new") ? "Couldn't search eMAG and PieseAuto right now." : "No new offers found on eMAG or PieseAuto."}
               </p>
             )}
           </div>
