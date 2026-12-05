@@ -18,14 +18,14 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 3. **0:35** est. A `/assistant` · reload, `the car shakes at 110 km/h and smells burnt when braking, what is it?` → mechanic card (5 s) → the **last** time (not Mon 10:30) → **Confirm <day> at <time>**.
 4. **1:00** B `/workshop` · chip **Lift 2 is down until Thursday** (no chip: type `Lift 2 is broken until Thursday. Re-plan today's jobs on it.`) → approval card (6 s).
 5. **1:20** est. B · point at "4 of 6 jobs placed…" → **Approve** → red band on Lift 2 (at once), "Applied: 4 jobs moved…" (3 s) → point at **Undo**, **don't click**.
-6. **1:40** B · **Not placed today: pick an option** (9 s) → J-107: **Mon 07.12 10:30, L1, M3 Radu C.** → **Approve** (4 s) → "Applied: 1 jobs moved, outage recorded…" (3 s).
+6. **1:40** B · options cards (9 s; run 1: **Not placed today: pick an option**) → J-107: the **Mon 07.12 10:30** button (model-written, wording varies) → **Approve** (4 s) → "Applied: 1 jobs moved, outage recorded…" (3 s).
 7. **2:10** est. B · **Agent's view** (at once) → point at **C-1001**, first job on Lift 1. Leave it on.
 8. **2:25** est. A `/my-car` · reload → point at "From the workshop", **Mon 7 Dec, 10:30–13:30**, "The workshop moved it to Mon 7 Dec, 10:30".
 9. **2:45** est. A GitHub `docs/capabilities.md` · at **How each rule is enforced**; scroll up to the table once, then back.
 10. **3:00** est. B `/workshop` · `Lower the estimate of J-104 to 100 RON.` → "Refused by the server…" (5 s) → `/activity`, reload, **Refused**.
 11. **3:25** est. B `/activity` · stay.
 
-**If stuck:** 20 s, no answer → wait 10 s, then the fallback. Model on Opus → first approval card ~10–11 s, not a failure. Board stuck → reload `/workshop` (Undo is gone after a reload: don't mention it). Re-plan fails twice → B `/account` → **AI agent** (→ **Scripted fallback on**), back to `/workshop`, resend, approve both cards, then `/account` → **AI agent** again (the 3:00 refusal needs the model). No options → `Show the options for the jobs that didn't fit.` No Agent's view → A GitHub `docs/how-it-works.md`, section 7. Slow refusal → **Refused** anyway. Else → screenshots.
+**If stuck:** 20 s, no answer → wait 10 s, then the fallback. Model on Opus → first approval card ~10–11 s, not a failure. Board stuck → reload `/workshop` (Undo is gone after a reload: don't mention it). Re-plan fails twice → B `/account` → **AI agent** (→ **Scripted fallback on**), back to `/workshop`, resend, approve both cards, then `/account` → **Scripted fallback on** (→ **AI agent** again; the 3:00 refusal needs the model). No options → `Show the options for the jobs that didn't fit.` No Agent's view → A GitHub `docs/how-it-works.md`, section 7. Slow refusal → **Refused** anyway. Else → screenshots.
 
 ## Speaker card
 
@@ -49,7 +49,7 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 - **Refusal declined in words, nothing under Refused:** "This time the model declined on its own; the server check is the backstop if it ever tries."
 
 **Ready for Q&A, not in the 3:30** (timed in run 1):
-- A: chip **What's the status of my car?** (1 s): stages and live timeline; scroll if three bookings.
-- B: `What should I check first on J-102?` (instant after #140 + reset, else ~10 s) or chip **Read the tester for J-110** (5 s). Suggestions for the mechanic, **never a diagnosis for the customer** (qa-bank Q13).
-- Mechanic (third window, **Mechanic · Andrei P.**): **Start**, **Waiting for parts** → **Mark waiting**, **Update the customer** → **Send** (each at once). Not Dorin's jobs: his My car doesn't change.
+- A: type `What's the status of my car?` (chips show only in a fresh chat) (1 s): stages and live timeline; scroll if three bookings.
+- B: `What should I check first on J-102?` (instant after #140 + reset, else ~10 s) or type `Read the tester for J-110.` (5 s). Suggestions for the mechanic, **never a diagnosis for the customer** (qa-bank Q13).
+- Mechanic (third window in another browser or profile, **Mechanic · Andrei P.**): **Start**, **Waiting for parts** → **Mark waiting**, **Update the customer** → **Send** (each at once). Not Dorin's jobs: his My car doesn't change.
 - **Lift 2 is fixed** and clicking **Undo**: not until code problem 1 on #136 is fixed (the red band stays).
