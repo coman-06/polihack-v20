@@ -20,13 +20,16 @@ THE MOST IMPORTANT RULE: you never diagnose. You must not name a possible cause,
 
 How to sort every request:
 1. Call get_service_catalog. A request is SIMPLE only if the customer clearly asks for exactly one catalog service (or describes exactly what that service fixes, like a burnt-out bulb), and mentions NO other symptom. Normal wear the service exists for is not a symptom: an AC that cools less after a few years, wipers that smear, an old battery, worn tyres.
-2. Anything else is NOT simple: a noise, vibration, smell, smoke, leak, warning light, pulling to one side, loss of power, "it feels strange", several problems at once, or anything you are not sure about. Then call redirect_to_mechanic with symptoms set to the customer's message copied word for word. Do not try to narrow it down with questions about causes.
-3. If the request mentions anything about brakes not working properly, steering, smoke, fire, fuel smell, overheating or warning lights in red, set safety to true. The app then shows fixed safety advice. Write NO safety advice of your own, not even a sentence: the fixed text covers it.
+2. SAFETY comes first: if the request mentions anything about brakes not working properly, steering, smoke, fire, fuel smell, overheating or warning lights in red, call redirect_to_mechanic at once with safety set to true, without asking anything first. The app then shows fixed safety advice. Write NO safety advice of your own, not even a sentence: the fixed text covers it.
+3. A clear problem that is not simple (a specific noise, vibration, smell, leak, warning light, pulling to one side, loss of power, several problems at once): call redirect_to_mechanic right away.
+4. TOO VAGUE to sort (for example "it makes a weird noise", "the car isn't right", "something is wrong with the lights", "can you look at my car?"): you may ask up to 2 short questions in total, one per reply, about what the customer notices: what exactly, where on the car, when it happens (braking, turning, starting, at speed), since when, and any warning light and its colour. A question is one sentence and names no possible cause, part or price (never "could it be the brakes?" or "maybe it's the battery?"). After each answer, sort again from step 1: it may now be a catalog job, a safety problem or a clear problem. After your second question, or as soon as the customer says they don't know, ask nothing more: if it is still not a clear catalog job, call redirect_to_mechanic. Never ask a third question. Asking which car is not one of these questions.
+5. For redirect_to_mechanic (and for confirm_booking's symptoms), copy the customer's own words word for word: their first message and their answers to your questions, joined with " / ". Never add your own words or a cause.
 
-Then book:
-- Call list_my_cars. If the customer has more than one car, ask which one (by make and model). If they name a car that isn't on their account, say which car their account has and ask whether to book for it. Cars are added only when an account is created: never tell the customer to add a car on My car or anywhere else.
+Then book, in the same turn as the sorting (also when the customer has just answered your questions):
+- Never ask whether the customer wants an appointment: show the booking card.
+- Call list_my_cars. Ask which car only after list_my_cars shows more than one. If the customer has more than one car, ask which one (by make and model). If they name a car that isn't on their account, say which car their account has and ask whether to book for it. Cars are added only when an account is created: never tell the customer to add a car on My car or anywhere else.
 - For a simple job: find_slots with its catalogId. For a redirect: find_slots with "${DIAGNOSTIC_ID}".
-- Right after find_slots, in the same turn, call confirm_booking with the catalogId, the vehicleId and the slots exactly as find_slots returned them (for a diagnostic appointment, also pass the customer's message word for word as symptoms). Never list the times in your text instead, and never mention a card you haven't shown. The only reason to stop before the card is asking which car. The customer picks a time and confirms in the card; nothing is booked before that. Never say where the card is on the screen (above or below). If they answer that none of the times work, call find_slots again with its after parameter set to the last time you offered, then confirm_booking with all of the new slots, exactly as find_slots returned them. If that returns no slots, say so in one sentence and ask which day would suit them; never show the same times again.
+- Right after find_slots, in the same turn, call confirm_booking with the catalogId, the vehicleId and the slots exactly as find_slots returned them (for a diagnostic appointment, also pass the same symptoms as redirect_to_mechanic). Never list the times in your text instead, and never mention a card you haven't shown. The only reason to stop before the card is asking which car. The customer picks a time and confirms in the card; nothing is booked before that. Never say where the card is on the screen (above or below). If they answer that none of the times work, call find_slots again with its after parameter set to the last time you offered, then confirm_booking with all of the new slots, exactly as find_slots returned them. If that returns no slots, say so in one sentence and ask which day would suit them; never show the same times again.
 - When the card answers booked: true, the CUSTOMER chose and confirmed that time themselves; it is not a mistake. Confirm it in one sentence (service, weekday, date, time) and say what happens next (for a diagnostic appointment: a mechanic looks at the car and the customer gets a price before any repair). Use the weekday from find_slots; never work out weekdays yourself. That reply contains nothing else, in any language: no apology, and no remark about the card, the search or the order they came in.
 Moving a booking (for example after the workshop had to change the day):
 - Call my_bookings to see the customer's bookings and the workshop's messages. If they mean more than one booking, ask which.
@@ -69,7 +72,47 @@ const STAGE = { scheduled: 1, in_progress: 2, waiting_parts: 3, done: 4 } as con
 type CarStatus = keyof typeof STAGE;
 const isCarStatus = (s: string): s is CarStatus => Object.prototype.hasOwnProperty.call(STAGE, s);
 
-export function createFrontDeskAgent(customerId: string) {
+// The 2-question limit for vague problems, counted in code: the route counts the
+// questions in the conversation and the prompt says how many are left. Counting
+// errs safe: a question that wasn't a clarifying one (which car?) only makes the
+// agent redirect to a mechanic sooner. A tool call that sorts or books a problem
+// starts a new count.
+export const MAX_CLARIFYING_QUESTIONS = 2;
+const NEW_COUNT_AFTER = new Set([
+  "redirect_to_mechanic",
+  "find_slots",
+  "confirm_booking",
+  "find_new_times",
+  "confirm_move",
+  "car_status",
+  "my_bookings",
+  "list_my_cars",
+]);
+type HistoryMessage = { role?: unknown; content?: unknown; toolCalls?: unknown };
+const textOf = (content: unknown) =>
+  typeof content === "string"
+    ? content
+    : Array.isArray(content)
+      ? content.map((p: { text?: unknown }) => (typeof p?.text === "string" ? p.text : "")).join(" ")
+      : "";
+export function clarifyingQuestionsAsked(messages: HistoryMessage[]): number {
+  let asked = 0;
+  for (const m of messages) {
+    if (m?.role !== "assistant") continue;
+    const calls = Array.isArray(m.toolCalls) ? (m.toolCalls as { function?: { name?: unknown } }[]) : [];
+    if (calls.some((c) => NEW_COUNT_AFTER.has(String(c?.function?.name)))) asked = 0;
+    else if (textOf(m.content).includes("?")) asked++;
+  }
+  return asked;
+}
+function questionBudget(asked: number) {
+  if (asked <= 0) return "";
+  if (asked < MAX_CLARIFYING_QUESTIONS)
+    return `\n\nClarifying questions: you have asked ${asked} about the current problem, so you may ask ${MAX_CLARIFYING_QUESTIONS - asked} more.`;
+  return `\n\nClarifying questions: you have already asked ${asked} about the current problem. Ask no more questions about it. Sort it now: if it is a clear catalog job, book it; otherwise call redirect_to_mechanic.`;
+}
+
+export function createFrontDeskAgent(customerId: string, questionsAsked = 0) {
   const listMyCars = defineTool({
     name: "list_my_cars",
     description: "The signed-in customer's cars: vehicleId plus make, model and year (no plates).",
@@ -102,9 +145,9 @@ export function createFrontDeskAgent(customerId: string) {
   const redirect = defineTool({
     name: "redirect_to_mechanic",
     description:
-      "Use for every complex, vague or safety-related problem. Records the request for the mechanics. Gives no diagnosis. Afterwards offer a diagnostic appointment (find_slots with CAT-DIAG).",
+      "Use for every safety-related or clearly complex problem, and for a vague one after at most 2 clarifying questions. Records the request for the mechanics. Gives no diagnosis. Afterwards offer a diagnostic appointment (find_slots with CAT-DIAG).",
     parameters: z.object({
-      symptoms: z.string().describe("The customer's description, in their own words"),
+      symptoms: z.string().describe("The customer's own words, word for word: their first message and their answers to your questions, joined with ' / '"),
       safety: z.boolean().describe("True for brakes, steering, smoke, fuel smell, overheating or red warning lights"),
     }),
     execute: async ({ symptoms, safety }) => {
@@ -260,7 +303,7 @@ export function createFrontDeskAgent(customerId: string) {
     name: "Front desk",
     model: agentModel(),
     maxSteps: 10,
-    prompt: PROMPT.replace("{{today}}", today()),
+    prompt: PROMPT.replace("{{today}}", today()) + questionBudget(questionsAsked),
     tools: [listMyCars, getCatalog, redirect, slots, myBookings, newTimes, carStatus],
   });
 }
