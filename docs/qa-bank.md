@@ -56,7 +56,7 @@ It can't change anything alone: every re-plan waits for the lead's approval, and
 
 **12. Isn't searching OLX scraping? Why not connect an OLX MCP server?** (MCP also in 4)
 No: we search the web index limited to olx.ro, publi24.ro and autovit.ro and link to the ad, keeping only the title, price and link, with sellers' contact details removed; the search gets only the part and the car's make, model and year [`src/lib/parts.ts`; `src/lib/ai.ts`]. An MCP server wouldn't help: OLX's only official API manages your own adverts and can't search others', the community OLX servers scrape the pages or call the internal API that olx.ro's `robots.txt` disallows (`Disallow: /api/`) and mostly run only on a laptop, and Publi24 and Autovit have none for parts [`research.md`, OLX, Publi24 and Autovit].
-**Who buys the part?** The mechanic: **Buy on OLX** opens the ad, they buy on the seller's site, and the app records it for the lead mechanic under Purchases in Activity. The agent never buys: `part.order` is "never" for it [`src/lib/capabilities.ts`; `src/lib/purchases.ts`].
+**Who buys the part?** The mechanic: one click on **Buy on OLX** opens the ad and records the choice for the lead mechanic under Purchases in Activity; they buy on the seller's site. The agent never buys: `part.order` is "never" for it [`src/lib/capabilities.ts`; `src/lib/purchases.ts`].
 **Show:** the parts card: `Find front shock absorbers for J-110.` in the workshop chat.
 
 **13. You say the AI never diagnoses, so why does it suggest causes to the mechanic?**

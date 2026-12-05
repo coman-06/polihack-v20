@@ -124,7 +124,7 @@ Reviewed `src/lib/capabilities.ts` on `main` (a6541c0). I didn't edit it; the te
 | `diagnosis.give` | Yes, strongly | `check()` can't enforce this on its own: the agent can still *write* a diagnosis in chat. It also needs a system-prompt rule, and no tool that outputs a diagnosis or a price for anything outside the catalog. Worth saying in the demo. |
 | `disruption.report` | Question | If a mechanic tells the agent "Lift 2 is down" in chat, the agent has to record it, but the agent is `never`. Either make it `allowed` ("records what a mechanic reported"), or have the mechanic use a form. |
 | `job.replan` | Yes | |
-| `part.order` | Resolved (#162) | The old note said "alone up to 300 RON". Now the agent is `never`: it only finds parts and links to the ad, a person buys on the seller's site, and **Buy on OLX** records it for the lead mechanic (Activity → Purchases) [`src/lib/purchases.ts`]. Still open: a used part should appear on the estimate the customer accepts. |
+| `part.order` | Resolved (#162) | The agent is now `never`: it only finds parts and links to the ad, a person buys on the seller's site, and **Buy on OLX** records it for the lead mechanic (Activity → Purchases) [`src/lib/purchases.ts`]. Still open: a used part should appear on the estimate the customer accepts. |
 | `message.send` | Yes | The `{{customer_name}}` placeholder is good GDPR design; mention it in the pitch. |
 | `estimate.change_accepted` | Yes | |
 | `job.cancel` | Yes, with limits | What happens when the car is already on the lift, or a customer cancels at the last minute? If a customer asks the agent to cancel, the agent should show the customer a cancel button, since it can't cancel itself. |
@@ -134,7 +134,7 @@ Reviewed `src/lib/capabilities.ts` on `main` (a6541c0). I didn't edit it; the te
 
 1. **Someone else's booking.** `check()` trusts the caller's `own: true`. The server must work out ownership from the session (customer C-1042 owns J-118), never from the agent's tool arguments. Otherwise a customer could type "move J-119" (someone else's booking), or a prompt injection could, and get through.
 2. **Whose behalf the agent acts on.** `Actor` is just `"agent"`. In a customer's chat it should get that customer's scope (their own jobs, free/busy slots only); in the lead's chat it gets the whole board. Suggest `check("agent", cap, { onBehalfOf: "customer", own })`.
-3. **Who approves.** `needsApproval: true` doesn't say *who* confirms: the customer (`booking.*`) or the lead mechanic (`job.replan`, `part.order`). Suggest an `approver: "customer" | "lead"` field, so the server can refuse a customer approving a re-plan.
+3. **Who approves.** `needsApproval: true` doesn't say *who* confirms: the customer (`booking.*`), the lead mechanic (`job.replan`), or the mechanic (`job.update_status`, `job.note`, confirmed on a card in the chat). Suggest an `approver: "customer" | "mechanic" | "lead"` field, so the server can refuse a customer approving a re-plan.
 4. **Personal data in free text.** A customer may type "I'm Ion Popescu, plate B-123-ABC, call 07…" in the problem description. That text reaches the model unless the server strips names, plates, phone numbers and emails first. This is the biggest GDPR hole in the current design.
 5. **Missing rows:**
    - `job.update_status` (mechanic: own; lead: yes; agent: never). The "my car" page depends on it.

@@ -102,7 +102,7 @@ Validation and market each get a full slide, sized to their weight. Don't cut sl
 **Headline:** One table decides what the customer, the mechanic, the lead mechanic and the agent may each do, and the server enforces exactly that table.
 
 - 18 capabilities; humans get `yes`, `own` (only their own car, booking or job) or `no`. The agent gets `allowed`, `needs_approval` or `never`.
-- Shared by agent and user: seeing the board (agent sees references only) and suggesting checks to the mechanic (staff only); with a human's approval: booking a job or a diagnostic, moving appointments, re-planning, messaging customers. User only: diagnosing, reporting a disruption, marking a job started, waiting for parts or done, sending the customer an update, buying a part (the agent only finds it and links to the ad), cancelling, approving re-plans, changing an accepted estimate, seeing or editing personal data, resetting the demo.
+- Shared by agent and user: seeing the board (agent sees references only) and suggesting checks to the mechanic (staff only); with a human's approval: booking a job or a diagnostic, moving appointments, re-planning, messaging customers, marking a job started, waiting for parts or done, and sending the customer an update (the mechanic confirms on a card in the chat). User only: diagnosing, reporting a disruption, buying a part (the agent only finds it and links to the ad), cancelling, approving re-plans, changing an accepted estimate, seeing or editing personal data, resetting the demo.
 - The same file (`capabilities.ts`) is checked by the server and copied into [`docs/capabilities.md`](capabilities.md), the document we open at the tech demo, with how each rule is enforced. (The Capabilities page that rendered it was removed in #88.)
 
 **Speaker note:** "This is the brief's Capability Mapping: which capabilities both agent and user can exercise, which only the user, and the rights of every role, in one table that is also the code."
@@ -163,7 +163,7 @@ Four columns, one number each (built from [`validation.md`](validation.md) secti
 
 ### 11. What's next, and the team (15 s)
 
-**Headline:** Next, the agent finds the cheapest or closest second-hand part, the second thing a workshop's day loses hours to (your suggestion on Friday).
+**Headline:** The agent already finds a second-hand part (your suggestion on Friday) and a mechanic buys it; next, ordering through a partner.
 
 - Parts: no Romanian used-parts site has a public API for workshops; Ovoko, which calls itself Europe's largest used-parts marketplace, launched Ovoko Pro for business buyers in 2026 and is the first partner to approach.
 - The team: each member and what they built.
