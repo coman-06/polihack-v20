@@ -22,6 +22,7 @@ const cookieOptions = {
 const Body = z.discriminatedUnion("as", [
   z.object({ as: z.literal("lead") }),
   z.object({ as: z.literal("mechanic") }),
+  z.object({ as: z.literal("mechanic_radu") }),
   z.object({ as: z.literal("demo_customer") }),
   z.object({
     as: z.literal("new_customer"),
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
   const body = parsed.data;
 
   let user: SessionUser;
-  if (body.as === "lead" || body.as === "mechanic") {
+  if (body.as === "lead" || body.as === "mechanic" || body.as === "mechanic_radu") {
     user = DEMO_STAFF[body.as];
   } else if (body.as === "demo_customer") {
     const { data, error } = await db().from("customers").select("id, name").eq("id", DEMO_CUSTOMER_ID).single();

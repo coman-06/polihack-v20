@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-type As = "demo_customer" | "lead" | "mechanic";
+type As = "demo_customer" | "lead" | "mechanic" | "mechanic_radu";
 
-// The three one-click accounts: the judges' fast path. One line each on what that role sees.
+// The four one-click accounts: the judges' fast path. One line each on what that role sees.
 const DEMO: { as: As; initial: string; title: string; who: string; sees: string; fallback: string }[] = [
   {
     as: "demo_customer",
@@ -24,6 +24,14 @@ const DEMO: { as: As; initial: string; title: string; who: string; sees: string;
     title: "Mechanic",
     who: "Andrei P.",
     sees: "His own jobs on the workshop board: marks them started or done and reports a broken lift.",
+    fallback: "/workshop",
+  },
+  {
+    as: "mechanic_radu",
+    initial: "R",
+    title: "Mechanic",
+    who: "Radu C.",
+    sees: "Works on Dorin's Ford Focus today: when he starts it or waits for a part, Dorin sees it live on My car.",
     fallback: "/workshop",
   },
   {
@@ -183,13 +191,13 @@ export function SignInForm({ next }: { next: string }) {
             Demo accounts: one click, no typing
           </h2>
           <p className="text-sm text-pretty text-muted-foreground">
-            Pick who you want to be. All three share one fictional workshop, so a change one makes, the others see.
+            Pick who you want to be. All four share one fictional workshop, so a change one makes, the others see.
           </p>
         </header>
 
         {error?.where === "demo" && <Problem message={error.message} alertRef={alertRef} />}
 
-        <ul className="grid gap-3 md:grid-cols-3">
+        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {DEMO.map((d) => (
             <li key={d.as} className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5">
               <div className="flex items-start gap-3">

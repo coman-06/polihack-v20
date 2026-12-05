@@ -5,7 +5,7 @@ import Link from "next/link";
 import { randomUUID, ToolCallStatus, useAgent, useCopilotKit, useRenderTool } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowRight, Bell, CalendarClock, CalendarPlus, Car, Check, Loader2, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Bell, CalendarClock, CalendarPlus, Car, Check, ChevronDown, Loader2, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FRONTDESK, fmtDay, post, undoChange } from "@/components/frontdesk-tools";
@@ -92,6 +92,14 @@ function StatusCard({ data }: { data: CarStatus }) {
   // The live status per booking, from its timeline: newer than the tool result.
   const [live, setLive] = useState<Record<string, LiveStatus>>({});
 
+  // With two or more bookings, one is open at a time (first the nearest) and the others
+  // are one row each, so the card fits a 720 px window with the chat box (#154).
+  // Bookings come sorted by day.
+  const many = data.bookings.length > 1;
+  const [openId, setOpenId] = useState<string | null>(
+    () => (data.bookings.find((b) => b.status !== "cancelled") ?? data.bookings[0]).jobId,
+  );
+
   async function askForAnotherTime(jobId: string) {
     if (agent.isRunning) return;
     agent.addMessage({ id: randomUUID(), role: "user", content: `I'd like another time for ${jobId}` });
@@ -127,25 +135,66 @@ function StatusCard({ data }: { data: CarStatus }) {
           const movedOn = !!now?.status && now.status !== b.status && now.status !== "cancelled" && now.status !== "scheduled";
           const canMove = b.canMove && !movedOn;
           const canCancel = b.canCancel && !movedOn;
-          return (
-            <li key={b.jobId} className="flex flex-col gap-3 px-3.5 py-3">
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <p className="font-medium text-pretty">{b.service}</p>
-                <p className="text-[0.8125rem] text-muted-foreground">
-                  {b.car} · Ref. {b.jobId}
-                </p>
-                <p className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-                  <span className={cn("font-medium", isCancelled && "text-muted-foreground line-through")}>
-                    {b.start ? `${fmtDay(b.day)}, ${b.start}${b.end ? `–${b.end}` : ""}` : "Time to be confirmed"}
+          const when = b.start ? `${fmtDay(b.day)}, ${b.start}${b.end ? `–${b.end}` : ""}` : "Time to be confirmed";
+          const expanded = !many || openId === b.jobId;
+          const bodyId = `status-${b.jobId}`;
+          const details = (
+            // Spans, not paragraphs: with several bookings this sits inside the row's button.
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="font-medium text-pretty">{b.service}</span>
+              <span className="text-[0.8125rem] text-muted-foreground">
+                {b.car} · Ref. {b.jobId}
+              </span>
+              <span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+                <span className={cn("font-medium", isCancelled && "text-muted-foreground line-through")}>{when}</span>
+                {b.priceRon !== null && (
+                  <span className="text-[0.8125rem] text-muted-foreground">
+                    {b.priceAccepted ? "Price" : "Up to"} {b.priceRon} RON
                   </span>
-                  {b.priceRon !== null && (
-                    <span className="text-[0.8125rem] text-muted-foreground">
-                      {b.priceAccepted ? "Price" : "Up to"} {b.priceRon} RON
+                )}
+              </span>
+            </span>
+          );
+          return (
+            <li key={b.jobId} className={cn("flex flex-col", expanded ? "gap-3 px-3.5 py-3" : "px-1.5 py-1")}>
+              {many ? (
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  aria-controls={bodyId}
+                  onClick={() => setOpenId(expanded ? null : b.jobId)}
+                  className={cn(
+                    "flex w-full min-w-0 gap-2 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    expanded ? "-m-1 items-start p-1" : "min-h-11 items-center px-2 py-1.5 hover:bg-muted/60",
+                  )}
+                >
+                  {expanded ? (
+                    <span className="min-w-0 flex-1">{details}</span>
+                  ) : (
+                    // Collapsed: one row with the service, the car, the time and the status.
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate font-medium">
+                        {b.service} <span className="font-normal text-muted-foreground">· {b.car}</span>
+                      </span>
+                      <span className="truncate text-[0.8125rem] text-muted-foreground tabular-nums">
+                        <span className={cn(isCancelled && "line-through")}>{when}</span> ·{" "}
+                        <span className="font-medium text-foreground">{isCancelled ? "Cancelled" : STAGES[stage - 1]}</span>
+                        {message && !isCancelled && " · New message"}
+                      </span>
                     </span>
                   )}
-                </p>
-              </div>
+                  <ChevronDown
+                    aria-hidden
+                    className={cn("size-4 shrink-0 text-muted-foreground transition-transform", expanded && "mt-0.5 rotate-180")}
+                  />
+                  <span className="sr-only">{expanded ? "Hide details" : "Show details"}</span>
+                </button>
+              ) : (
+                details
+              )}
 
+              {/* Collapsed bookings stay mounted (hidden), so their timeline keeps the row's status live. */}
+              <div id={bodyId} hidden={!expanded} className="flex flex-col gap-3">
               {isCancelled ? (
                 <p className="text-[0.8125rem] font-medium text-muted-foreground">Cancelled</p>
               ) : (
@@ -186,6 +235,7 @@ function StatusCard({ data }: { data: CarStatus }) {
                     <Button
                       size="sm"
                       variant="outline"
+                      className="max-sm:min-h-11"
                       disabled={running}
                       onClick={() => askForAnotherTime(b.jobId)}
                     >
@@ -202,6 +252,7 @@ function StatusCard({ data }: { data: CarStatus }) {
                   )}
                 </div>
               )}
+              </div>
             </li>
           );
         })}
@@ -311,7 +362,7 @@ export function CancelBooking({
 
   if (step === "idle")
     return (
-      <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setStep("confirm")}>
+      <Button size="sm" variant="ghost" className="text-muted-foreground max-sm:min-h-11" onClick={() => setStep("confirm")}>
         <X data-icon="inline-start" aria-hidden />
         Cancel booking<span className="sr-only">: {what}</span>
       </Button>
@@ -320,7 +371,7 @@ export function CancelBooking({
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Cancel ${what}?`}>
       <span className="text-[0.8125rem] font-medium">Cancel booking?</span>
-      <Button size="sm" variant="destructive" disabled={step === "busy"} onClick={cancel}>
+      <Button size="sm" variant="destructive" className="max-sm:min-h-11" disabled={step === "busy"} onClick={cancel}>
         {step === "busy" ? (
           <>
             <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden />
@@ -330,7 +381,7 @@ export function CancelBooking({
           "Yes, cancel"
         )}
       </Button>
-      <Button ref={keepRef} size="sm" variant="ghost" disabled={step === "busy"} onClick={() => {
+      <Button ref={keepRef} size="sm" variant="ghost" className="max-sm:min-h-11" disabled={step === "busy"} onClick={() => {
           setStep("idle");
           setError(null);
         }}>

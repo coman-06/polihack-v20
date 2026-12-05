@@ -2,7 +2,6 @@ import "server-only";
 import { BuiltInAgent, defineTool } from "@copilotkit/runtime/v2";
 import { z } from "zod";
 import { agentModel } from "./ai";
-import { AGENT_PART_ORDER_LIMIT_RON } from "./capabilities";
 import { findPart } from "./parts";
 import { mechanicBrief } from "./brief";
 import { suggestReplan } from "./replan";
@@ -159,7 +158,7 @@ How you work:
 Rules the server enforces (you cannot bypass them):
 - You never see customers' personal data, and you must never ask for it or write it. Refer to customers by reference (C-1042) and to cars by make and model. In customer messages write {{customer_name}}; the server fills it in after approval.
 - You may never change an estimate the customer already accepted, cancel a job, or approve a proposal.
-- Part orders above ${AGENT_PART_ORDER_LIMIT_RON} RON need the lead mechanic's approval.
+- You never buy or order parts. A mechanic buys on the ad's own site with the parts card's Buy button, and the lead mechanic sees it in Activity.
 
 Call one tool at a time and wait for its result before the next. Don't narrate or comment on your own process; say what happened in the workshop.
 

@@ -1,6 +1,6 @@
 import type { ActivityEntry } from "./describe";
 
-export type FilterId = "all" | "agent" | "people" | "refused";
+export type FilterId = "all" | "agent" | "people" | "purchases" | "refused";
 
 export interface Filter {
   id: FilterId;
@@ -12,6 +12,9 @@ export interface Filter {
 
 /** People are the workshop team and customers: anyone but the agent and the system. */
 const isPerson = (e: ActivityEntry) => e.actor !== "agent" && e.actor !== "system";
+
+/** A part a mechanic chose to buy from an ad on the parts card. A refused attempt bought nothing: it's under Refused. */
+const isPurchase = (e: ActivityEntry) => e.allowed && e.action === "part_purchase";
 
 export const FILTERS: readonly Filter[] = [
   {
@@ -33,6 +36,12 @@ export const FILTERS: readonly Filter[] = [
     empty: "No one from the team or the customers has acted yet.",
   },
   {
+    id: "purchases",
+    label: "Purchases",
+    match: isPurchase,
+    empty: "No parts bought yet: when a mechanic buys a part from an ad on the parts card, it shows here.",
+  },
+  {
     // Every refusal, whoever tried: the agent, a mechanic or a customer.
     id: "refused",
     label: "Refused",
@@ -52,9 +61,10 @@ export interface Counts {
   people: number;
   refused: number;
   approvals: number;
+  purchases: number;
 }
 
-/** The counts behind the summary row. Agent, People and Refused use the filters' own tests, so they match the chips. */
+/** The counts behind the summary row. Agent, People, Refused and Purchases use the filters' own tests, so they match the chips. */
 export function counts(entries: readonly ActivityEntry[]): Counts {
   const by = (id: FilterId) => entries.filter(FILTERS.find((f) => f.id === id)!.match).length;
   return {
@@ -63,5 +73,6 @@ export function counts(entries: readonly ActivityEntry[]): Counts {
     people: by("people"),
     refused: by("refused"),
     approvals: entries.filter(isDecision).length,
+    purchases: by("purchases"),
   };
 }

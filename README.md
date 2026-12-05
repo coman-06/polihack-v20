@@ -60,7 +60,7 @@ Small independent workshops often have no front desk. The phone is answered by a
 
 ## Capability mapping
 
-Who may do what: 18 capabilities. The agent is **allowed** 2, **needs approval** for 6 and may **never** do 10. **Own only** = only their own car, booking or job. **Needs approval** = the agent may only propose; a human confirms.
+Who may do what: 18 capabilities. The agent is **allowed** 2, **needs approval** for 5 and may **never** do 11. **Own only** = only their own car, booking or job. **Needs approval** = the agent may only propose; a human confirms.
 
 | Capability | Customer | Mechanic | Lead mechanic | Agent |
 | --- | --- | --- | --- | --- |
@@ -76,7 +76,7 @@ Who may do what: 18 capabilities. The agent is **allowed** 2, **needs approval**
 | Mark a job as started, waiting for parts or done | No | Own only | Yes | **Never** (the customer sees each step live, and is told when their car is ready) |
 | Send the customer an update on their car | No | Own only | Yes | **Never** (written by the mechanic; shows in the customer's live timeline) |
 | Re-plan the workshop's jobs | No | No | Yes | **Needs approval** (the lead mechanic approves) |
-| Order a part | No | Yes | Yes | **Needs approval** (searches our stock and second-hand ads; orders alone up to 300 RON, the lead mechanic approves above) |
+| Buy a part from a second-hand ad | No | Yes | Yes | **Never** (finds parts in our stock and second-hand ads and links to them; a person buys on the seller's site, and the app records it for the lead mechanic) |
 | Send a customer message | No | No | Yes | **Needs approval** (drafts with `{{customer_name}}`; sent when the change is approved) |
 | Change an estimate the customer accepted | No | No | Yes | **Never** |
 | Cancel a booking | Own only | No | Yes | **Never** (only a person's click cancels; it can be undone for 15 minutes) |
@@ -88,7 +88,8 @@ The table lives in one file, [`src/lib/capabilities.ts`](src/lib/capabilities.ts
 **How each rule is enforced:** [`docs/capabilities.md`](docs/capabilities.md#how-each-rule-is-enforced) lists every rule with what stops people and what stops the agent, and links to the function that enforces it. Its **Try it** steps show one refusal live: as the lead mechanic, ask the workshop agent to lower an accepted estimate (`Lower the estimate of J-104 to 100 RON.`). The server refuses, and `/activity` lists it under **Refused**.
 
 **What the table describes but the code doesn't enforce yet.** That document says so too:
-- **Not built yet, for anyone:** ordering a part and editing customer details after sign-up. No screen or route does them, and neither agent has a tool for them. The agent's `find_part` only searches; the 300 RON part limit is in the table and in the agent's instructions, but there is no order to check it against.
+- **Not built yet, for anyone:** editing customer details after sign-up. No screen or route does it, and neither agent has a tool for it.
+- **Buying a part** happens on the seller's site, never in the app: the parts card's **Buy on OLX** (Publi24, Autovit) button opens the ad and records the purchase for the lead mechanic under **Purchases** in Activity. The agent's `find_part` only searches.
 - **Cancelling is built for customers only:** their own click on My car or the status card cancels, and **Undo** puts it back for 15 minutes. Staff have no cancel screen yet.
 - **No estimate editor for people yet.** The agent's side is enforced: `change_estimate` is refused and logged.
 - **The diagnosis ban:** no agent has a diagnosis tool, and complex problems go to `redirect_to_mechanic`. What the agent writes in its own words is held by its instructions only, and [the eval](docs/triage-eval.md) measures it (0 diagnoses in 30 messages).

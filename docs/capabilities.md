@@ -7,7 +7,7 @@
 
 ## 18 capabilities
 
-**Agent: 2 allowed · 6 needs approval · 10 never**
+**Agent: 2 allowed · 5 needs approval · 11 never**
 
 - **Own only:** only their own car, bookings or jobs.
 - **Needs approval:** the agent only proposes; a person confirms before anything changes.
@@ -26,7 +26,7 @@
 | Mark a job as started, waiting for parts or done | No | Own only | Yes | **Never**: the customer sees each step live, and is told when their car is ready |
 | Send the customer an update on their car | No | Own only | Yes | **Never**: written by the mechanic; shows in the customer's live timeline |
 | Re-plan the workshop's jobs | No | No | Yes | **Needs approval**: the lead mechanic approves |
-| Order a part | No | Yes | Yes | **Needs approval**: searches our stock and second-hand ads; orders alone up to 300 RON, the lead mechanic approves above |
+| Buy a part from a second-hand ad | No | Yes | Yes | **Never**: finds parts in our stock and second-hand ads and links to them; a person buys on the seller's site, and the app records it for the lead mechanic |
 | Send a customer message | No | No | Yes | **Needs approval**: drafts with `{{customer_name}}`; sent when the change is approved |
 | Change an estimate the customer accepted | No | No | Yes | **Never** |
 | Cancel a booking | Own only | No | Yes | **Never**: only a person's click cancels; it can be undone for 15 minutes |
@@ -116,11 +116,11 @@ Almost never by the prompt. A rule holds because the server calls `check()`, bec
 - **The agent:** createReplanProposal and applyProposal call check() for job.replan, the server validates every change, and applyProposal refuses any proposal that isn't approved in the database.
 - **Code:** `createReplanProposal`, `applyProposal` and `decideProposal` in [`src/lib/workshop.ts`](../src/lib/workshop.ts)
 
-### Order a part · agent: Needs approval
+### Buy a part from a second-hand ad · agent: Never
 
-- **People:** Ordering isn't built yet: no screen or route orders parts. Staff can ask the workshop agent to find one.
-- **The agent:** find_part only searches: our stock, then second-hand ads on OLX, Publi24 and Autovit, shown as a card with links. Nothing is bought or ordered. The web search gets only the part and the car's make, model and year, and sellers' phone numbers and emails are removed from the results. The 300 RON limit is in the table and in the agent's instructions, but no code checks it yet, because there is no order to check.
-- **Code:** `findPart` in [`src/lib/parts.ts`](../src/lib/parts.ts) · `stripContactDetails` in [`src/lib/ai.ts`](../src/lib/ai.ts) · `AGENT_PART_ORDER_LIMIT_RON` in [`src/lib/capabilities.ts`](../src/lib/capabilities.ts) · `PROMPT` in [`src/lib/agent.ts`](../src/lib/agent.ts)
+- **People:** Nothing is bought inside the app. On the parts card, **Buy on OLX** (or Publi24, Autovit) opens the ad in a new tab, where the mechanic buys, and records that choice: the purchase route calls check() for part.order, accepts only https links to olx.ro, publi24.ro or autovit.ro, and writes one activity log row with the ad's title, price as listed, site, link and the staff member's name. The lead mechanic sees it under **Purchases** on the activity log. A second click on the same ad within 10 minutes writes nothing new; a customer's attempt is refused and logged.
+- **The agent:** No tool exists: find_part only searches our stock, then second-hand ads on OLX, Publi24 and Autovit, and shows them as a card with links. Only a person's click records a purchase. The web search gets only the part and the car's make, model and year, and sellers' phone numbers and emails are removed from the results. The agent's instructions say it never buys or orders parts.
+- **Code:** `recordPartPurchase` in [`src/lib/purchases.ts`](../src/lib/purchases.ts) · `POST` in [`src/app/api/parts/purchases/route.ts`](../src/app/api/parts/purchases/route.ts) · `BuyButton` in [`src/components/parts-card.tsx`](../src/components/parts-card.tsx) · `findPart` in [`src/lib/parts.ts`](../src/lib/parts.ts) · `stripContactDetails` in [`src/lib/ai.ts`](../src/lib/ai.ts)
 
 ### Send a customer message · agent: Needs approval
 
