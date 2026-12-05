@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, EyeOff, Stethoscope, UserCheck } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { ExampleRequests } from "@/components/home/example-requests";
+import { LiveTimeline } from "@/components/home/live-timeline";
 import { PriceList } from "@/components/home/price-list";
 import { cn } from "@/lib/utils";
 import { APP_NAME, TAGLINE } from "@/lib/brand";
@@ -19,19 +20,23 @@ const STEPS = [
   },
   {
     title: "Get a price, or a mechanic",
-    body: "A simple job from our price list gets a price range and the free slots right away. Anything complex or unclear goes straight to a mechanic: you book a diagnostic appointment instead of getting a guess.",
+    body: "A simple job from our price list gets a price range and a free slot right away. Anything else: a mechanic looks at it first. You get no guesses, and no price before a mechanic has seen the car.",
   },
   {
-    title: "Follow your car",
-    body: "Your booking lives on My car. If the plan changes, you see the new time there and can ask for another one.",
+    title: "Pick a time and confirm",
+    body: "Choose one of the free slots. Nothing is booked until you click Confirm.",
+  },
+  {
+    title: "Follow your car live",
+    body: "My car shows every step, with its time: booked, repairs started, waiting for a part, ready for pickup.",
   },
 ];
 
 const TRUST = [
   {
     icon: Stethoscope,
-    title: "The AI never guesses a diagnosis.",
-    body: "It only prices jobs from our list. For everything else a mechanic looks at the car and decides what's wrong.",
+    title: "A mechanic, not the website, decides what's wrong.",
+    body: "The website only prices jobs from our list. For anything else, the AI prepares suggestions for the mechanic only: likely causes and what to check first.",
   },
   {
     icon: EyeOff,
@@ -87,24 +92,27 @@ export default function Home() {
           <h2 id="how" className="text-2xl font-semibold tracking-tight sm:text-3xl">
             How it works
           </h2>
-          <ol className="mt-8 grid gap-8 lg:grid-cols-3 lg:gap-10">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="flex gap-4 lg:flex-col lg:gap-3">
-                <span
-                  aria-hidden
-                  className="grid size-8 shrink-0 place-items-center rounded-full border text-sm font-medium tabular-nums"
-                >
-                  {i + 1}
-                </span>
-                <div className="flex flex-col gap-1.5">
-                  <h3 className="font-medium">{s.title}</h3>
-                  <p className="max-w-prose text-sm text-pretty text-muted-foreground sm:text-base">
-                    {s.body}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
+          <div className="mt-8 grid gap-12 lg:grid-cols-[1.25fr_1fr] lg:items-start lg:gap-16">
+            <ol className="flex flex-col gap-8">
+              {STEPS.map((s, i) => (
+                <li key={s.title} className="flex gap-4">
+                  <span
+                    aria-hidden
+                    className="grid size-8 shrink-0 place-items-center rounded-full border text-sm font-medium tabular-nums"
+                  >
+                    {i + 1}
+                  </span>
+                  <div className="flex flex-col gap-1.5 pt-0.5">
+                    <h3 className="font-medium">{s.title}</h3>
+                    <p className="max-w-prose text-sm text-pretty text-muted-foreground sm:text-base">
+                      {s.body}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <LiveTimeline className="lg:sticky lg:top-24" />
+          </div>
         </div>
       </section>
 
