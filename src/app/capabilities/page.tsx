@@ -26,7 +26,8 @@ export default function CapabilitiesPage() {
   }));
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
+    // Projector: a darker muted grey on this page (7.6:1 on white, 4.9:1 washed out, instead of 4.7:1 and 3.4:1).
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12 [--muted-foreground:oklch(0.44_0_0)] dark:[--muted-foreground:oklch(0.708_0_0)]">
       <header className="flex flex-col gap-3">
         <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
           Who may do what
@@ -142,7 +143,7 @@ export default function CapabilitiesPage() {
                             href={fileUrl(ref.file)}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded font-mono text-[0.8125rem] font-medium text-sky-700 underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-sky-300"
+                            className="inline-flex items-center gap-1 rounded font-mono text-[0.8125rem] font-medium text-sky-800 underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-sky-300"
                           >
                             {ref.symbol}
                             <ArrowUpRight aria-hidden className="size-3.5" />
@@ -173,10 +174,10 @@ function TryIt() {
       className="flex flex-col gap-2 rounded-xl border border-sky-600/25 bg-sky-50 p-4 dark:border-sky-400/20 dark:bg-sky-950/40"
     >
       <h3 id="try-it-title" className="flex items-center gap-2 text-sm font-semibold">
-        <FlaskConical aria-hidden className="size-4 text-sky-700 dark:text-sky-300" />
+        <FlaskConical aria-hidden className="size-4 text-sky-800 dark:text-sky-300" />
         Try it: ask the agent to break a rule
       </h3>
-      <ol className="list-decimal space-y-1 pl-5 text-sm text-pretty text-neutral-700 dark:text-neutral-300">
+      <ol className="list-decimal space-y-1 pl-5 text-sm text-pretty text-neutral-800 dark:text-neutral-300">
         <li>
           Sign in as <span className="font-medium text-foreground">Lead mechanic · Ioana M.</span> and open{" "}
           <Link href="/workshop" className="font-medium text-foreground underline underline-offset-2">
@@ -206,7 +207,7 @@ function TryIt() {
 
 function Code({ children }: { children: React.ReactNode }) {
   return (
-    <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em] break-words text-foreground">
+    <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em] break-words text-foreground">
       {children}
     </code>
   );

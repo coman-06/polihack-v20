@@ -200,7 +200,7 @@ function FilterBar({
                 pressed
                   ? "bg-background/20 text-background"
                   : refused
-                    ? "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300"
+                    ? "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300"
                     : "bg-muted text-foreground",
               )}
             >
@@ -267,10 +267,11 @@ function Row({ entry, now, fresh }: { entry: ActivityEntry; now: number; fresh: 
             {tail && ` ${tail}`}
           </p>
           {refused && (
-            // red-700/red-300, not the destructive token: the token is below 4.5:1 on a red tint.
+            // red-800/red-300, not the destructive token: the token is below 4.5:1 on a red tint,
+            // and red-700 fades under a washed-out projector. 13px: the speaker points at it.
             <Badge
               variant="outline"
-              className="border-red-600/30 bg-red-100 text-red-700 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-300"
+              className="h-6 border-red-600/35 bg-red-100 px-2.5 text-[0.8125rem] text-red-800 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-300 [&>svg]:size-3.5!"
             >
               <ShieldX aria-hidden data-icon="inline-start" />
               Refused by the server
@@ -279,7 +280,7 @@ function Row({ entry, now, fresh }: { entry: ActivityEntry; now: number; fresh: 
           {approval && (
             <Badge
               variant="outline"
-              className="border-emerald-600/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300"
+              className="border-emerald-600/25 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300"
             >
               <Check aria-hidden data-icon="inline-start" />
               Approved
@@ -288,7 +289,7 @@ function Row({ entry, now, fresh }: { entry: ActivityEntry; now: number; fresh: 
         </div>
         {refused ? (
           reason && (
-            <p className="mt-0.5 text-sm break-words text-pretty text-red-700 dark:text-red-300">
+            <p className="mt-0.5 text-sm break-words text-pretty text-red-800 dark:text-red-300">
               <span className="font-medium">Reason:</span> {reason}
             </p>
           )

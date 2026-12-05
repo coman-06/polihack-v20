@@ -12,7 +12,8 @@ export const metadata: Metadata = {
 export default async function ActivityPage() {
   if (!isStaff(await currentUser())) redirect("/sign-in?next=/activity");
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
+    // Projector: a darker muted grey on this page (7.6:1 on white, 4.9:1 washed out, instead of 4.7:1 and 3.4:1).
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12 [--muted-foreground:oklch(0.44_0_0)] dark:[--muted-foreground:oklch(0.708_0_0)]">
       <header className="flex flex-col gap-3">
         <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">Activity log</h1>
         <p className="max-w-2xl text-pretty text-muted-foreground">
