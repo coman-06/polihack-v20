@@ -259,7 +259,7 @@ function Row({ entry, now, fresh }: { entry: ActivityEntry; now: number; fresh: 
               <>
                 {" "}
                 <span
-                  className="rounded bg-muted px-1 py-px font-mono text-[0.8125rem]"
+                  className="rounded bg-muted px-1 py-px font-mono text-[0.8125rem] whitespace-nowrap"
                   title={ref !== shortRef(ref) ? ref : undefined}
                 >
                   {shortRef(ref)}
