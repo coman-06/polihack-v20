@@ -148,24 +148,80 @@ The front desk has no tool that books, moves, prices outside the catalog or diag
 
 ## Architecture
 
+How the parts talk. Each arrow is labelled with its protocol: **AG-UI** is the agents' event stream, **A2UI** the cards the agent draws, **HTTP** a person's click or a page loading data. The dashed line is where personal data stops: agent tools read the day through `agentDayPlan`, which returns references (`C-1042`, `J-107`) and make, model and year, never names, phones, emails or plates.
+
 ```mermaid
 flowchart LR
-  B["Browser<br/>Next.js pages + CopilotKit React"]
-  R["CopilotKit runtime<br/>/api/copilotkit (Vercel)"]
-  A["Workshop agent / Front-desk agent<br/>CopilotKit BuiltInAgent"]
-  C["Claude API<br/>(Anthropic)"]
-  T["Agent tools"]
-  P{"Permission check<br/>capabilities.ts"}
-  H["API routes<br/>/api/proposals, /api/bookings"]
-  D[("Supabase Postgres<br/>EU region")]
+  subgraph Browser
+    CC["Customer chat<br/>/request, /my-car"]
+    WC["Workshop chat<br/>approval and options cards"]
+    BD["Workshop board<br/>/workshop"]
+  end
 
-  B <-->|AG-UI events| R
-  R --> A
-  A <--> C
-  A --> T --> P
-  B -->|Approve / Confirm clicks| H --> P
-  P --> D
+  subgraph Server["Server (Vercel, Dublin)"]
+    RT["CopilotKit runtime<br/>/api/copilotkit"]
+    FD["Front-desk agent<br/>frontdesk.ts"]
+    WA["Workshop agent<br/>agent.ts"]
+    SF["Scripted fallback<br/>scripted-agent.ts, no model"]
+    AI["Shared AI module<br/>src/lib/ai.ts"]
+    TL["Server tools<br/>find_slots, plan_around_outage,<br/>propose_replan, apply_proposal …"]
+    ADP["agentDayPlan<br/>references, make, model, year"]
+    API["API routes<br/>/api/bookings, /api/proposals/[id]/decision,<br/>/api/board, /api/board/agent-view …"]
+    PC{"Permission check<br/>capabilities.ts"}
+  end
+
+  CL["Claude API<br/>(Anthropic)"]
+  DB[("Supabase Postgres<br/>EU, Ireland")]
+
+  CC <-->|"AG-UI events"| RT
+  WC <-->|"AG-UI events"| RT
+  RT -.->|"A2UI cards (render_a2ui)"| WC
+  RT --> FD & WA
+  RT -->|"fallback switched on"| SF
+  FD & WA --> AI -->|"HTTPS"| CL
+  FD & WA & SF --> TL
+  TL -.->|"references only"| ADP --> DB
+  TL --> PC
+  CC & WC & BD -->|"HTTP: Confirm, Approve, load"| API --> PC
+  PC --> DB
 ```
+
+### A re-plan, step by step
+
+What happens when the lead mechanic reports a broken lift ([`agent.ts`](src/lib/agent.ts) prompt and tools, [`approval-card.tsx`](src/components/approval-card.tsx), [`workshop.ts`](src/lib/workshop.ts)). The run pauses at `request_approval`, a browser tool, and the decision goes to the server over HTTP, never through the model.
+
+```mermaid
+sequenceDiagram
+  actor Lead as Lead mechanic
+  participant UI as Browser (chat and board)
+  participant Agent as Workshop agent
+  participant Tools as Server: tools, routes, checks
+  participant DB as Supabase
+
+  Lead->>UI: "Lift 2 is broken until Thursday"
+  UI->>Agent: AG-UI: run the agent
+  Agent->>Tools: plan_around_outage
+  Tools-->>Agent: a plan that passes every rule, and options for jobs that don't fit
+  Agent->>Tools: propose_replan
+  Note over Tools: checks skills, shifts, lift kinds, outages and overlaps, refuses personal data
+  Tools-->>Agent: proposalId
+  Agent->>UI: AG-UI: request_approval (browser tool)
+  Note over Agent,UI: the run pauses until a person decides
+  Lead->>UI: Approve
+  UI->>Tools: HTTP POST /api/proposals/[id]/decision (lead only)
+  UI-->>Agent: AG-UI: tool result "approved"
+  Agent->>Tools: apply_proposal
+  Tools->>DB: move the jobs, record the outage, queue messages (the server fills in the first name)
+  Tools-->>Agent: moved job references and counts
+  UI->>Tools: HTTP GET /api/board (polling): the board moves
+  Agent->>UI: A2UI: an options card per job that didn't fit (render_a2ui)
+  Lead->>UI: picks an option
+  UI-->>Agent: A2UI: choose_option event
+  Agent->>Tools: propose_replan for that one move
+  Note over Lead,Tools: second approval: request_approval, Approve, apply_proposal, as above
+```
+
+With the scripted fallback switched on, the same sequence runs without the model: it calls the same tools in the same order and replaces the options card with a second approval card proposing each job's earliest real slot ([`scripted-agent.ts`](src/lib/scripted-agent.ts)).
 
 **API routes:** `/api/copilotkit` (both agents, AG-UI), `/api/proposals/[id]` and `/api/proposals/[id]/decision` (the approval card), `/api/bookings` and `/api/bookings/[id]/move` (the customer's Confirm), `/api/board` (the staff board), `/api/board/agent-view` (the board's Agent's view: the day as the agent's tools receive it), `/api/jobs/[id]/status` (the mechanic panel), `/api/my-car`, `/api/activity`, `/api/session` and `/api/demo/reset`.
 
