@@ -8,6 +8,7 @@ import {
   agentDayPlan,
   applyProposal,
   changeEstimate,
+  createEndOutageProposal,
   createReplanProposal,
   today,
 } from "./workshop";
@@ -67,6 +68,17 @@ const proposeReplan = defineTool({
   execute: async (input) => createReplanProposal(input),
 });
 
+const proposeEndOutage = defineTool({
+  name: "propose_end_outage",
+  description:
+    "A lift that was out of service is fixed: save a proposal that ends its recorded outage, for the lead mechanic to approve. Nothing changes yet. Jobs that were moved off the lift stay where they are. On success, call request_approval with the returned proposalId, then apply_proposal once approved.",
+  parameters: z.object({
+    liftId: z.string().describe("L1, L2, L3 or L4"),
+    summary: z.string().describe("One plain sentence for the lead mechanic, e.g. 'L2 is fixed and back in service from today.'"),
+  }),
+  execute: async (input) => createEndOutageProposal(input),
+});
+
 const applyApproved = defineTool({
   name: "apply_proposal",
   description:
@@ -91,6 +103,7 @@ How you work:
   3. once approved, call apply_proposal and report what it returned in one or two sentences;
   4. for each job in \`unplaced\`, show the lead mechanic a small card with render_a2ui: a JobCard for that job and one Button per option (use the option's label as the button text), each with an action event named "choose_option" and context { "option": "<the label>" }. When they choose, propose that one move the same way (propose_replan with that option's day, start, liftId, mechanicId and a messageDraft, then request_approval, then apply_proposal).
 - Any other change (a mechanic off sick, a late part, a customer's request): call get_day_plan, work out a complete plan, call propose_replan, fix any problems the server returns, then request_approval, and apply_proposal only after approval. If a job can't fit, leave it out and offer options with the same kind of card; options must be real (check them against get_day_plan).
+- A lift is fixed ("Lift 2 is fixed"): call propose_end_outage, then request_approval and wait, then apply_proposal once approved. Jobs that were moved off it stay where they are; offer to move one back only if asked.
 - If the lead mechanic rejects a proposal, ask what to change.
 - When the disruption is a lift being out of service, always include it as \`outage\` in propose_replan, so the board shows it once approved.
 - Every change to a job's day or start time needs a messageDraft ("Hello {{customer_name}}, ..."). Report only what apply_proposal returns: say how many messages were queued, never more.
@@ -122,6 +135,6 @@ export function createWorkshopAgent(user: { role: "lead" | "mechanic"; name: str
     // One tool call at a time: each step needs the previous result (proposalId, approval).
     providerOptions: { anthropic: { disableParallelToolUse: true } },
     prompt: `${PROMPT.replace("{{today}}", `${today()}, a ${weekdayToday()}`)}\n\n${who}`,
-    tools: [planAroundOutage, getDayPlan, proposeReplan, applyApproved, changeEstimateTool],
+    tools: [planAroundOutage, getDayPlan, proposeReplan, proposeEndOutage, applyApproved, changeEstimateTool],
   });
 }

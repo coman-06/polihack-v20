@@ -16,6 +16,7 @@ interface ProposalView {
   summary: string;
   status: string;
   outage: { liftId: string; untilDay: string; reason: string } | null;
+  endOutage: { liftId: string; untilDay: string; reason: string } | null;
   changes: {
     id: string;
     jobId: string;
@@ -151,14 +152,21 @@ function ApprovalCard({
           </span>
           <div className="min-w-0">
             <p id={`approval-${proposalId}`} className="text-base leading-tight font-semibold">
-              Approve the new plan?
+              {proposal.endOutage && total === 0 ? `Put ${proposal.endOutage.liftId} back in service?` : "Approve the new plan?"}
             </p>
             <p className="text-xs text-foreground/70">
-              {total} {total === 1 ? "change" : "changes"} · nothing moves until you approve
+              {proposal.endOutage && total === 0
+                ? "No jobs move · nothing changes until you approve"
+                : `${total} ${total === 1 ? "change" : "changes"} · nothing moves until you approve`}
             </p>
           </div>
         </div>
         <p className="text-pretty">{proposal.summary}</p>
+        {proposal.endOutage && (
+          <Badge variant="outline" className="h-auto gap-1.5 border-emerald-600/40 bg-emerald-500/10 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+            {proposal.endOutage.liftId} back in service · was out until {shortDay(proposal.endOutage.untilDay)}
+          </Badge>
+        )}
         {proposal.outage && (
           // Explicit reds, like the board: inside the chat sidebar CopilotKit redefines
           // --destructive, and in dark mode its value is too dark to read as text.

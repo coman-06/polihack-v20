@@ -370,11 +370,39 @@ export async function createReplanProposal(input: {
   return { ok: true, proposalId: proposal.id };
 }
 
+/** "Lift 2 is fixed": a proposal with no job moves that ends the lift's recorded outage. Approved and undone like a re-plan. */
+export async function createEndOutageProposal(input: { liftId: string; summary: string }) {
+  const perm = check("agent", "job.replan");
+  if (!perm.ok) return { ok: false as const, problems: [perm.reason] };
+  if (containsPersonalData(input.summary)) return { ok: false as const, problems: ["The summary must not contain phone numbers, emails or plates."] };
+  const { data, error } = await db()
+    .from("lift_outages")
+    .select("id, lift_id, from_day, until_day, reason")
+    .eq("lift_id", input.liftId)
+    .gte("until_day", today())
+    .order("from_day")
+    .limit(1);
+  if (error) throw error;
+  const o = data?.[0];
+  if (!o) return { ok: false as const, problems: [`${input.liftId} has no outage recorded for today or later, so there is nothing to end.`] };
+  const endOutage: EndOutage = { outageId: Number(o.id), liftId: o.lift_id, fromDay: o.from_day, untilDay: o.until_day, reason: o.reason };
+  const { data: proposal, error: e1 } = await db()
+    .from("proposals")
+    .insert({ kind: "replan", summary: input.summary, payload: { endOutage } })
+    .select("id")
+    .single();
+  if (e1) throw e1;
+  await logActivity({ actor: "agent", action: "propose_end_outage", target: proposal.id, allowed: true, detail: `${input.liftId} back in service, awaiting approval` });
+  return { ok: true as const, proposalId: proposal.id as string };
+}
+
 export interface ProposalView {
   id: string;
   summary: string;
   status: string;
   outage: OutageInput | null;
+  /** "Lift 2 is fixed": the outage this proposal ends. */
+  endOutage: EndOutage | null;
   changes: {
     id: string;
     jobId: string;
@@ -408,6 +436,7 @@ export async function proposalForAdvisor(id: string): Promise<ProposalView> {
     summary: p.summary,
     status: p.status,
     outage: (p.payload as { outage?: OutageInput })?.outage ?? null,
+    endOutage: (p.payload as { endOutage?: EndOutage })?.endOutage ?? null,
     changes: (changes as unknown as Row[]).map((c) => ({
       id: c.id,
       jobId: c.job_id,
@@ -463,11 +492,24 @@ export interface UndoSnapshot {
   priorOutageIds?: number[];
   /** The messages_outbox rows the proposal queued. */
   messageIds: string[];
+  /** The outage the proposal ended, to put back on undo. */
+  endedOutage?: EndOutage;
   undoneAt?: string;
   undoneBy?: string;
 }
 
-type ProposalPayload = { outage?: OutageInput; endOutage?: unknown; undo?: UndoSnapshot } & Record<string, unknown>;
+/** "Lift 2 is fixed": the recorded outage a proposal ends, as it was. */
+export interface EndOutage {
+  outageId: number;
+  liftId: string;
+  fromDay: string;
+  untilDay: string;
+  reason: string;
+  /** Jobs that sat on the lift when it was fixed: an undo may leave them there, stuck again. */
+  jobsOnLift?: string[];
+}
+
+type ProposalPayload = { outage?: OutageInput; endOutage?: EndOutage; undo?: UndoSnapshot } & Record<string, unknown>;
 
 type DbError = { message: string } | null;
 /** A write that reverses one already made. */
@@ -493,7 +535,7 @@ async function reverseAll(steps: Reverse[], what: string) {
 }
 
 export type ApplyResult =
-  | { ok: true; proposalId: string; applied: string[]; outageRecorded: boolean; messagesQueued: number; undoable: boolean }
+  | { ok: true; proposalId: string; applied: string[]; outageRecorded: boolean; outageEnded: boolean; messagesQueued: number; undoable: boolean }
   | { ok: false; reason: string };
 
 /** The agent applies an approved proposal. The server refuses anything not approved. */
@@ -562,6 +604,17 @@ export async function applyProposal(id: string): Promise<ApplyResult> {
       undo.outageId = Number(row.id);
       reverse.push(() => db().from("lift_outages").delete().eq("id", row.id));
     }
+    if (payload.endOutage) {
+      const eo = payload.endOutage;
+      const onLift = await must<{ id: string }[]>(
+        `read the jobs on ${eo.liftId}`,
+        db().from("jobs").select("id").eq("lift_id", eo.liftId).gte("day", today()).lte("day", eo.untilDay),
+      );
+      const ended = await must<unknown[]>(`end the ${eo.liftId} outage`, db().from("lift_outages").delete().eq("id", eo.outageId).select("id"));
+      if (!ended.length) throw new Error(`the ${eo.liftId} outage was already ended`);
+      undo.endedOutage = { ...eo, jobsOnLift: onLift.map((j) => j.id) };
+      reverse.push(() => db().from("lift_outages").insert({ lift_id: eo.liftId, from_day: eo.fromDay, until_day: eo.untilDay, reason: eo.reason }));
+    }
     for (const r of approved) {
       const was = undo.jobs.find((j) => j.jobId === r.job_id);
       const moved = await must<unknown[]>(
@@ -587,11 +640,15 @@ export async function applyProposal(id: string): Promise<ApplyResult> {
   for (const r of approved) {
     await logActivity({ actor: "agent", action: "reschedule_job", target: r.job_id, allowed: true, detail: `${r.new_day} ${r.new_start.slice(0, 5)} on ${r.new_lift_id} with ${r.new_mechanic_id} (approved)` });
   }
+  if (payload.endOutage) {
+    await logActivity({ actor: "agent", action: "end_outage", target: payload.endOutage.liftId, allowed: true, detail: `${payload.endOutage.liftId} back in service (approved)` });
+  }
   return {
     ok: true,
     proposalId: id,
     applied: approved.map((r) => r.job_id),
     outageRecorded: Boolean(outage),
+    outageEnded: Boolean(payload.endOutage),
     messagesQueued: undo.messageIds.length,
     undoable: true,
   };
@@ -618,7 +675,7 @@ function correctionText(items: { car: string; day: string; start: string | null 
 }
 
 export type UndoResult =
-  | { ok: true; restored: string[]; outageRemoved: boolean; messagesWithdrawn: number; correctionsQueued: number }
+  | { ok: true; restored: string[]; outageRemoved: boolean; outageRestored: boolean; messagesWithdrawn: number; correctionsQueued: number }
   | { ok: false; code: 403 | 404 | 409 | 500; reason: string; blockers?: string[] };
 
 /**
@@ -685,6 +742,23 @@ export async function undoProposal(id: string, user: { role: Role }): Promise<Un
     return refuse(409, `Can't undo: the old times are no longer free. ${problems.join(" ")} Nothing was changed.`, blockers);
   }
 
+  // Putting an ended outage back: refuse if jobs were put on that lift since it was fixed.
+  if (undo.endedOutage) {
+    const eo = undo.endedOutage;
+    const { data: onLift, error: e6 } = await db()
+      .from("jobs")
+      .select("id")
+      .eq("lift_id", eo.liftId)
+      .gte("day", today())
+      .lte("day", eo.untilDay)
+      .in("status", UNDOABLE_STATUSES);
+    if (e6) return refuse(500, "Could not check the lift, so nothing changed. Try again.");
+    const added = (onLift ?? []).map((j) => j.id).filter((jid) => !(eo.jobsOnLift ?? []).includes(jid));
+    if (added.length) {
+      return refuse(409, `Can't undo: since ${eo.liftId} was back in service, ${added.join(", ")} ${added.length === 1 ? "was" : "were"} put on it. Nothing was changed.`, added);
+    }
+  }
+
   // The claim: only one undo wins.
   const undoneAt = new Date().toISOString();
   const { data: claimed, error: e2 } = await db()
@@ -701,6 +775,7 @@ export async function undoProposal(id: string, user: { role: Role }): Promise<Un
   let messagesWithdrawn = 0;
   let correctionsQueued = 0;
   let outageRemoved = false;
+  let outageRestored = false;
   try {
     for (const was of undo.jobs) {
       const to = target.get(was.jobId)!;
@@ -763,6 +838,15 @@ export async function undoProposal(id: string, user: { role: Role }): Promise<Un
       const removed = await must<unknown[]>("remove the outage", db().from("lift_outages").delete().eq("id", undo.outageId).select("id"));
       outageRemoved = removed.length > 0;
     }
+    if (undo.endedOutage) {
+      const eo = undo.endedOutage;
+      const back = await must<{ id: number }>(
+        `put the ${eo.liftId} outage back`,
+        db().from("lift_outages").insert({ lift_id: eo.liftId, from_day: eo.fromDay, until_day: eo.untilDay, reason: eo.reason }).select("id").single(),
+      );
+      outageRestored = true;
+      reverse.push(() => db().from("lift_outages").delete().eq("id", back.id));
+    }
   } catch (e) {
     await reverseAll(reverse, `undo ${id}`);
     if (raced) return refuse(409, `Can't undo: ${raced} was changed a moment ago. Nothing was changed.`, [raced]);
@@ -784,9 +868,9 @@ export async function undoProposal(id: string, user: { role: Role }): Promise<Un
     action: "undo_proposal",
     target: id,
     allowed: true,
-    detail: `${ids.length} jobs restored${outageRemoved ? ", outage removed" : ""}, ${messagesWithdrawn} messages withdrawn, ${correctionsQueued} corrections queued`,
+    detail: `${ids.length} jobs restored${outageRemoved ? ", outage removed" : ""}${outageRestored ? ", outage put back" : ""}, ${messagesWithdrawn} messages withdrawn, ${correctionsQueued} corrections queued`,
   });
-  return { ok: true, restored: ids, outageRemoved, messagesWithdrawn, correctionsQueued };
+  return { ok: true, restored: ids, outageRemoved, outageRestored, messagesWithdrawn, correctionsQueued };
 }
 
 export interface LastApplied {
