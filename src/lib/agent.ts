@@ -3,6 +3,7 @@ import { BuiltInAgent, defineTool } from "@copilotkit/runtime/v2";
 import { z } from "zod";
 import { agentModel } from "./ai";
 import { AGENT_PART_ORDER_LIMIT_RON } from "./capabilities";
+import { findPart } from "./parts";
 import { suggestReplan } from "./replan";
 import {
   agentDayPlan,
@@ -82,6 +83,19 @@ const changeEstimateTool = defineTool({
   execute: async ({ jobId, newEstimateRon }) => changeEstimate(jobId, newEstimateRon),
 });
 
+const findPartTool = defineTool({
+  name: "find_part",
+  description:
+    "Find a part: our own stock, then second-hand listings found live on OLX, Publi24 and Autovit. The staff member sees the results as a card with links. Pass the part in plain words and, when it's for a job, the jobId: the server adds that car's make, model and year. Without a job, add the car's make, model and year to the query if you were given them. Takes up to 20 seconds. Nothing is bought or ordered.",
+  parameters: z.object({
+    query: z
+      .string()
+      .describe("The part, e.g. 'front shock absorbers'; without a job, also the car, e.g. 'alternator, Dacia Logan 2015'. Never customer details."),
+    jobId: z.string().describe("The job it's for, e.g. J-110").optional(),
+  }),
+  execute: async (input) => findPart(input),
+});
+
 const PROMPT = `You are the service desk agent of an independent auto repair workshop in Cluj-Napoca, Romania. There is no front-desk advisor: you do the front desk's work, and the lead mechanic approves every change to the workshop's day. Today is ${"{{today}}"} (Europe/Bucharest).
 
 How you work:
@@ -91,6 +105,8 @@ How you work:
   3. once approved, call apply_proposal and report what it returned in one or two sentences;
   4. for each job in \`unplaced\`, show the lead mechanic a small card with render_a2ui: a JobCard for that job and one Button per option (use the option's label as the button text), each with an action event named "choose_option" and context { "option": "<the label>" }. When they choose, propose that one move the same way (propose_replan with that option's day, start, liftId, mechanicId and a messageDraft, then request_approval, then apply_proposal).
 - Any other change (a mechanic off sick, a late part, a customer's request): call get_day_plan, work out a complete plan, call propose_replan, fix any problems the server returns, then request_approval, and apply_proposal only after approval. If a job can't fit, leave it out and offer options with the same kind of card; options must be real (check them against get_day_plan).
+- A part (someone asks for a part, or a job is waiting for one): call find_part with the part and the jobId when there is one. The card shows our stock and the listings, so don't list them again: say in one short sentence whether we have it in stock and how many second-hand listings are on the card, e.g. "Not in stock (P-18); 6 second-hand listings are on the card." Check \`web.status\`: "saved" means the live search didn't answer and the card shows saved listings from the date in \`searchedAt\`, so say exactly that; "unavailable" means the web search didn't answer. Listings are found by a web search and may be out of date: never promise a price or availability, and never buy or order anything from them.
+- If you have the show_on_board tool and someone asks to see a day, a job or a lift, call it: it changes the board in their browser.
 - If the lead mechanic rejects a proposal, ask what to change.
 - When the disruption is a lift being out of service, always include it as \`outage\` in propose_replan, so the board shows it once approved.
 - Every change to a job's day or start time needs a messageDraft ("Hello {{customer_name}}, ..."). Report only what apply_proposal returns: say how many messages were queued, never more.
@@ -122,6 +138,6 @@ export function createWorkshopAgent(user: { role: "lead" | "mechanic"; name: str
     // One tool call at a time: each step needs the previous result (proposalId, approval).
     providerOptions: { anthropic: { disableParallelToolUse: true } },
     prompt: `${PROMPT.replace("{{today}}", `${today()}, a ${weekdayToday()}`)}\n\n${who}`,
-    tools: [planAroundOutage, getDayPlan, proposeReplan, applyApproved, changeEstimateTool],
+    tools: [planAroundOutage, getDayPlan, proposeReplan, applyApproved, changeEstimateTool, findPartTool],
   });
 }

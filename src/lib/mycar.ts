@@ -1,5 +1,7 @@
 import "server-only";
+import { check } from "./capabilities";
 import { db } from "./db";
+import type { JobPlacement } from "./undo-token";
 import { today, toHHMM, toMin } from "./workshop";
 
 // A customer's own bookings and the workshop's messages to them. Always scoped
@@ -19,6 +21,8 @@ export interface CustomerBooking {
   skill: string;
   needsLiftKind: string;
   durationMin: number;
+  liftId: string | null;
+  mechanicId: string | null;
 }
 
 type Row = {
@@ -33,10 +37,11 @@ type Row = {
   estimate_accepted: boolean;
   skill: string;
   needs_lift_kind: string;
+  lift_id: string | null;
+  mechanic_id: string | null;
   vehicle: { make: string; model: string; year: number; customer_id: string };
 };
 
-/** Upcoming (today onward) bookings for this customer's cars. */
 /** True if a time overlaps one of these bookings: a customer can't bring a car to two jobs at once. */
 export function clashesWith(
   bookings: Pick<CustomerBooking, "jobId" | "day" | "start" | "end">[],
@@ -54,10 +59,11 @@ export function clashesWith(
   );
 }
 
+/** Upcoming (today onward) bookings for this customer's cars, cancelled ones left out. */
 export async function customerBookings(customerId: string): Promise<CustomerBooking[]> {
   const { data, error } = await db()
     .from("jobs")
-    .select("id, vehicle_id, work, day, start_time, duration_min, status, estimate_ron, estimate_accepted, skill, needs_lift_kind, vehicle:vehicles!inner(make, model, year, customer_id)")
+    .select("id, vehicle_id, work, day, start_time, duration_min, status, estimate_ron, estimate_accepted, skill, needs_lift_kind, lift_id, mechanic_id, vehicle:vehicles!inner(make, model, year, customer_id)")
     .eq("vehicle.customer_id", customerId)
     .gte("day", today())
     .neq("status", "cancelled")
@@ -80,6 +86,8 @@ export async function customerBookings(customerId: string): Promise<CustomerBook
       skill: r.skill,
       needsLiftKind: r.needs_lift_kind,
       durationMin: r.duration_min,
+      liftId: r.lift_id,
+      mechanicId: r.mechanic_id,
     };
   });
 }
@@ -88,6 +96,66 @@ export async function customerBookings(customerId: string): Promise<CustomerBook
 export async function customerBooking(customerId: string, jobId: string) {
   return (await customerBookings(customerId)).find((b) => b.jobId === jobId) ?? null;
 }
+
+/** Where a booking is and its status, as an undo token records it. */
+export const placementOf = (b: Pick<CustomerBooking, "day" | "start" | "liftId" | "mechanicId" | "status">): JobPlacement => ({
+  day: b.day,
+  start: b.start,
+  liftId: b.liftId,
+  mechanicId: b.mechanicId,
+  status: b.status,
+});
+
+/**
+ * One of this customer's jobs whatever its status or day (undo needs cancelled
+ * ones too). "missing": no such job; "not_yours": another customer's job.
+ */
+export async function ownedJob(
+  customerId: string,
+  jobId: string,
+): Promise<{ job: JobPlacement & { jobId: string; durationMin: number } } | { job: null; why: "missing" | "not_yours" }> {
+  const { data, error } = await db()
+    .from("jobs")
+    .select("id, day, start_time, duration_min, lift_id, mechanic_id, status, vehicle:vehicles!inner(customer_id)")
+    .eq("id", jobId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return { job: null, why: "missing" };
+  const r = data as unknown as {
+    id: string;
+    day: string;
+    start_time: string | null;
+    duration_min: number;
+    lift_id: string | null;
+    mechanic_id: string | null;
+    status: string;
+    vehicle: { customer_id: string };
+  };
+  if (r.vehicle.customer_id !== customerId) return { job: null, why: "not_yours" };
+  return {
+    job: {
+      jobId: r.id,
+      day: r.day,
+      start: r.start_time?.slice(0, 5) ?? null,
+      liftId: r.lift_id,
+      mechanicId: r.mechanic_id,
+      status: r.status,
+      durationMin: r.duration_min,
+    },
+  };
+}
+
+/** A customer may move or cancel a booking until work on it starts (capabilities.ts decides who). */
+export function bookingActions(status: string) {
+  const open = status === "scheduled" || status === "waiting_parts";
+  return {
+    canMove: open && check("customer", "booking.move_own", { own: true }).ok,
+    canCancel: open && check("customer", "job.cancel", { own: true }).ok,
+  };
+}
+
+/** A workshop message without its "Hello <first name>," greeting, so agents never see the name. */
+export const stripGreeting = (body: string) => body.replace(/^Hello \S+,\s*/, "");
 
 export async function customerMessages(customerId: string) {
   const { data, error } = await db()

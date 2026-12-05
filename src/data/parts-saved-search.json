@@ -1,0 +1,49 @@
+{
+  "_note": "Fallback for the rehearsed demo query (front shocks for J-110, a Volkswagen Golf 2019) when the live search doesn't answer. Copied from a real search on this date; the card labels it as saved, with the date.",
+  "searchedAt": "2026-12-05T10:31:10.340Z",
+  "matchAll": [
+    [
+      "shock",
+      "amortiz"
+    ],
+    [
+      "golf"
+    ]
+  ],
+  "matchNone": [
+    "rear",
+    "spate"
+  ],
+  "listings": [
+    {
+      "title": "Set Amortizoare Telescoape cu Arcuri Fata Stanga Dreapta VW Golf 7 2013 - 2017 Cod 5Q0413023FJ",
+      "priceText": "449,99 lei",
+      "url": "https://www.olx.ro/piese-auto/q-amortizoare-golf-7/"
+    },
+    {
+      "title": "ansamblu amortizoare cu arcuri fata 2.0 tdi vw golf 7 5q0413023fj",
+      "priceText": "300 lei",
+      "url": "https://www.olx.ro/piese-auto/q-amortizoare-golf-7/"
+    },
+    {
+      "title": "Amortizor Telescop cu Arc Stanga Fata VW Golf 7 2013 - 2017 Cod 5Q0413023FJ",
+      "priceText": "249,99 lei",
+      "url": "https://www.olx.ro/oferte/q-amortizor-golf/"
+    },
+    {
+      "title": "Amortizor stanga / dreapta fata Volkswagen Golf 7 (2012-2017) 1.2 tsi CYVB 5Q0413023FH",
+      "priceText": null,
+      "url": "https://www.olx.ro/piese-auto/q-amortizor-fata-golf-5/"
+    },
+    {
+      "title": "Amortizoare + arcuri fata Golf 7 GTD",
+      "priceText": "1 000 lei",
+      "url": "https://www.olx.ro/piese-auto/q-amortizoare-golf-7/"
+    },
+    {
+      "title": "Telescop amortizor arc flansa fata 2.0 tsi DLB vw golf 7 GTI VII 2018",
+      "priceText": "600 lei",
+      "url": "https://www.olx.ro/oferte/q-amortizor-golf/"
+    }
+  ]
+}

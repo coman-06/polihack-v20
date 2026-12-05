@@ -87,6 +87,40 @@ export async function findSlots(entry: SlotNeeds, count = 4, excludeJobId?: stri
   return slots;
 }
 
+/**
+ * Can a job go back to an exact placement it had a few minutes ago (an undo)?
+ * Checks the lift's outages, the mechanic's shift, and overlaps on the same
+ * lift or mechanic. Unlike slotAt, it does not refuse Sundays or past days:
+ * the job was already there, and the demo runs on a Sunday.
+ */
+export async function placementFree(
+  day: string,
+  start: string,
+  durationMin: number,
+  liftId: string,
+  mechanicId: string,
+  excludeJobId: string,
+): Promise<boolean> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{2}:\d{2}$/.test(start)) return false;
+  const plan = await agentDayPlan(day);
+  const s = toMin(start);
+  const e = s + durationMin;
+  const lift = plan.lifts.find((l) => l.id === liftId);
+  const mech = plan.mechanics.find((m) => m.id === mechanicId);
+  if (!lift || !mech) return false;
+  if (plan.outages.some((o) => o.liftId === liftId && o.fromDay <= day && day <= o.untilDay)) return false;
+  if (s < toMin(mech.shiftStart) || e > toMin(mech.shiftEnd)) return false;
+  return !plan.jobs.some(
+    (j) =>
+      j.id !== excludeJobId &&
+      j.start &&
+      j.end &&
+      s < toMin(j.end) &&
+      toMin(j.start) < e &&
+      (j.liftId === liftId || j.mechanicId === mechanicId),
+  );
+}
+
 /** Re-checks one slot at booking time (the board may have changed since the offer). */
 export async function slotAt(entry: SlotNeeds, day: string, start: string, excludeJobId?: string): Promise<Slot | null> {
   if (isSunday(day) || !/^\d{2}:\d{2}$/.test(start)) return null;
