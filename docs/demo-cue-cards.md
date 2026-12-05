@@ -48,7 +48,7 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 | 1:40 | Two don't fit: **A2UI** cards, real slots. Monday for Dorin: **another approval**. | **A2UI, human in the loop** |
 | 2:10 est. | What the agent receives: **C-1001 and the car, never a name**. Name added after approval. | **GDPR, live** |
 | 2:25 est. | His name, his new time on the **live timeline**. Another time? **Only his click moves it.** | **Complete workflow, GDPR** |
-| 2:45 est. | **One file, checked on every request.** The judges' table: **each capability, its tool type**. Each rule links to its code. | **Capability mapping** |
+| 2:45 est. | **One file, checked by the server's code, not the prompt.** The judges' table: **each capability, its tool type**. Each rule links to its code. | **Capability mapping** |
 | 3:00 est. | Maria confirmed on her phone: **two consents**. Car ready: **a third agent, no chat**, sends it through Infobip's WhatsApp server **over MCP**. **The only agent that ever gets a phone number**; every message has **a stop link**. A person approves every change. Questions? | **MCP, capability mapping (WhatsApp), GDPR's one exception** |
 
 **If it goes wrong, say:**

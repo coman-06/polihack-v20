@@ -108,8 +108,8 @@
       "estimateRon": 540,
       "estimateAccepted": true,
       "status": "scheduled",
-      "customerName": "Elena Mureșan",
-      "plate": "CJ 14 RBM"
+      "customerName": "C-1001",
+      "plate": ""
     },
     {
       "id": "J-102",
@@ -128,8 +128,8 @@
       "estimateRon": 250,
       "estimateAccepted": true,
       "status": "scheduled",
-      "customerName": "Cristian Bălan",
-      "plate": "CJ 21 CBL"
+      "customerName": "C-1004",
+      "plate": ""
     },
     {
       "id": "J-103",
@@ -148,8 +148,8 @@
       "estimateRon": 200,
       "estimateAccepted": true,
       "status": "scheduled",
-      "customerName": "Cristian Bălan",
-      "plate": "CJ 48 CBN"
+      "customerName": "C-1004",
+      "plate": ""
     },
     {
       "id": "J-104",
@@ -171,8 +171,8 @@
       "estimateRon": 1050,
       "estimateAccepted": true,
       "status": "scheduled",
-      "customerName": "Ramona Lazăr",
-      "plate": "CJ 52 RML"
+      "customerName": "C-1005",
+      "plate": ""
     },
     {
       "id": "J-105",
@@ -194,8 +194,8 @@
       "estimateRon": 2100,
       "estimateAccepted": true,
       "status": "scheduled",
-      "customerName": "Ana-Maria Tudose",
-      "plate": "CJ 77 ANT"
+      "customerName": "C-1003",
+      "plate": ""
     },
     {
       "id": "J-107",
@@ -217,8 +217,8 @@
       "estimateRon": 3550,
       "estimateAccepted": true,
       "status": "scheduled",
-      "customerName": "Dorin Neagu",
-      "plate": "CJ 39 DNE"
+      "customerName": "C-1006",
+      "plate": ""
     },
     {
       "id": "J-106",
@@ -239,8 +239,8 @@
       "estimateRon": 700,
       "estimateAccepted": false,
       "status": "scheduled",
-      "customerName": "Paul Sabău",
-      "plate": "CJ 05 PSB"
+      "customerName": "C-1010",
+      "plate": ""
     },
     {
       "id": "J-108",
@@ -262,8 +262,8 @@
       "estimateRon": 380,
       "estimateAccepted": true,
       "status": "scheduled",
-      "customerName": "Silvia Rus",
-      "plate": "CJ 26 SRU"
+      "customerName": "C-1011",
+      "plate": ""
     },
     {
       "id": "J-111",
@@ -285,8 +285,8 @@
       "estimateRon": 480,
       "estimateAccepted": false,
       "status": "scheduled",
-      "customerName": "Iulia Pârvu",
-      "plate": "CJ 63 IPV"
+      "customerName": "C-1007",
+      "plate": ""
     },
     {
       "id": "J-109",
@@ -311,8 +311,8 @@
       "estimateRon": 1050,
       "estimateAccepted": true,
       "status": "scheduled",
-      "customerName": "Vlad Iacob",
-      "plate": "CJ 08 VIA"
+      "customerName": "C-1002",
+      "plate": ""
     },
     {
       "id": "J-110",
@@ -334,8 +334,8 @@
       "estimateRon": 1650,
       "estimateAccepted": true,
       "status": "waiting_parts",
-      "customerName": "Horia Bota",
-      "plate": "CJ 84 HBT"
+      "customerName": "C-1012",
+      "plate": ""
     },
     {
       "id": "J-112",
@@ -357,8 +357,8 @@
       "estimateRon": 1300,
       "estimateAccepted": true,
       "status": "scheduled",
-      "customerName": "Tudor Hossu",
-      "plate": "CJ 90 THS"
+      "customerName": "C-1008",
+      "plate": ""
     },
     {
       "id": "J-113",
@@ -380,8 +380,8 @@
       "estimateRon": 1900,
       "estimateAccepted": true,
       "status": "scheduled",
-      "customerName": "Bogdan Crișan",
-      "plate": "CJ 19 BCR"
+      "customerName": "C-1013",
+      "plate": ""
     },
     {
       "id": "J-114",
@@ -403,8 +403,8 @@
       "estimateRon": 380,
       "estimateAccepted": false,
       "status": "waiting_parts",
-      "customerName": "Elena Mureșan",
-      "plate": "CJ 30 EMR"
+      "customerName": "C-1001",
+      "plate": ""
     },
     {
       "id": "J-115",
@@ -426,8 +426,8 @@
       "estimateRon": 280,
       "estimateAccepted": true,
       "status": "scheduled",
-      "customerName": "Gabriela Vlaicu",
-      "plate": "CJ 11 GVL"
+      "customerName": "C-1009",
+      "plate": ""
     }
   ]
 }

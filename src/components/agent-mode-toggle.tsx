@@ -41,7 +41,7 @@ export function AgentModeToggle() {
     toast(next ? "Scripted fallback on" : "AI agent back on", {
       id: "agent-mode",
       description: next
-        ? "The chat now runs the server's re-plan in a fixed order, with no AI model. It handles lift outages only."
+        ? "The chat now runs the server's re-plan in a fixed order, with no AI model. It handles lift outages and job updates only."
         : "Your next message goes to the AI agent.",
     });
   }
@@ -64,7 +64,7 @@ export function AgentModeToggle() {
       </TooltipTrigger>
       <TooltipContent>
         {on
-          ? "No AI model: lift outages run as a fixed script. Click to switch the AI agent back on."
+          ? "No AI model: lift outages and job updates run as a fixed script. Click to switch the AI agent back on."
           : "Switch to the scripted fallback (no AI model) if the agent misbehaves during the demo."}
       </TooltipContent>
     </Tooltip>

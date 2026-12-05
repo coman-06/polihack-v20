@@ -169,7 +169,7 @@ Two columns, plus one line at the bottom:
 
 | Experts | Failsafe test |
 | --- | --- |
-| The judges' Friday feedback changed our design: the agent never diagnoses | "30 labelled messages on the deployed site on Dec 4: 28/30 routed right, 4/4 safety cases and 4/4 traps sent to a mechanic, 0 diagnoses" (real, from section 4) |
+| The judges' Friday feedback changed our design: the agent never diagnoses | "30 labelled messages on the deployed site on Dec 5 (00:44 in Cluj): 28/30 routed right, 4/4 safety cases and 4/4 traps sent to a mechanic, 0 diagnoses" (real, from section 4) |
 
 Bottom line: "Next: a pilot with a real workshop."
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ToolCallStatus, useHumanInTheLoop } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import { ArrowRight, Ban, Check, CheckCircle2, ChevronRight, ClipboardCheck, Loader2, MessageSquareText, RotateCw, TriangleAlert } from "lucide-react";
@@ -10,6 +10,7 @@ import { shortDay } from "@/components/board/model";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useWaitingCard } from "@/components/waiting-card";
 
 interface ProposalView {
   id: string;
@@ -44,18 +45,41 @@ function ApprovalCard({
   const [attempt, setAttempt] = useState(0);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  /** The viewer isn't the lead mechanic (a mechanic reported the problem): they can't approve. */
+  const [needsLead, setNeedsLead] = useState(false);
+  /** The plan couldn't load and the person closed the card: the agent was told, the chat goes on. */
+  const [dismissed, setDismissed] = useState(false);
+  const respondRef = useRef(respond);
+  useEffect(() => {
+    respondRef.current = respond;
+  });
+  const toldAgent = useRef(false);
+  useWaitingCard(!!respond && !needsLead && !dismissed);
 
   useEffect(() => {
     let alive = true;
     fetch(`/api/proposals/${proposalId}`)
       .then(async (r) => {
+        if (r.status === 403) {
+          // Answer the agent, so the chat doesn't wait forever on a card nobody here can use.
+          if (alive) setNeedsLead(true);
+          if (toldAgent.current) return null;
+          toldAgent.current = true;
+          await respondRef.current?.({
+            decision: "needs_lead_mechanic",
+            proposalId,
+            nextStep:
+              "Nothing changed and nobody was notified: the lead mechanic has not seen this plan. Reply with one short sentence: only the lead mechanic can approve a new plan, so the mechanic should ask them to report the problem from their own chat. Never say you asked or told the lead mechanic, and never say you will apply it later. Do not call apply_proposal and draw no options cards.",
+          });
+          return null;
+        }
         if (!r.ok) throw new FriendlyError(r.status === 404 ? "This proposal no longer exists." : httpFailure(r.status));
         const body = await r.json().catch(() => null);
         if (!body || !Array.isArray(body.changes)) throw new FriendlyError("The workshop server sent an unreadable proposal.");
         return body as ProposalView;
       })
       .then((p) => {
-        if (!alive) return;
+        if (!alive || !p) return;
         setProposal(p);
         setLoadError(null);
       })
@@ -110,6 +134,17 @@ function ApprovalCard({
     });
   }
 
+  if (needsLead)
+    return (
+      <div role="status" className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
+        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
+        <p className="min-w-0 flex-1">
+          <span className="font-medium">Only the lead mechanic can approve a new plan.</span>{" "}
+          <span className="text-muted-foreground">Nothing has changed. Ask the lead mechanic to report the problem from their own chat.</span>
+        </p>
+      </div>
+    );
+
   if (loadError)
     return (
       <div role="alert" className="flex flex-wrap items-start gap-x-2 gap-y-2 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-sm">
@@ -118,18 +153,37 @@ function ApprovalCard({
           <span className="font-medium text-red-700 dark:text-red-400">Couldn&apos;t load the new plan.</span>{" "}
           <span className="text-muted-foreground">{loadError} Nothing has been decided.</span>
         </p>
-        <Button
-          size="sm"
-          variant="outline"
-          className="max-sm:h-11"
-          onClick={() => {
-            setLoadError(null);
-            setAttempt((n) => n + 1);
-          }}
-        >
-          <RotateCw data-icon="inline-start" aria-hidden />
-          Try again
-        </Button>
+        {dismissed ? null : (
+          <Button
+            size="sm"
+            variant="outline"
+            className="max-sm:h-11"
+            onClick={() => {
+              setLoadError(null);
+              setAttempt((n) => n + 1);
+            }}
+          >
+            <RotateCw data-icon="inline-start" aria-hidden />
+            Try again
+          </Button>
+        )}
+        {respond && !dismissed ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="max-sm:h-11"
+            onClick={() => {
+              setDismissed(true);
+              void respond({
+                decision: "not_shown",
+                proposalId,
+                nextStep: "The approval card couldn't load the plan, so nothing was decided and nothing changed. Say so in one short sentence and offer to draft the plan again. Do not call apply_proposal.",
+              });
+            }}
+          >
+            Dismiss
+          </Button>
+        ) : null}
       </div>
     );
   if (!proposal) return <ApprovalSkeleton />;

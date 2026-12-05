@@ -41,11 +41,12 @@ export default function TermsPage() {
           <p className="text-muted-foreground">
             The front desk is an AI assistant (Anthropic&apos;s Claude model). It works with references like{" "}
             <span className="font-mono text-sm text-foreground">C-1042</span> and your car&apos;s make, model and year. It
-            never sees your name, phone number, email or plate.
+            never gets your name, phone number, email or plate from our records. What you type into the chat reaches
+            it as you typed it, so leave those out.
           </p>
           <p className="text-muted-foreground">
             If you turn on WhatsApp updates (at sign-up or in your account) and confirm them on WhatsApp, a separate
-            notifier assistant on our server receives your phone number once for each update it sends you, and nothing
+            notifier assistant on our server (it also runs on Anthropic&apos;s Claude model) receives your phone number once for each update it sends you, and nothing
             else personal. The chat assistants never do.
           </p>
         </section>

@@ -134,7 +134,7 @@ export function StaffAssistant({ firstName, role }: { firstName: string; role: "
         <p className="max-w-[62ch] text-pretty text-muted-foreground">
           {role === "lead"
             ? "Report a broken lift or a mechanic who's off, find a part, or ask what to check on a job. Nothing changes until you approve it."
-            : "Tell it how your job is going, report a broken lift, find a part, or ask what to check on a job. You confirm your own job updates; anything else waits for the lead mechanic."}
+            : "Tell it how your job is going, report a broken lift, find a part, or ask what to check on a job. You confirm your own job updates; a new plan needs the lead mechanic's approval."}
         </p>
       </header>
 

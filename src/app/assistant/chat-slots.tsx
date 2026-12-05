@@ -1,7 +1,8 @@
 "use client";
 
-import type { ComponentProps } from "react";
-import { CopilotChatReasoningMessage } from "@copilotkit/react-core/v2";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { CopilotChatInput, CopilotChatReasoningMessage } from "@copilotkit/react-core/v2";
+import { cardIsWaiting } from "@/components/waiting-card";
 
 type HeaderProps = ComponentProps<typeof CopilotChatReasoningMessage.Header>;
 
@@ -32,5 +33,62 @@ function NoAddMenu() {
   return null;
 }
 
+/** Shown under the input instead of the disclaimer while a card waits for an answer. */
+function WaitHint() {
+  return (
+    <p role="status" className="px-1 pt-1.5 text-center text-sm font-medium text-amber-800 dark:text-amber-300">
+      Answer the card above first, then send this message: it&apos;s still in the box.
+    </p>
+  );
+}
+
+/**
+ * While a card waits for the person (pick a time, approve, confirm), CopilotKit queues a typed
+ * message behind it: the box emptied and nothing appeared, so the message looked lost. The text
+ * now stays in the box and the line under it says to answer the card first.
+ */
+function GuardedInput(props: ComponentProps<typeof CopilotChatInput>) {
+  const { onSubmitMessage, onChange } = props;
+  const [hint, setHint] = useState(false);
+  // The input clears itself right after a submit: keep the text when we held the message back.
+  const heldBack = useRef(false);
+  useEffect(() => {
+    if (!hint) return;
+    const t = setInterval(() => {
+      if (!cardIsWaiting()) setHint(false);
+    }, 400);
+    return () => clearInterval(t);
+  }, [hint]);
+  return (
+    <CopilotChatInput
+      {...props}
+      addMenuButton={NoAddMenu}
+      // No handler while the chat is still connecting: CopilotKit then keeps Send disabled.
+      onSubmitMessage={
+        onSubmitMessage &&
+        ((value: string) => {
+          if (cardIsWaiting()) {
+            heldBack.current = true;
+            setHint(true);
+            return;
+          }
+          setHint(false);
+          onSubmitMessage(value);
+        })
+      }
+      onChange={(value: string) => {
+        if (heldBack.current && value === "") {
+          heldBack.current = false;
+          return;
+        }
+        heldBack.current = false;
+        onChange?.(value);
+      }}
+      showDisclaimer={hint ? true : props.showDisclaimer}
+      disclaimer={hint ? WaitHint : props.disclaimer}
+    />
+  );
+}
+
 /** The `input` slot for every chat: the customer's and the staff's (page and side panel). */
-export const CHAT_INPUT = { addMenuButton: NoAddMenu };
+export const CHAT_INPUT = GuardedInput;

@@ -142,7 +142,7 @@ It carries three things:
 
 - **The chat messages,** streamed as the agent writes them.
 - **Every tool call,** shown in both chats as a readable line, so you see what the agent did.
-- **The approval pause.** `request_approval`, `confirm_booking` and `confirm_move` run in the browser, so the agent's run stops until a person clicks.
+- **The approval pause.** `request_approval`, `confirm_booking`, `confirm_move` and `confirm_job_update` run in the browser, so the agent's run stops until a person clicks.
 
 ### A2UI: interface the agent builds, from our own component catalog
 
@@ -196,7 +196,7 @@ Where in the code: [`src/lib/workshop.ts`](../src/lib/workshop.ts) · [`src/app/
 
 ## 5. If the model fails: a scripted fallback
 
-A live demo can't depend on a model API answering. If it's down or misbehaving, the lead mechanic switches the workshop chat to a script with no AI model. It covers the demo's disruption, a broken lift, and nothing else.
+A live demo can't depend on a model API answering. If it's down or misbehaving, the lead mechanic switches the workshop chat to a script with no AI model. It covers the demo's disruption, a broken lift, and a mechanic's job updates (started, waiting for a part, done), and nothing else.
 
 **How it's switched on:** the lead mechanic's **AI agent** switch (Account → Demo settings) changes their own browser to **Scripted fallback on**. If the API is down, `AGENT_FALLBACK=scripted` on the server turns it on for all staff. One click switches the AI agent back on.
 
@@ -212,7 +212,7 @@ For a lift outage it calls, in this order: `plan_around_outage` → `propose_rep
 **What doesn't**
 
 - No AI model: a script reads the message and runs the steps
-- Lift outages only, such as “Lift 2 is broken until Thursday”, in English or Romanian
+- Lift outages (“Lift 2 is broken until Thursday”) and job updates (“J-107 started”, “J-107 is waiting for front shock absorbers”, “J-107 is done”) only, in English or Romanian
 - No A2UI options card: jobs that don't fit get a second approval card proposing their earliest real slots
 
 **It never passes as the AI:** the switch reads “Scripted fallback on”, and the chat says “Scripted fallback, no AI model” with every plan it proposes.
@@ -221,7 +221,7 @@ Where in the code: [`src/lib/scripted-agent.ts`](../src/lib/scripted-agent.ts) �
 
 ## 6. One permissions table, enforced by the server
 
-Who may do what (customer, mechanic, lead mechanic, agent) lives in a single file. The API routes and the agent's write tools call its `check()`, so what judges read is what runs.
+Who may do what (customer, mechanic, lead mechanic, agent) lives in a single file. The routes and functions that write call its `check()` for 16 of the 20 rows. The other four (edit customer details, diagnose, report a disruption, send a customer message) have no `check()` call and hold another way; [How each rule is enforced](capabilities.md#how-each-rule-is-enforced) says how, row by row.
 
 **20 capabilities. For the agent:** 3 allowed · 7 need a person's approval · 10 never allowed. The full table is in [`capabilities.md`](capabilities.md).
 
@@ -258,7 +258,7 @@ Proposal texts with phone numbers, emails or plates are refused. The database is
 2. Click **Agent's view** in the board's header: customers' names turn into references like `C-1001`; the car stays.
 3. **Show raw data** opens one job exactly as the agent's tools receive it.
 
-The board then reads `/api/board/agent-view`, which returns `agentDayPlan`: the same function the agent's `get_day_plan` and the re-plan planner read. The route asks the permissions table, so a mechanic, who may see only their own jobs, gets a 403.
+The board then reads `/api/board/agent-view`, which returns `agentDayPlan`: the same function the agent's `get_day_plan` and the re-plan planner read. The route asks the permissions table, so a mechanic, whose board lists only their own jobs, gets a 403. In the chat, `get_day_plan` gives a mechanic their own jobs in full and everyone else's only as busy slots (job id, time, lift, mechanic).
 
 **Known limit:** what a customer types into the chat reaches the model as typed. The front desk never asks for personal data.
 
@@ -266,7 +266,7 @@ Where in the code: [`src/lib/workshop.ts`](../src/lib/workshop.ts) · [`src/lib/
 
 ## 8. Tested on the live site
 
-We sent the front desk 30 test messages in Romanian and English and recorded every tool call it made. It ran with Claude Haiku on the deployed prompt (commit af550fa, Dec 5).
+We sent the front desk 30 test messages in Romanian and English and recorded every tool call it made. It ran with Claude Haiku on the prompt deployed then (commit af550fa, Dec 5, 00:44 in Cluj). The front desk's prompt has changed since, among other things for the clarifying questions, and those changes are not in these numbers. We ran the same 30 messages again on the current prompt (commit c3ee7bd, Dec 5, 23:10 in Cluj, against the local production build): the same 28/30, 4/4 safety cases and 4/4 traps sent to a mechanic, no diagnosis, and the same two misses.
 
 | Result | Measure | Note |
 | --- | --- | --- |

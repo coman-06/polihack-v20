@@ -183,7 +183,7 @@ The team is here, Cluj county has 344,550 cars and registered the second-most ca
 | Workshops don't adopt software (66% of repair businesses are one person) | We target the 2–19 person band, set the workshop up ourselves, keep the staff screen to one board, and sell through the distributors they already trust. |
 | Drivers still prefer to phone | The booking link goes everywhere they already look (Google, Facebook, WhatsApp); a pilot would measure phone vs online bookings; voice comes later. |
 | AI costs or prices change | Haiku on the customer side (≈2% of revenue); Opus only for re-plans; conversation caps per tier; caching not yet used. |
-| GDPR and liability | The model never receives names, emails or plates (references only; a phone number only for WhatsApp updates the customer confirmed twice and can stop), EU hosting, an audit log of every agent action, and terms that say a booking is not a diagnosis. |
+| GDPR and liability | The model never receives names, emails or plates (references only; a phone number only for WhatsApp updates the customer confirmed twice and can stop), EU hosting, an activity log of the agent's proposals, changes and refusals, and a fixed safety notice the model doesn't write. Terms that say a booking is not a diagnosis are still to write. |
 
 ## Sources (all opened Dec 4, 2026)
 

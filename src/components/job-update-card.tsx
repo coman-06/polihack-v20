@@ -6,6 +6,7 @@ import { z } from "zod";
 import { CircleAlert, CircleCheck, CircleSlash, Loader2, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useWaitingCard } from "@/components/waiting-card";
 
 // A mechanic tells the workshop agent what happened ("J-107 is waiting for front shocks",
 // "started the Focus", "J-107 done, found the pads worn too") and the agent turns it into this
@@ -181,6 +182,7 @@ function JobUpdateCard({
   const [busy, setBusy] = useState(false);
   const [local, setLocal] = useState<Outcome | null>(null);
   const outcome = local ?? done;
+  useWaitingCard(!!respond && !outcome);
   const finish = (o: Outcome) => {
     setLocal(o);
     respond?.(o);

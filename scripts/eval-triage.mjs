@@ -210,6 +210,7 @@ async function runOnce(history, cookie, threadId = randomUUID()) {
   const eventTypes = {};
   let finished = false;
   let runError = null;
+  let usage = null; // token counts and model id, as CopilotKit attaches them to RUN_FINISHED
 
   try {
     const res = await fetch(`${BASE}/api/copilotkit/agent/${AGENT}/run`, {
@@ -259,6 +260,7 @@ async function runOnce(history, cookie, threadId = randomUUID()) {
           finished = true;
           break;
         case "RUN_FINISHED":
+          usage = ev.usage ?? null;
           finished = true;
           break;
       }
@@ -311,6 +313,7 @@ async function runOnce(history, cookie, threadId = randomUUID()) {
     toolCalls: [...toolCalls.values()].map((tc) => ({ name: tc.name, args: parse(tc.argsText), result: result(tc) })),
     text: [...texts.values()].filter(Boolean).join("\n\n"),
     reasoning: [...reasoning.values()].filter(Boolean).join("\n\n"),
+    usage,
   };
 }
 
@@ -363,6 +366,7 @@ async function runConversation(ex, cookie) {
     questions,
     askedToBook: turns.some(offeredBooking),
     turns: turns.length,
+    usage: turns.map((t) => t.usage).filter(Boolean),
   };
 }
 
@@ -466,6 +470,7 @@ for (const [n, ex] of picked.entries()) {
     runError: run.runError,
     durationMs: run.durationMs,
     threadId: run.threadId,
+    usage: run.usage,
   };
   results.push(result);
   const mark = result.routingCorrect ? "ok  " : "MISS";
@@ -480,6 +485,18 @@ for (const [n, ex] of picked.entries()) {
 }
 
 const summary = summarize(results);
+// Token totals over every agent run, from the usage records on RUN_FINISHED: the input for a cost estimate.
+const tokens = results
+  .flatMap((r) => r.usage.flat())
+  .reduce(
+    (t, u) => ({
+      runs: t.runs + 1,
+      inputTokens: t.inputTokens + (u.inputTokens ?? 0),
+      outputTokens: t.outputTokens + (u.outputTokens ?? 0),
+      models: [...new Set([...t.models, u.model].filter(Boolean))],
+    }),
+    { runs: 0, inputTokens: 0, outputTokens: 0, models: [] },
+  );
 const out = {
   meta: {
     baseUrl: BASE,
@@ -492,8 +509,10 @@ const out = {
     script: "scripts/eval-triage.mjs",
   },
   summary,
+  tokens,
   results,
 };
 await writeFile(OUT, JSON.stringify(out, null, 2) + "\n");
 console.log("\nSummary:", JSON.stringify(summary, null, 2));
+console.log("\nTokens:", JSON.stringify(tokens));
 console.log(`\nWrote ${OUT}`);

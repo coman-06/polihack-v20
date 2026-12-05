@@ -174,6 +174,19 @@ export async function agentDayPlan(day: string): Promise<DayPlan<AgentJob>> {
   return { day, ...stat, jobs: (jobs.data as unknown as JobRow[]).map(toAgentJob) };
 }
 
+/**
+ * May this staff member read this job (its brief, parts, tester readings, timeline)? The capability
+ * table decides (board.view): the lead mechanic reads every job, a mechanic only their own.
+ * "missing": no such job, which the caller reports as it already does.
+ */
+export async function staffMayReadJob(user: { role: Role; mechanicId?: string }, jobId: string): Promise<"yes" | "no" | "missing"> {
+  if (check(user.role, "board.view").ok) return "yes";
+  const { data, error } = await db().from("jobs").select("mechanic_id").eq("id", jobId.trim().toUpperCase()).maybeSingle();
+  if (error) throw error;
+  if (!data) return "missing";
+  return check(user.role, "board.view", { own: Boolean(user.mechanicId) && data.mechanic_id === user.mechanicId }).ok ? "yes" : "no";
+}
+
 /** The day plan for the advisor's board, including customer names and plates. */
 export async function advisorBoard(day: string, role: Role, mechanicId?: string): Promise<DayPlan<BoardJob>> {
   const view = check(role, "board.view", { own: true });
@@ -210,7 +223,11 @@ export async function logActivity(entry: {
   allowed: boolean;
   detail?: string;
 }) {
-  const { error } = await db().from("activity_log").insert(entry);
+  // Targets can come straight from a URL: a control character (J-101%00) made the insert fail
+  // and the row was lost, and a 3,000-character id was stored whole. `detail` keeps its length:
+  // briefs and parts reports are saved in it as JSON.
+  const row = { ...entry, target: entry.target?.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 80), detail: entry.detail?.replace(/\u0000/g, "") };
+  const { error } = await db().from("activity_log").insert(row);
   if (error) console.error("activity_log insert failed", error.message);
 }
 
@@ -316,16 +333,92 @@ export async function validatePlan(
   return [...new Set(problems)];
 }
 
-const PERSONAL_DATA = [
-  /(?:\+40|\b0)\s?7\d{2}[\s.-]?\d{3}[\s.-]?\d{3}\b/, // Romanian mobile numbers (not dates or times)
-  /[\w.+-]+@[\w-]+\.[\w.]+/, // emails
-  /\b[A-Z]{1,2}\s?\d{2,3}\s?[A-Z]{3}\b/, // Romanian plates
-];
+// Free text must not carry a phone number, an email or a number plate (it can reach an agent).
+// Mobiles and landlines with +40 / 0040 / 40 / 0 and any grouping; emails, also "(at)"; plates in
+// capitals with any separator, and in any case when they start with a real county code.
+// A name cannot be recognised by a pattern: see docs/capabilities.md.
+const PHONE = /(?:(?:\+|\b00)40[\s.()/-]{0,2}|(?<!\d)40(?=7\d{8}(?!\d))|(?<![\d.,])\(?0)[237](?:[\s.()/-]{0,2}\d){8}(?!\d)/;
+const EMAIL = /[^\s@]+\s*(?:@|\(at\)|\[at\])\s*[^\s@]+\.[a-z]{2,}/i;
+const PLATE_UPPER = /(?<![A-Za-z0-9])[A-Z]{1,2}[\s.-]{0,2}\d{2,3}[\s.-]{0,2}[A-Z]{3}(?![A-Za-z0-9])/;
+const COUNTY = "AB|AR|AG|BC|BH|BN|BT|BV|BR|BZ|CS|CL|CJ|CT|CV|DB|DJ|GL|GR|GJ|HR|HD|IL|IS|IF|MM|MH|MS|NT|OT|PH|SM|SJ|SB|SV|TR|TM|TL|VS|VL|VN|B";
+const PLATE_ANYCASE = new RegExp(String.raw`(?<![A-Za-z0-9])(?:${COUNTY})[\s.-]{0,2}\d{2,3}[\s.-]{0,2}[A-Z]{3}(?![A-Za-z0-9])`, "gi");
+// "is 30 min", "if 20 min", "1 hr 30 min", "vs 450 RON": not plates from Iasi, Ilfov, Harghita or Vaslui.
+const ENGLISH_IS = /^(?:is|if|hr|vs|b)\s+\d+\s+[a-z]{3}$/i;
+// A date with a time after it ("07.12.2026 08:00") must not read as a phone number. Times with
+// dots count only in a range ("10.30-13.30") or right after a day and month ("07.12 10.30").
+const DATES =
+  /\b\d{1,2}[./-]\d{1,2}[./-]\d{4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}:\d{2}\b|\b\d{1,2}\.\d{2}\s?-\s?\d{1,2}\.\d{2}\b|\b\d{1,2}\.\d{1,2}\.?\s+\d{1,2}\.\d{2}\b/g;
 
 /** Rejects free text that looks like it carries personal data. */
-export function containsPersonalData(text: string): boolean {
-  return PERSONAL_DATA.some((re) => re.test(text));
+export function containsPersonalData(input: string): boolean {
+  // Our own references (J-110, P-18) are not plates: "J-110 ABS" must pass.
+  const text = input.replace(DATES, " ").replace(/\b[JCPLMV]-\d+\b/g, " ");
+  if (PHONE.test(text) || EMAIL.test(text) || PLATE_UPPER.test(text)) return true;
+  for (const m of text.matchAll(PLATE_ANYCASE)) if (!ENGLISH_IS.test(m[0])) return true;
+  return false;
 }
+
+// The one customer a text is about. A pattern can't recognise a name, but the server knows whose
+// job it is, so free text is compared with that customer's own name, phone, email and plates.
+// Server only: none of these details reach a model.
+
+/** Lower case, accents folded: "MUREȘAN" -> "muresan". */
+const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+
+/** The parts of a name worth matching: three letters or more ("Ana", "Pop"), accents folded. */
+const nameParts = (name: string) => fold(name).split(/[^a-z]+/).filter((p) => p.length >= 3);
+
+export interface CustomerDetails {
+  name: string;
+  phone?: string | null;
+  email?: string | null;
+  plates?: (string | null | undefined)[];
+}
+
+/**
+ * True when the text holds a part of this customer's name (a whole word, any case, with or
+ * without accents: "Ion" inside "Ionescu" doesn't count), their phone number, email or a plate.
+ */
+export function mentionsCustomer(text: string, c: CustomerDetails): boolean {
+  const t = fold(text);
+  if (nameParts(c.name).some((p) => new RegExp(`(?<![a-z])${p}(?![a-z])`).test(t))) return true;
+  // The national number, without +40 / 0040 / 0, anywhere among the text's digits.
+  const phone = (c.phone ?? "").replace(/\D/g, "").replace(/^(?:00)?40/, "").replace(/^0/, "");
+  if (phone.length >= 8 && text.replace(/\D/g, "").includes(phone)) return true;
+  if (c.email?.trim() && t.includes(fold(c.email.trim()))) return true;
+  const squashed = text.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  return (c.plates ?? []).some((p) => {
+    const s = (p ?? "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    return s.length >= 5 && squashed.includes(s);
+  });
+}
+
+/**
+ * Every part of the customer's name becomes `placeholder` ("Mureșan", "Muresan" and "MUREȘAN"
+ * alike; "Ion" inside "Ionescu" stays). For text that is already stored.
+ */
+export function maskCustomer(text: string, name: string, placeholder: string): string {
+  const parts = nameParts(name).sort((a, b) => b.length - a.length);
+  if (!parts.length) return text;
+  // On the decomposed text, so each letter may carry accents; composed again at the end. One pass,
+  // so a placeholder put in is never matched again.
+  const word = (p: string) => [...p].map((ch) => `[${ch}${ch.toUpperCase()}]\\p{M}*`).join("");
+  const re = new RegExp(`(?<![\\p{L}\\p{M}])(?:${parts.map(word).join("|")})(?![\\p{L}\\p{M}])`, "gu");
+  return text.normalize("NFD").replace(re, () => placeholder).normalize("NFC");
+}
+
+/** A job's car and its customer, read only to check free text about the job (never sent anywhere). */
+const JOB_CAR = "vehicle:vehicles(make, model, plate, customer:customers(name, phone, email))";
+type JobCar = {
+  make: string;
+  model: string;
+  plate: string | null;
+  customer: { name: string; phone: string | null; email: string | null } | null;
+};
+
+/** Text for this job's customer that names them or holds a placeholder, which the server would fill in. */
+const namesCustomer = (text: string, car: JobCar) =>
+  text.includes("{{") || mentionsCustomer(text, { name: car.customer?.name ?? "", phone: car.customer?.phone, email: car.customer?.email, plates: [car.plate] });
 
 export async function createReplanProposal(input: {
   summary: string;
@@ -335,7 +428,7 @@ export async function createReplanProposal(input: {
   const perm = check("agent", "job.replan");
   if (!perm.ok) return { ok: false, problems: [perm.reason] };
 
-  const texts = [input.summary, ...input.changes.map((c) => c.messageDraft ?? "")];
+  const texts = [input.summary, input.outage?.reason ?? "", ...input.changes.map((c) => c.messageDraft ?? "")];
   if (texts.some(containsPersonalData)) {
     await logActivity({ actor: "agent", action: "propose_replan", allowed: false, detail: "Rejected: text contained personal data" });
     return { ok: false, problems: ["Texts must not contain phone numbers, emails or plates. Use {{customer_name}} in messages."] };
@@ -1021,7 +1114,7 @@ export async function setJobStatus(
 ): Promise<{ ok: true } | { ok: false; reason: string; code: number }> {
   const { data: job, error } = await db()
     .from("jobs")
-    .select("id, mechanic_id, status, vehicle:vehicles(make, model)")
+    .select(`id, mechanic_id, status, ${JOB_CAR}`)
     .eq("id", jobId)
     .maybeSingle();
   if (error || !job) return { ok: false, reason: `No job ${jobId}.`, code: 404 };
@@ -1031,6 +1124,7 @@ export async function setJobStatus(
     await logActivity({ actor: user.role, action: "update_job_status", target: jobId, allowed: false, detail: perm.reason });
     return { ok: false, reason: perm.reason, code: 403 };
   }
+  const car = (job as unknown as { vehicle: JobCar }).vehicle;
 
   const word = (s: string) => STATUS_WORDS[s] ?? s;
   const next = STATUS_NEXT[job.status];
@@ -1042,7 +1136,7 @@ export async function setJobStatus(
   // Which part it waits for, in a few words; it shows in the customer's timeline.
   const part = status === "waiting_parts" && note ? note.trim().replace(/\s+/g, " ") : "";
   if (part.length > 80) return { ok: false, reason: "Name the part in 80 characters or fewer.", code: 400 };
-  if (part && containsPersonalData(part)) {
+  if (part && (containsPersonalData(part) || namesCustomer(part, car))) {
     return { ok: false, reason: "Write only which part it's waiting for, without names or phone numbers.", code: 400 };
   }
 
@@ -1052,7 +1146,6 @@ export async function setJobStatus(
   if (!saved?.length) return { ok: false, reason: `${jobId} changed a moment ago. Refresh and try again.`, code: 409 };
   await logActivity({ actor: user.role, action: "update_job_status", target: jobId, allowed: true, detail: `${job.status} -> ${status}${part ? `: ${part}` : ""}` });
 
-  const car = (job as unknown as { vehicle: { make: string; model: string } }).vehicle;
   if (status === "done") {
     await queueMessage(jobId, `Hello {{customer_name}}, your ${car.make} ${car.model} is ready for pickup.`);
   } else if (status === "waiting_parts") {
@@ -1092,7 +1185,7 @@ export async function addJobNote(
   if (clean.length > 200) return { ok: false, reason: "Keep the update under 200 characters.", code: 400 };
   const { data: job, error } = await db()
     .from("jobs")
-    .select("id, mechanic_id, status, vehicle:vehicles(make, model)")
+    .select(`id, mechanic_id, status, ${JOB_CAR}`)
     .eq("id", jobId)
     .maybeSingle();
   if (error || !job) return { ok: false, reason: `No job ${jobId}.`, code: 404 };
@@ -1105,8 +1198,12 @@ export async function addJobNote(
   if (containsPersonalData(clean)) {
     return { ok: false, reason: "Leave out names, phone numbers, emails and plates: the update is about the car.", code: 400 };
   }
+  const car = (job as unknown as { vehicle: JobCar }).vehicle;
+  // The note goes into the customer's timeline and message, which the front desk and notifier agents read.
+  if (namesCustomer(clean, car)) {
+    return { ok: false, reason: "Leave the customer's name out: the message already greets them.", code: 400 };
+  }
   await logActivity({ actor: user.role, action: "job_note", target: jobId, allowed: true, detail: clean });
-  const car = (job as unknown as { vehicle: { make: string; model: string } }).vehicle;
   await queueMessage(jobId, `Hello {{customer_name}}, an update about your ${car.make} ${car.model}: ${clean}`);
   return { ok: true };
 }

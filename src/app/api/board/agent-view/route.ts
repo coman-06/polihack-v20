@@ -12,7 +12,8 @@ export async function GET(request: Request) {
   if (!isStaff(user)) return NextResponse.json({ error: "Sign in as workshop staff" }, { status: 401 });
   const view = check(user.role, "board.view");
   if (!view.ok) return NextResponse.json({ error: view.reason }, { status: 403 });
-  const day = new URL(request.url).searchParams.get("day") ?? today();
+  const asked = new URL(request.url).searchParams.get("day");
+  const day = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : today();
   try {
     return NextResponse.json(await agentDayPlan(day));
   } catch (e) {

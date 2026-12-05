@@ -102,7 +102,7 @@ Validation and market each get a full slide, sized to their weight. Don't cut sl
 
 **Headline:** When Lift 2 goes down, the agent re-plans the affected jobs in seconds, and nothing changes until the lead mechanic approves.
 
-- A mechanic reports "Lift 2 is down"; the agent reads the day, moves the affected jobs to lifts and mechanics with the right skills and shifts, and drafts a message for each affected customer.
+- The lead mechanic reports "Lift 2 is down"; the agent reads the day, moves the affected jobs to lifts and mechanics with the right skills and shifts, and drafts a message for each affected customer.
 - The run pauses on an approval card (human in the loop); the lead mechanic approves, and the board updates and the messages are queued.
 - A job that can't fit today isn't forced: the agent shows it as a card with 2–3 real options to choose from.
 
@@ -150,14 +150,14 @@ Validation and market each get a full slide, sized to their weight. Don't cut sl
 
 ### 9. Validation: experts and a test (35 s)
 
-**Headline:** We checked the design with domain experts and the failsafe on the deployed site on Dec 4; a pilot with a real workshop is next.
+**Headline:** We checked the design with domain experts and the failsafe on the deployed site on Dec 5 (00:44 in Cluj); a pilot with a real workshop is next.
 
 Two columns, one number each (built from [`validation.md`](validation.md) section 3.5; only real numbers):
 - **Experts:** the judges' Friday feedback changed the design: the agent never diagnoses (slide 4).
 - **Failsafe test (done):** 30 labelled messages through the live front desk on Claude Haiku 5.5: **28/30 routed correctly, 4/4 safety cases and 4/4 traps sent to a mechanic, 0 diagnoses.** Both misses were safe: the customer named a car that isn't on their account, and the agent asked which car before booking.
 - Bottom line: no interviews yet; what a pilot with a real workshop would measure: minutes a day on the phone, re-plans a week, and how often the lead approves a plan unchanged.
 
-**Speaker note:** "We tested the rule you gave us on thirty labelled messages through the deployed site on Dec 4: it never sent a safety case to a booking. Next, a pilot with a real workshop."
+**Speaker note:** "We tested the rule you gave us on thirty labelled messages through the deployed site on the first night: it never sent a safety case to a booking. Next, a pilot with a real workshop."
 
 **Covers:** Validation.
 
@@ -211,7 +211,7 @@ It can only price jobs that match the closed service catalog, and the price is a
 The agent does the work, not just the talking: it reads the workshop's day, saves proposals, waits for approval and writes the new plan to the database. Remove the agent and the workshop has no front desk; remove a chatbot from an ordinary app and nothing breaks.
 
 **3. What stops a customer from abusing the agent?**
-The agent can't do anything the capability table forbids, and the server checks every tool call, not the prompt. Anything that changes the day needs a human's confirmation, and the agent may never cancel, approve or change an accepted estimate.
+The agent can't do anything the capability table forbids, and the server, not the prompt, checks every tool that changes the workshop's plan. Anything that changes the day needs a human's confirmation, and the agent may never cancel, approve or change an accepted estimate.
 
 **4. Why remove the advisor?**
 Many small independent workshops don't have one: Romania's 20,848 repair businesses have three people each on average (Eurostat 2024), so whoever is free answers the phone, often a mechanic between repairs. Even large US service brands with staff on the phones drop nearly 30% of service calls (Marchex), so we don't replace a person; we give the workshop a front desk that is always on, and the mechanics keep every real decision.
@@ -229,7 +229,7 @@ Yes: Allo, an AI phone receptionist, has "never diagnose" in its example setup a
 The server checks every proposed change against mechanics' skills and shifts, lift types, outages and overlaps, and sends the problems back to the agent to fix. Nothing reaches the board until the plan passes and the lead mechanic approves it.
 
 **9. What happens if the AI is down?**
-The workshop still works by hand: the lead mechanic has every capability the agent has, without needing approval. The app falls back to the demo data so no screen is ever blank.
+The workshop chat switches to a scripted fallback with no AI model, for broken lifts and mechanics' job updates, with the same approvals. The customer chat has none: it says the assistant couldn't answer and that nothing was booked. The board, the mechanics' buttons and My car don't need the model.
 
 **10. Why AG-UI and A2UI and not A2A?**
 Our two chat agents, the front desk and the workshop agent, serve different people and never talk to each other, so the protocols that matter are agent-to-interface ones: AG-UI for the live stream and the approval pause, A2UI for the cards the agent draws. A2A connects agents to other agents; we'd add it when the parts finder talks to a supplier's agent. MCP Apps serve UI from an MCP server in an iframe; our cards are our own components or A2UI from our catalog (qa-bank Q4). We do use plain MCP: the WhatsApp notifier calls Infobip's hosted MCP server.
@@ -250,7 +250,7 @@ One recovered oil change (350–750 RON in our catalog) or two diagnostic appoin
 Under half a US cent per customer conversation on Claude Haiku 5.5 ($0.0025–0.004 for 15–30k input and 2k output tokens), about 10 RON a month for a workshop doing 15 jobs a day. On Opus for everything it would be up to 407 RON, which is why we tested the failsafe on Haiku and it passed.
 
 **16. How did you validate this in 48 hours?**
-Two ways: the judges' feedback as domain experts changed our design on Friday, and we ran 30 labelled messages through the deployed site on Dec 4: 28/30 routed correctly, all safety cases and traps went to a mechanic. We did no interviews; a pilot with a real workshop is the next step.
+Two ways: the judges' feedback as domain experts changed our design on Friday, and we ran 30 labelled messages through the deployed site on the first night (00:44 on Dec 5): 28/30 routed correctly, all safety cases and traps went to a mechanic. We did no interviews; a pilot with a real workshop is the next step.
 
 **17. What stops AutoLeap or Allo from adding this?**
 Nothing, and if they do, it proves the idea. Today neither page mentions re-planning a disrupted day or Romanian, and both hand the hard part to the shop's staff (Allo transfers car-status and estimate calls to the service advisor; AutoLeap AIR forwards callers who need a person). We start where they don't: a workshop with no front desk, a diagnosis rule built in for every workshop and measured, Romanian and RON, and the parts distributors that already visit these workshops every day.
