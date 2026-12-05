@@ -100,13 +100,13 @@ Almost never by the prompt. A rule holds because the server calls `check()`, bec
 
 ### Mark a job as started, waiting for parts or done · agent: Never
 
-- **People:** setJobStatus calls check() for job.update_status with “own” set only when the job is the mechanic's; refusals are logged. The part a job waits for is at most 80 characters and is refused if it contains personal data. Each step appears in the customer's timeline, which the timeline route shows only to the booking's own customer, or to staff. The mechanic panel has only Start and Done for now; the waiting-for-parts button is not built yet.
+- **People:** setJobStatus calls check() for job.update_status with “own” set only when the job is the mechanic's; refusals are logged. The part a job waits for is at most 80 characters and is refused if it contains a phone number, email or plate. Each step appears in the customer's timeline, which the timeline route shows only to the booking's own customer, or to staff. The mechanic panel has only Start and Done for now; the waiting-for-parts button is not built yet.
 - **The agent:** No tool exists: the agent can't change a job's status.
 - **Code:** `setJobStatus` in [`src/lib/workshop.ts`](../src/lib/workshop.ts) · `PATCH` in [`src/app/api/jobs/[id]/status/route.ts`](../src/app/api/jobs/%5Bid%5D/status/route.ts) · `GET` in [`src/app/api/bookings/[id]/timeline/route.ts`](../src/app/api/bookings/%5Bid%5D/timeline/route.ts)
 
 ### Send the customer an update on their car · agent: Never
 
-- **People:** addJobNote calls check() for job.note with “own” set only when the job is the mechanic's, and logs refusals. An update is at most 200 characters, is refused if it contains names, phone numbers, emails or plates, and can't be added to a cancelled job. No screen sends one yet; the route is ready for the mechanic panel.
+- **People:** addJobNote calls check() for job.note with “own” set only when the job is the mechanic's, and logs refusals. An update is at most 200 characters, is refused if it contains a phone number, email or plate, and can't be added to a cancelled job. No screen sends one yet; the route is ready for the mechanic panel.
 - **The agent:** No tool exists: the agent can't write to a customer's timeline.
 - **Code:** `addJobNote` in [`src/lib/workshop.ts`](../src/lib/workshop.ts) · `POST` in [`src/app/api/jobs/[id]/note/route.ts`](../src/app/api/jobs/%5Bid%5D/note/route.ts)
 

@@ -38,7 +38,7 @@ Its tools: `plan_around_outage` · `get_day_plan` · `propose_replan` · `reques
 
 ### Why suggestions and predictions are safe
 
-A customer with a vague problem still gets no diagnosis: the front desk sends it to a mechanic. Only then does the workshop agent help, and only the mechanic sees its help:
+A customer with a vague problem still gets no diagnosis: the front desk sends it to a mechanic. The workshop agent helps the mechanic with that job, and only staff see its help:
 - **The customer never sees it.** `job_brief` and `read_tester` exist only on the workshop agent, which is built for staff sessions only, and the brief route answers only to staff. The agent's instructions forbid putting any of it into a customer message.
 - **Every tester prediction must cite readings that are really in the report.** The server checks each one and drops any that doesn't.
 - **Fault code meanings come from our own table,** never from the model. A code that isn't in the table is shown as unknown, and no prediction can rest on it.

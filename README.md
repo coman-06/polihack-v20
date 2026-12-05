@@ -98,7 +98,7 @@ The table lives in one file, [`src/lib/capabilities.ts`](src/lib/capabilities.ts
 The server and agent sides of three mentor features are merged; their screens are still in review:
 - **The live timeline:** the route and `car_status` return it, but My car and the status card don't draw it yet.
 - **Waiting for parts and updates to the customer:** `/api/jobs/[id]/status` accepts `waiting_parts` with the part's name, and `/api/jobs/[id]/note` takes a mechanic's update. The board shows jobs waiting for parts, but the mechanic panel has only **Start** and **Done** for now.
-- **Suggestions and tester readings:** `job_brief` and `read_tester` work in the workshop chat, which shows the call as a readable line and the agent's one-sentence answer (which check to start with; what is most urgent). Their own cards, with every cause, check and prediction, are not built yet.
+- **Suggestions and tester readings:** `job_brief` and `read_tester` work in the workshop chat, which shows CopilotKit's default tool row (the tool's name, and the raw result when opened) and the agent's one-sentence answer (which check to start with; what is most urgent). Their own cards, with every cause, check and prediction, are not built yet.
 
 ## Agent execution
 
