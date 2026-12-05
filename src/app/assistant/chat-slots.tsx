@@ -9,9 +9,11 @@ type HeaderProps = ComponentProps<typeof CopilotChatReasoningMessage.Header>;
  * CopilotKit's "Thought for N seconds" times the whole run while the thinking is the latest
  * message, so it also counts the time someone spends picking a slot or deciding on an approval
  * card. It can't time only the model, so the label says "Thoughts" once thinking ends; while the
- * model thinks it still shows CopilotKit's live "Thinking…".
+ * model thinks it still shows CopilotKit's live "Thinking…". A thinking block with no text
+ * (the model's thinking isn't shown) leaves no "Thoughts" label behind once it ends.
  */
 function ReasoningHeader(props: HeaderProps) {
+  if (!props.isStreaming && !props.hasContent) return null;
   return <CopilotChatReasoningMessage.Header {...props} label={props.isStreaming ? props.label : "Thoughts"} />;
 }
 
