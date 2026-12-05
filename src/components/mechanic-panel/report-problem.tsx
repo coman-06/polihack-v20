@@ -119,7 +119,7 @@ export function ReportProblem({
         }
       />
       {/* Above the chat sidebar (z 1200), which would otherwise cover the form. */}
-      <DialogContent className="z-[1300] max-h-[calc(100dvh-2rem)] overflow-y-auto [--ring:oklch(0.269_0_0)] sm:max-w-md dark:[--ring:oklch(0.922_0_0)]">
+      <DialogContent className="z-[1300] max-sm:[&_[data-slot=dialog-close]]:top-1 max-sm:[&_[data-slot=dialog-close]]:right-1 max-sm:[&_[data-slot=dialog-close]]:size-11 max-h-[calc(100dvh-2rem)] overflow-y-auto [--ring:oklch(0.269_0_0)] sm:max-w-md dark:[--ring:oklch(0.922_0_0)]">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Report a problem</DialogTitle>

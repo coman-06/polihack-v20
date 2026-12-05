@@ -71,7 +71,7 @@ export function ChangesNotice({
           size="icon-sm"
           onClick={onDismiss}
           aria-label="Dismiss your plan changes"
-          className="-mt-0.5 -mr-1.5 shrink-0 max-sm:size-10"
+          className="-mt-0.5 -mr-1.5 shrink-0 max-sm:-mt-2 max-sm:size-11"
         >
           <X />
         </Button>
