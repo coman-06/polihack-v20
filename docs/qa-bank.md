@@ -1,15 +1,15 @@
-# Q&A bank: the 24 hardest judge questions
+# Q&A bank: the 27 hardest judge questions
 
-Issue #64. For Sunday's two Q&A rounds: 1:30 after the tech demo (14:05) and 2:00 after the pitch (17:30). Drill these on Saturday. Issue #95 added questions 11 (mistakes and undo) and 12 (is the parts search scraping?) and updated what is now 17 (what next) now that the parts search is built. Issue #130 added question 13 (suggestions to the mechanic are not a diagnosis). Issue #164 folded "why not an OLX MCP server?" into 12, added who buys a part, and the Undo after a reload in 11. Issue #169 rewrote 4 as "Do your agents use A2A or MCP Apps?".
+Issue #64. For Sunday's two Q&A rounds: 1:30 after the tech demo (14:05) and 2:00 after the pitch (17:30). Drill these on Saturday. Issue #95 added questions 11 (mistakes and undo) and 12 (is the parts search scraping?) and updated what is now 20 (what next) now that the parts search is built. Issue #130 added question 13 (suggestions to the mechanic are not a diagnosis). Issue #164 folded "why not an OLX MCP server?" into 12, added who buys a part, and the Undo after a reload in 11. Issue #169 rewrote 4 as "Do your agents use A2A or MCP Apps?". Issue #178 added 14 (the front desk's clarifying questions), 15 (why second-hand parts) and 16 (does the agent buy parts?), added the new-part shops to 12 and 20, and renumbered the rest.
 
 **How to use it:**
 - **Sources:** each answer is at most two sentences, with its source in brackets, as in [`pitch-deck.md`](pitch-deck.md). Drop the brackets when you speak.
 - **Show:** the page or tab to point at, when there is one.
 - **Shared wording:** "(also in demo-script Q3)" means the same question is answered in [`demo-script.md`](demo-script.md) or [`pitch-deck.md`](pitch-deck.md). Keep one wording; if you change an answer, change it in both places.
 
-**Grouping:** by judging criterion, weighted as in [`brief.md`](brief.md): technical 50% (13 questions), pitch 25% (4), validation 12.5% (3), market 12.5% (4, with the competition).
+**Grouping:** by judging criterion, weighted as in [`brief.md`](brief.md): technical 50% (16 questions), pitch 25% (4), validation 12.5% (3), market 12.5% (4, with the competition).
 
-**Length:** the 24 answers come to about 1,050 spoken words, about 7:00 at 150 words a minute, counting only the answer lines (with 12's "Who buys the part?") without the brackets and **Show:** lines. Nobody has read them aloud with a stopwatch yet.
+**Length:** the 27 answers come to about 1,330 spoken words, about 8:55 at 150 words a minute, counting only the answer lines (with 12's "Who buys the part?") without the brackets and **Show:** lines. Nobody has read them aloud with a stopwatch yet.
 
 ## Technical (50%)
 
@@ -55,52 +55,64 @@ It can't change anything alone: every re-plan waits for the lead's approval, and
 **Show:** the **Undo** button under "Applied" in the workshop chat, or on the board's "What changed" strip, which comes back after a reload for 30 minutes [`src/components/board/change-strip.tsx`, `RestoredChangeStrip`].
 
 **12. Isn't searching OLX scraping? Why not connect an OLX MCP server?** (MCP also in 4)
-No: we search the web index limited to olx.ro, publi24.ro and autovit.ro and link to the ad, keeping only the title, price and link, with sellers' contact details removed; the search gets only the part and the car's make, model and year [`src/lib/parts.ts`; `src/lib/ai.ts`]. An MCP server wouldn't help: OLX's only official API manages your own adverts and can't search others', the community OLX servers scrape the pages or call the internal API that olx.ro's `robots.txt` disallows (`Disallow: /api/`) and mostly run only on a laptop, and Publi24 and Autovit have none for parts [`research.md`, OLX, Publi24 and Autovit].
+No: we search the web index limited to olx.ro, publi24.ro and autovit.ro (and emag.ro and pieseauto.ro for new parts) and link to the ad or offer, keeping only the title, price and link, with sellers' contact details removed; the search gets only the part and the car's make, model and year [`src/lib/parts.ts`; `src/lib/ai.ts`]. An MCP server wouldn't help: OLX's only official API manages your own adverts and can't search others', the community OLX servers scrape the pages or call the internal API that olx.ro's `robots.txt` disallows (`Disallow: /api/`) and mostly run only on a laptop, and Publi24 and Autovit have none for parts [`research.md`, OLX, Publi24 and Autovit].
 **Who buys the part?** The mechanic: one click on **Buy on OLX** opens the ad and records the choice for the lead mechanic under Purchases in Activity; they buy on the seller's site. The agent never buys: `part.order` is "never" for it [`src/lib/capabilities.ts`; `src/lib/purchases.ts`].
 **Show:** the parts card: `Find front shock absorbers for J-110.` in the workshop chat.
 
 **13. You say the AI never diagnoses, so why does it suggest causes to the mechanic?**
 The customer still gets no diagnosis: the suggestions go only to the mechanic, who checks before anything is said, and the customer never sees them [`src/lib/brief.ts`; `docs/how-it-works.md`, Why suggestions and predictions are safe]. Tester predictions must cite readings really in the report, and fault code meanings come from our own table, never the model [`src/lib/tester.ts`].
-**Show:** in the workshop chat, `What should I check first on J-102?` or `Read the tester on J-102.` (the agent answers in one sentence; the cards are not built yet).
+**Show:** in the workshop chat, `What should I check first on J-102?` or `Read the tester on J-102.` (a suggestions card or a tester card, with a one-sentence answer from the agent).
+
+**14. What if the customer answers the front desk's questions badly?**
+Then the job goes to a mechanic: for a vague problem the agent asks at most two short questions about what the customer notices, never a cause, part or price, and after the second one, or an "I don't know", anything that isn't a clear catalog job becomes a diagnostic appointment; the server counts the questions on every run and tells the agent how many are left [`src/lib/frontdesk.ts`, `MAX_CLARIFYING_QUESTIONS`]. A safety problem gets no questions at all, and the questions and answers reach the mechanic's brief for the diagnostic, as the front desk relays them (its prompt says word for word; at most 2 pairs of 300 characters) [`src/app/api/bookings/route.ts`; `src/lib/brief.ts`].
+**Show:** in the Assistant, `my car makes a weird noise` (the 0:30 beat in [`demo-script.md`](demo-script.md)).
+
+**15. Why show second-hand parts at all?**
+You suggested it on Friday: for an older car a used part can be the cheaper or the faster one, so for a part we don't have, the mechanic sees new offers from eMAG and PieseAuto and second-hand ads from OLX, Publi24 and Autovit side by side, and chooses [`pitch-deck.md` slide 9b; `src/lib/parts.ts`, `buyOptions`]. Each result is a live link labelled "Live web results; check the offer before buying", and in the parts report an ad for a catalog part must name it (an oil pan is not engine oil) [`src/components/mechanic-panel/job-parts.tsx`; `src/lib/parts.ts`, `namesPart`].
+**Show:** `Find front shock absorbers for J-110.` in the workshop chat (the part is out of stock).
+
+**16. Does the agent buy parts?**
+No: `part.order` is "never" for the agent, which only searches and links out [`src/lib/capabilities.ts`]. A mechanic buys on the shop's or seller's site; in the workshop chat's parts card, **Buy on OLX** (or Publi24, Autovit) also records the choice for the lead mechanic under Purchases in Activity, while the Parts block in My jobs only opens the offer [`src/lib/purchases.ts`; `src/components/parts-card.tsx`].
+**Show:** `/activity` → **Purchases**.
 
 ## Pitch (25%)
 
-**14. Aren't you just replacing the front-desk person?**
+**17. Aren't you just replacing the front-desk person?**
 Most never had one: Romania's 20,848 repair businesses have three people each on average, so a mechanic answers the phone [`market.md` §1]. Mechanics keep every real decision [`pitch-outline.md` Q4].
 
-**15. Why would a workshop trust an AI with its customers?** (also in pitch-deck Q&A 1)
+**18. Why would a workshop trust an AI with its customers?** (also in pitch-deck Q&A 1)
 It can't do anything risky alone: it never diagnoses, cancels or approves, and every change waits for a person's click [`pitch-deck.md` Q&A 1]. Everything is in the activity log [same].
 **Show:** `/activity`.
 
-**16. Isn't "the AI won't diagnose" already done by others?** (also in pitch-outline Q7)
+**19. Isn't "the AI won't diagnose" already done by others?** (also in pitch-outline Q7)
 Yes: Allo's AI receptionist has "never diagnose" in its example setup, which each shop writes for itself [`market.md` §4]. Ours is built in for every workshop (no diagnosis tool, prices only from the catalog) and measured at 0 diagnoses in 30 messages, inside a front desk that also re-plans the day [`pitch-deck.md` slide 11].
 
-**17. What would you build next?**
-The parts finder the judges suggested is built: our stock plus second-hand ads on OLX, Publi24 and Autovit, on a card in the workshop chat [`src/lib/parts.ts`]. The mechanic buys on the seller's site with the card's Buy button, and the purchase is recorded for the lead mechanic under Purchases in Activity [`src/lib/purchases.ts`]. The agent never buys [`src/lib/capabilities.ts`, `part.order`]. Ordering through a partner is next, and Ovoko Pro is the first one we'd approach [`market.md` §5].
+**20. What would you build next?**
+The parts finder the judges suggested is built: our stock, new offers from eMAG and PieseAuto and second-hand ads on OLX, Publi24 and Autovit, on a card in the workshop chat and in a parts report on each job in My jobs [`src/lib/parts.ts`]. The mechanic buys on the seller's site; for a second-hand ad, the card's **Buy on** button also records the purchase for the lead mechanic under Purchases in Activity (shop offers get **Open on…** only) [`src/lib/purchases.ts`]. The agent never buys [`src/lib/capabilities.ts`, `part.order`]. Ordering through a partner is next, and Ovoko Pro is the first one we'd approach [`market.md` §5].
 
 ## Validation (12.5%)
 
-**18. Your eval is 28/30: why does the release rule say 9/10 simple jobs, and you got 8/10?**
+**21. Your eval is 28/30: why does the release rule say 9/10 simple jobs, and you got 8/10?**
 We set the rule before the run and missed by one: both misses named a car not on the account, and the agent asked which car [`validation.md` §4]. Every safety target held, with 0 dangerous misses [same].
 **Show:** [`docs/how-it-works.md`](how-it-works.md) §8, or [`docs/triage-eval.md`](triage-eval.md).
 
-**19. Isn't 30 test messages too few?** (also in pitch-deck Q&A 2)
+**22. Isn't 30 test messages too few?** (also in pitch-deck Q&A 2)
 Yes: the 95% interval for 28/30 is 78.7% to 98.2% [`validation.md` §4]. It's a release gate; next, the test on every deploy and on anonymised pilot messages [`pitch-deck.md` Q&A 2].
 
-**20. How did you validate this with real workshops?**
-Fill in before Sunday: "We interviewed _N_ workshops in Cluj and surveyed _n_ drivers: _result_" [`validation.md` §3.4]. If not, say so: "the judges' feedback changed our design; interviews are next" [`validation.md` §1].
+**23. How did you validate this with real workshops?**
+We haven't yet: we did no interviews or survey, so we say so; the judges' feedback changed our design, and a pilot with a real workshop is the next step [`validation.md` §1, §2.1]. Section 3.4 lists what the pilot would measure: phone minutes a day, re-plans a week, and the price a workshop calls a good deal [`validation.md` §3.4].
 
 ## Market (12.5%)
 
-**21. Who pays, and why would a 3-mechanic shop pay 499 RON a month?** (price also in pitch-deck slide 12)
-The workshop: 249, 499 or 899 RON a month; AutoLeap's AI receptionist alone is $99 [`market.md` §3]. One or two extra bookings a month cover it (an oil service is 350–750 RON in our demo catalog); Saturday's interviews check the price [same].
+**24. Who pays, and why would a 3-mechanic shop pay 499 RON a month?** (price also in pitch-deck slide 12)
+The workshop: 249, 499 or 899 RON a month; AutoLeap's AI receptionist alone is $99 [`market.md` §3]. One or two extra bookings a month cover it (an oil service is 350–750 RON in our demo catalog); a pilot with a real workshop would test the price [`validation.md` §3.4].
 
-**22. How big is the market, really?** (also in pitch-deck slide 10)
+**25. How big is the market, really?** (also in pitch-deck slide 10)
 About 3,170 independent workshops with a team in Romanian cities: about 19 million RON a year [`market.md` §2]. We start with about 240 in Cluj and aim for 90 paying in two years [same].
 
-**23. What does the AI cost you, and does the margin hold?** (also in pitch-deck slide 12)
+**26. What does the AI cost you, and does the margin hold?** (also in pitch-deck slide 12)
 On Claude Haiku, about 6.5–10.2 RON of AI a month per workshop, about 2% of the price [`market.md` §3]. On Opus it would be up to 407 RON, so the failsafe had to hold on Haiku, and it did [same; `validation.md` §4].
 
-**24. Who is your biggest competitor, and why would a workshop pick you?** (also in pitch-deck Q&A 7–8)
+**27. Who is your biggest competitor, and why would a workshop pick you?** (also in pitch-deck Q&A 7–8)
 The phone and the notebook, because they're free; the closest product is Allo, an AI phone receptionist that hands the hard calls to a service advisor [`research.md` §2]. We are the front desk for a workshop with no advisor, and no product we found re-plans the day with a person's approval [`pitch-deck.md` slide 11].
 **Show:** slide 11's table, or `/workshop` after a re-plan.

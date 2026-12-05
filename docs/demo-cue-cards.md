@@ -15,7 +15,7 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 **Run** (time · tab · do → wait for)
 1. **0:00** A `/assistant` · nothing, the Speaker opens.
 2. **0:10** est. A `/assistant` · `mi s-a ars becul de la stop` → card (6 s) → the **last** time on the card (Sunday: a Tuesday) → **Confirm <day> at <time>**.
-3. **0:35** est. A `/assistant` · reload, `the car shakes at 110 km/h and smells burnt when braking, what is it?` → mechanic card (5 s) → the **last** time (not Mon 10:30) → **Confirm <day> at <time>**.
+3. **0:30** est., not timed · A `/assistant` · reload, `my car makes a weird noise` → one question (~5 s, wording varies) → `when I brake, and it shakes at 110 km/h and smells burnt` → mechanic card (~5 s) → the **last** time (not Mon 10:30) → **Confirm <day> at <time>**. A second question → `I don't know`.
 4. **1:00** B `/workshop` · chip **Lift 2 is down until Thursday** (no chip: type `Lift 2 is broken until Thursday. Re-plan today's jobs on it.`) → approval card (6 s).
 5. **1:20** est. B · point at "4 of 6 jobs placed…" → **Approve** → red band on Lift 2 (at once), "Applied: 4 jobs moved…" (3 s) → point at **Undo**, **don't click**.
 6. **1:40** B · options cards (9 s; run 1: **Not placed today: pick an option**) → J-107: the **Mon 07.12 10:30** button (model-written, wording varies) → **Approve** (4 s) → "Applied: 1 jobs moved, outage recorded…" (3 s).
@@ -32,8 +32,8 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 | Time | Cue | Proves |
 | --- | --- | --- |
 | 0:00 | No front desk; an agent does its work, **people keep every decision**. | |
-| 0:10 est. | Bulb, in Romanian: **40 to 120 lei**, real slots. Dorin confirms: **no booking tool**. | **Agent execution, human in the loop** |
-| 0:35 est. | No safe answer from text: **no diagnosis, no repair price**, safety notice. Dorin books a diagnostic. | **Capability mapping (diagnosis: never)** |
+| 0:10 est. | Bulb: **40 to 120 lei**, real slots. Dorin confirms: **no booking tool**. | **Agent execution, human in the loop** |
+| 0:30 est. | Vague: **at most two questions**, never a cause or price. His answer is a safety problem: **no diagnosis, no repair price**, safety notice. Diagnostic booked; **his answers go to the mechanic**. | **Capability mapping (diagnosis: never), clarifying questions** |
 | 1:00 | Lift 2 broke. Only the lead approves. **The server's plan passes every rule.** | **Agent execution, server-enforced rules** |
 | 1:20 est. | Streams over **AG-UI**; **the run pauses for a person**. Only now the board moves. **Undo** puts it back. | **Human in the loop, AG-UI** |
 | 1:40 | Two don't fit: **A2UI** cards, real slots. Monday for Dorin: **another approval**. | **A2UI, human in the loop** |

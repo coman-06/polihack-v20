@@ -16,7 +16,8 @@ For customers, in the Assistant and on My car.
 
 - Matches the problem against the service catalog
 - Simple job: a price range and real free slots; the customer picks a time, then clicks Confirm
-- Complex, vague or safety-related: no diagnosis, no price, a diagnostic appointment with a mechanic
+- Too vague to sort: up to 2 short questions about what the customer notices, then it sorts again ([below](#clarifying-questions-for-a-vague-problem))
+- Complex, safety-related, or still vague after the questions: no diagnosis, no price, a diagnostic appointment with a mechanic
 - Finds new times when a customer wants to move a booking, never the time it already has
 - **Never:** diagnoses, prices outside the catalog, or books and moves by itself
 
@@ -30,11 +31,11 @@ For mechanics and the lead mechanic, on the Workshop board.
 - Turns a disruption (“Lift 2 is down”) into a re-plan proposal; for a lift outage the server computes a plan that passes every rule, and the agent proposes it
 - Draws an options card when a job can’t fit today
 - Applies the re-plan only after the lead mechanic approves
-- Finds a part: our stock, then second-hand ads
+- Finds a part: our stock, then new offers in parts shops and second-hand ads ([the parts report](#the-parts-report-for-each-job))
 - Suggests to the mechanic what to check on a job (likely causes, first checks, parts to have ready, who is best suited), and reads the diagnostic tester (fault codes in plain words, what is likely to fail soon)
 - **Never:** approves its own plan, changes an accepted estimate, cancels a job, or tells a customer what it suggested to the mechanic
 
-Its tools: `plan_around_outage` · `get_day_plan` · `propose_replan` · `request_approval` · `apply_proposal` · `propose_end_outage` · `change_estimate` · `find_part` · `job_brief` · `read_tester` · `show_on_board` · `set_agent_view` · `render_a2ui`
+Its tools: `plan_around_outage` · `get_day_plan` · `propose_replan` · `request_approval` · `apply_proposal` · `propose_end_outage` · `change_estimate` · `find_part` · `job_brief` · `read_tester` · `confirm_job_update` · `show_on_board` · `set_agent_view` · `render_a2ui`
 
 ### Why suggestions and predictions are safe
 
@@ -44,9 +45,37 @@ A customer with a vague problem still gets no diagnosis: the front desk sends it
 - **Fault code meanings come from our own table,** never from the model. A code that isn't in the table is shown as unknown, and no prediction can rest on it.
 - **No personal data or VIN reaches the model.** The brief gets the customer's description and the car's make, model and year, and a description withheld for personal data gets no suggestions. The tester report has its VIN removed first.
 
-The mechanic still decides: these are suggestions to check, never a diagnosis given to anyone. For now they show in the workshop chat as the agent's one-sentence answer; their own cards are not built yet.
+The mechanic still decides: these are suggestions to check, never a diagnosis given to anyone. In the workshop chat they show as cards (the suggestions card and the tester card), with a one-sentence answer from the agent; the suggestions also show in **My jobs** under a diagnostic's **Agent's suggestions** button.
 
 Where in the code: [`src/lib/frontdesk.ts`](../src/lib/frontdesk.ts) · [`src/lib/agent.ts`](../src/lib/agent.ts) · [`src/app/api/copilotkit/[[...slug]]/route.ts`](../src/app/api/copilotkit/%5B%5B...slug%5D%5D/route.ts)
+
+### Clarifying questions for a vague problem
+
+"My car makes a weird noise" is too vague to book: it isn't a catalog job, and a mechanic needs to know what to look at. So the front desk may ask before it books.
+
+- **May:** ask up to 2 short questions in total, one per reply, about what the customer notices: what exactly, where on the car, when it happens (braking, turning, starting, at speed), since when, and any warning light and its colour. After each answer it sorts the request again: a clear catalog job gets its price range and free slots, anything else a diagnostic appointment.
+- **May not:** name a possible cause, part or price in a question ("could it be the brakes?"), ask a third question, or ask anything about a safety problem. Brakes not working properly, steering, smoke, fire, a fuel smell, overheating or a red warning light go to a mechanic at once, with the fixed safety notice. After the second question, or an "I don't know", a problem that still isn't a clear catalog job goes to a mechanic: no diagnosis and no price.
+- **The limit is counted in code.** On every run the server counts the questions the front desk has already asked about the current problem (the count starts again after a tool call that sorts or books it) and tells it how many are left. The count errs safe (every reply with a "?" counts), so a miscount only sends the problem to a mechanic sooner. The rule itself is in the prompt: no tool can block a question.
+- **The mechanic sees the answers.** For a diagnostic appointment, the questions and the customer's answers are saved with the booking as the front desk relays them (its prompt says word for word), at most 2 pairs of 300 characters each. The mechanic's brief shows them after the safety note, under "What the customer told the agent". A question or answer with a phone number, email or plate in it is not saved. For a catalog job they aren't kept: the service says what to do.
+- **What leaves the server:** the conversation goes to the model as the customer typed it (our known limit, [section 7](#7-gdpr-the-agents-never-see-customers-personal-data)); the brief's model call gets the description, the answers and the car's make, model and year.
+
+Where in the code: [`src/lib/frontdesk.ts`](../src/lib/frontdesk.ts) (`MAX_CLARIFYING_QUESTIONS`, `clarifyingQuestionsAsked`) · [`src/app/api/bookings/route.ts`](../src/app/api/bookings/route.ts) · [`src/lib/brief.ts`](../src/lib/brief.ts)
+
+### The parts report for each job
+
+When a customer books a job that isn't a diagnostic (an oil change, say), the server prepares a parts report for the mechanic before anyone opens the job. A job that was already on the plan gets its report the first time it's opened: up to about 20 s when a part has to be searched, then it's saved. In **My jobs**, the job's **Parts** button shows:
+- the parts the job needs: for a catalog service, the parts the catalog lists (an oil and filter service: engine oil and an oil filter); for a job the lead mechanic planned, the parts on the job;
+- for each part, whether we have it for this car, with our stock and price;
+- for a part we don't have: up to 3 new offers from online parts shops (eMAG, PieseAuto) and up to 3 second-hand ads (OLX, Publi24, Autovit), each with its price and an **Open** link, plus plain **Search on …** links that work even when the live search doesn't answer. If one of the two searches didn't answer, the block says which ("Couldn't search eMAG and PieseAuto right now"). Only https links are shown.
+
+In the workshop chat, `find_part` shows the same two kinds of offer for any part.
+
+- **May:** search and link out. The server keeps a result's title, price and link only, and only links the search really returned, on those five sites. For a catalog part, an ad must name the part (an oil pan is not engine oil).
+- **May not:** buy anything: `part.order` is "never" for the agent. A mechanic buys on the shop's or seller's site. In the workshop chat's parts card, **Buy on OLX** (or Publi24, Autovit) also records the choice for the lead mechanic under Purchases in Activity; the Parts block only opens the offer.
+- **Staff only:** the report's route answers only to workshop staff, and the customer's booking never returns it.
+- **What leaves the server:** the web search gets only the part and the car's make, model and year (for example "engine oil (ulei motor), for a Ford Focus 2015"), never a customer, plate or job detail.
+
+Where in the code: [`src/lib/parts.ts`](../src/lib/parts.ts) (`partsReport`) · [`src/app/api/jobs/[id]/parts/route.ts`](../src/app/api/jobs/%5Bid%5D/parts/route.ts) · [`src/components/mechanic-panel/job-parts.tsx`](../src/components/mechanic-panel/job-parts.tsx)
 
 ## 2. Architecture
 
