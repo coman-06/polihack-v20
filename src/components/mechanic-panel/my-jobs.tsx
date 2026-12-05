@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRightLeft, CalendarX2, Check, Clock, Loader2, PackageOpen, Play, Sparkles, Wrench } from "lucide-react";
+import { toast } from "sonner";
+import { ArrowRightLeft, CalendarX2, Check, Clock, Loader2, PackageOpen, Play, Sparkles, Undo2, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { statusLabel, type BoardJob } from "@/components/board/model";
-import type { JobStatus } from "./use-my-jobs";
+import { STEP_BACK, type JobStatus } from "./use-my-jobs";
 
 const STATUS_TONE: Record<string, string> = {
   scheduled: "bg-muted text-muted-foreground",
@@ -81,6 +82,10 @@ function JobRow({
         ? { next: "done", label: "Done", icon: Check }
         : null;
 
+  // One step back, for a Start or a Done pressed by mistake.
+  const back = STEP_BACK[job.status];
+  const [stepping, setStepping] = useState(false);
+
   async function run() {
     if (!action) return;
     setPending(true);
@@ -90,7 +95,19 @@ function JobRow({
     setRefusal(reason);
   }
 
+  async function stepBack() {
+    if (!back) return;
+    setStepping(true);
+    setRefusal(null);
+    const reason = await onStatus(job.id, back.to);
+    setStepping(false);
+    setRefusal(reason);
+    if (reason) toast.error(`${job.id} didn't change`, { description: reason });
+    else toast.success(`${job.id}: ${back.label.toLowerCase()}`, { description: `${job.vehicle} is back to ${statusLabel(back.to)}.` });
+  }
+
   const Icon = action?.icon;
+  const busy = pending || stepping;
   return (
     <li className={cn("px-4 py-2.5", job.status === "done" && "opacity-70")}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 @xl:flex-nowrap @xl:gap-x-4">
@@ -145,6 +162,20 @@ function JobRow({
             <span className="@max-sm:sr-only">Needs a new time</span>
           </span>
         )}
+        {back && (
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={stepBack}
+            disabled={busy}
+            aria-label={`${back.label}: put ${job.id} back to ${statusLabel(back.to).toLowerCase()}`}
+            title={`${back.label}: back to ${statusLabel(back.to)}`}
+            className="shrink-0 text-muted-foreground max-sm:h-11 max-sm:px-3 max-sm:text-sm"
+          >
+            {stepping ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Undo2 data-icon="inline-start" />}
+            {stepping ? "Saving" : "Undo"}
+          </Button>
+        )}
         {/* Sized to its label on phones, so time, status and the button share one line. */}
         <div className="ml-auto shrink-0 text-right @xl:w-24">
           {action && Icon && (
@@ -152,7 +183,7 @@ function JobRow({
               size="sm"
               variant={action.next === "done" ? "default" : "outline"}
               onClick={run}
-              disabled={pending}
+              disabled={busy}
               aria-label={`${action.label} ${job.id}, ${job.vehicle}`}
               // Thumb-sized on phones (44 px), compact on desktop.
               className="@xl:w-full max-sm:h-11 max-sm:min-w-24 max-sm:px-4 max-sm:text-sm"

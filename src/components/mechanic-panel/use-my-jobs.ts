@@ -15,6 +15,12 @@ const IS_DEV = process.env.NODE_ENV === "development";
 
 export type JobStatus = "scheduled" | "in_progress" | "done";
 
+/** The one step back a mechanic can take (the server allows scheduled <-> in_progress <-> done). */
+export const STEP_BACK: Partial<Record<string, { to: JobStatus; label: string }>> = {
+  in_progress: { to: "scheduled", label: "Not started yet" },
+  done: { to: "in_progress", label: "Not done yet" },
+};
+
 /** Throws a SignedOutError (401) or a FriendlyError: never the server's raw text. */
 async function fetchPlan(): Promise<Plan> {
   const r = await fetch("/api/board", { cache: "no-store" }).catch((e) => {
