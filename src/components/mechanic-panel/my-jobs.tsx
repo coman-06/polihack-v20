@@ -141,8 +141,17 @@ function JobRow({
   const partsRef = useRef<HTMLButtonElement>(null);
   const noteRef = useRef<HTMLButtonElement>(null);
   const focusTo = useRef<React.RefObject<HTMLButtonElement | null>[] | null>(null);
+  const rowRef = useRef<HTMLLIElement>(null);
   useEffect(() => {
-    const el = focusTo.current?.map((r) => r.current).find((b) => b && !b.disabled);
+    if (!focusTo.current) return;
+    // Only if focus was lost or is still in this row: someone who clicked into the chat while
+    // Start saved keeps their focus there (a Space typed into the chat must not press Done).
+    const a = document.activeElement;
+    if (a && a !== document.body && !rowRef.current?.contains(a)) {
+      focusTo.current = null;
+      return;
+    }
+    const el = focusTo.current.map((r) => r.current).find((b) => b && !b.disabled);
     if (!el) return;
     focusTo.current = null;
     el.focus();
@@ -181,7 +190,7 @@ function JobRow({
   const Icon = action?.icon;
   const busy = pending || stepping;
   return (
-    <li className={cn("px-4 py-2.5", job.status === "done" && "opacity-70")}>
+    <li ref={rowRef} className={cn("px-4 py-2.5", job.status === "done" && "opacity-70")}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 @xl:flex-nowrap @xl:gap-x-4">
         <div className="flex shrink-0 items-center gap-1.5 font-mono text-sm whitespace-nowrap tabular-nums @xl:w-28">
           <Clock className="hidden size-3.5 text-muted-foreground @sm:block" aria-hidden />

@@ -633,11 +633,12 @@ function Timeline({
 function Legend({ plan }: { plan: ViewPlan }) {
   if (!plan.mechanics.length) return null;
   // Named only on days that have them. With both, the 1152x720 board (chat open) has ~600 px for
-  // 5 mechanics and 3 keys: 10 px gaps, 4 px inside each item and 8 px dots keep it on one line.
+  // 5 mechanics and 3 keys: 8 px gaps, 4 px inside each item and 8 px dots keep it on one line,
+  // with room for a classic Windows scrollbar.
   const working = plan.jobs.some((j) => j.status === "in_progress");
   const done = plan.jobs.some((j) => j.status === "done");
   return (
-    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t px-4 py-2 text-xs text-foreground/70">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t px-4 py-2 text-xs text-foreground/70">
       {plan.mechanics.map((m) => (
         <span key={m.id} className="inline-flex items-center gap-1">
           <span aria-hidden className={cn("size-2 rounded-full", mechanicAccent(plan, m.id))} />
