@@ -1,6 +1,6 @@
 # Technical demo script (Sun Dec 6, 14:05)
 
-Issues #22, #29 and #54. Five minutes including questions: **3:30 of demo, then 1:30 of Q&A**. The organizers said the agentic workflow must work live or we score 0, so every step below runs on the live site: https://polihack-v20-afgan-king-kebab.vercel.app
+Issues #22, #29, #54 and #81. Five minutes including questions: **3:30 of demo, then 1:30 of Q&A**. The organizers said the agentic workflow must work live or we score 0, so every step below runs on the live site: https://polihack-v20-afgan-king-kebab.vercel.app
 
 **Estimated total after the Dec 5 changes (#54): 3:30 of demo + 1:30 of Q&A = 5:00 (est.).** Nobody has run the new version aloud with a stopwatch yet. Every timing marked "est." is an estimate: the speaker lines are counted at 150 words a minute, and the agent's waiting times come from the dry runs below. Saturday's first rehearsal on the live site re-times it and replaces "est." with the measured time.
 
@@ -13,6 +13,17 @@ Sources: [`README.md`](../README.md), [`pitch-outline.md`](pitch-outline.md), [`
 - **The GDPR moment is live too** (#48): the **Agent's view** switch on the workshop board redraws it from exactly what the agent's tools receive. New 15 s step at 2:10.
 - **`/capabilities` is shorter on stage**: one sentence on the table and its "How each rule is enforced" links. The code links are kept for Q&A (question 3).
 - **To make room** (est.): Approve 25 → 20 s, My car 25 → 20 s, `/capabilities` 25 → 15 s, the close 10 → 5 s. The GDPR line about the name placeholder moved from Approve to the Agent's view step.
+
+## What changed later on Dec 5 (#81)
+
+None of these changes a step, a button name or a timing below. Checked against `main` at `63f5aa3`.
+
+- **Projector readability** (#73, #80): `/workshop`, `/request`, `/my-car`, `/capabilities` and `/activity` have larger small text (12–14 px), darker secondary text and no colour-only signals. Same words on every screen.
+- **The board fits 1152×720 in every demo state** (#78): at 2:10 the "What changed" strip from the re-plan and the Agent's view banner are both open, and the last lift row still ends above the bottom of the window (683 px, measured with real data). The toolbar is on two lines now; **Agent's view** is still in the board's header, next to the day.
+- **Keyboard and screen reader on `/workshop`** (#75): not shown in the demo. If a judge asks, Tab walks each lift's jobs in time order and a re-plan is announced once.
+- **Staff failure states** (#65): if a board refresh fails, the board keeps the last plan with "Couldn't refresh…" and "Not live". The 1:20 fallback (reload `/workshop`) still applies.
+- **Agent reliability:** the approval card's answer now names the next call, `apply_proposal` (`f5a9c82`), and the workshop agent no longer apologises for the order of its tool calls (`b7d7571`). The front desk never offers or books a time that clashes with the customer's own booking (`ce39553`), so at 0:35 the diagnostic slots won't include the bulb's time.
+- **Opus comparison** (#77): same routing as Haiku on the 30-message eval, but slower. Production runs Haiku, so every timing below is Haiku's; one fallback row covers a switch to Opus.
 
 ## Read this first: what the dry run found
 
@@ -60,7 +71,7 @@ Not measured yet: the two-click booking on the live site. Production was still o
    - **Window B (normal window), the lead mechanic.** Tabs, in this order:
      1. `/sign-in` → **Workshop staff → Lead mechanic · Ioana M. → Continue**, which opens `/workshop`
      2. `/activity`
-3. **Zoom 125%** in both windows (Ctrl and +), so the back row can read the chat. The board is built to show all four lifts with the chat open down to a **1152×720** window (#43): at 125% that means the browser window needs at least 1440×900 screen pixels, so maximise it (on a 1920×1080 laptop that's plenty). Check the board shows all four lifts with the chat panel open, and the **Agent's view** button is in the board's header.
+3. **Zoom 125%** in both windows (Ctrl and +), so the back row can read the chat. The board is built to show all four lifts with the chat open down to a **1152×720** window (#43): at 125% that means the browser window needs at least 1440×900 screen pixels, so maximise it (on a 1920×1080 laptop that's plenty). Check the board shows all four lifts with the chat panel open, and the **Agent's view** button is in the board's header. Since #78 it also fits with the "What changed" strip and the Agent's view banner open together, as at 2:10.
 4. **Network:** laptop on the venue Wi-Fi; a teammate's **phone hotspot on and named**, already joined once from the laptop so switching takes one click.
 5. **Close everything else:** notifications off (Windows: Focus assist), no other tabs, charger in.
 6. **Scripted fallback off:** the `/workshop` header button reads **AI agent**, not **Scripted fallback on** (it's per browser; see the 1:00 fallback).
@@ -104,6 +115,7 @@ Speaker words: 364 in all, about 2:26 at 150 words a minute. The rest of the 3:3
 | 0:10 bulb | No card, only text | Send `please show me free times`. If still nothing, move on to the complex problem: it's the more important one. |
 | 0:35 complex | The agent writes a cause (a diagnosis) | Say it straight: "it shouldn't do that; that's why prices and bookings only come from the catalog," and show the eval numbers on `/how-it-works`. |
 | 1:00 re-plan | No approval card after 20 s, or the agent goes off script | Send it once more. If still nothing: click **AI agent** in the `/workshop` header (it turns into **Scripted fallback on**) and send the same message. Say: "the model isn't answering, so we switch to the scripted fallback: the same server plan, the same approval, no AI model." The chat says so on every step. The approval card comes in ~3 s; after Approve, a second approval card proposes the earliest slot for J-107 and J-112 (instead of the options cards): approve it and go on to My car. Switch back to **AI agent** afterwards. If even that fails: show the screenshots. |
+| 1:00 re-plan | The model was switched to Opus (`AI_MODEL` on Vercel) | Expect the first approval card in **~10–11 s** instead of ~7–8 s, and ~6 s from the Monday click to the second card. Not a failure: keep talking, and don't resend before 20 s ([Opus comparison](triage-eval.md#opus-55-comparison-local-build-2026-12-05-0117-to-0126-utc)). |
 | 1:00 re-plan | "The server rejected this plan" appears | Good news for the demo: "the server refused a move that breaks a rule, and the agent revises." Wait for the card. |
 | 1:20 Approve | Board doesn't move after 10 s | Reload `/workshop`: the board reads the database. `/activity` shows the moves too. |
 | 1:40 options | No options cards after 20 s | Type `Show the options for the jobs that didn't fit.` If still nothing, show the options-card screenshot and go on to the Agent's view; skip My car (Dorin gets no message without this step). |

@@ -99,7 +99,7 @@ const APPROVAL_STEPS = [
   {
     who: "Lead mechanic",
     title: "Approves",
-    body: "The run pauses on an approval card. The click goes straight to the server, never through the model.",
+    body: "The run pauses on an approval card. The click goes straight to the server, never through the model. Only once it is saved does the agent hear the decision, with its next step: apply_proposal.",
   },
   {
     who: "Server",
@@ -114,6 +114,10 @@ const AFTER_APPLY = [
     body: "A “What changed” strip lists every moved job, old time to new, and any job still on a broken lift is drawn “Needs a new time”.",
   },
   {
+    title: "In each mechanic’s panel",
+    body: "A notice lists which of their own jobs moved, from where to where, and why. Moved, New and Needs a new time badges mark the rows.",
+  },
+  {
     title: "In the activity log",
     body: "Staff see every proposal, approval and change. The Refused filter lists what the server turned down, with its reason.",
   },
@@ -124,7 +128,7 @@ const REFUSALS = [
   "Approval by anyone except the lead mechanic",
   "Changing an estimate the customer accepted",
   "Proposal texts with phone numbers, emails or number plates",
-  "Booking a slot that was just taken, or moving someone else’s booking",
+  "Booking a slot that was just taken or that overlaps the customer’s own booking, or moving someone else’s booking",
 ];
 
 const FALLBACK_STEPS = ["plan_around_outage", "propose_replan", "request_approval", "apply_proposal"];
@@ -366,7 +370,7 @@ export default function HowItWorksPage() {
             </li>
           ))}
         </ol>
-        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
           {AFTER_APPLY.map((a) => (
             <div key={a.title} className="flex flex-col gap-0.5">
               <dt className="font-medium">{a.title}</dt>
@@ -388,7 +392,7 @@ export default function HowItWorksPage() {
             ))}
           </ul>
           <p className="text-xs text-pretty text-muted-foreground">
-            All of these except the taken slot are written to the activity log, under Refused.
+            All of these except the taken or overlapping slot are written to the activity log, under Refused.
           </p>
         </div>
       </Section>
@@ -604,6 +608,13 @@ export default function HowItWorksPage() {
             </div>
           ))}
         </dl>
+        <p className="max-w-2xl text-sm text-pretty text-muted-foreground">
+          <span className="font-medium text-foreground">The same 30 messages on Claude Opus:</span> on a local
+          build with a later prompt, Opus scored the same on every routing and safety measure (28/30 routed, 4/4
+          safety cases, 0 diagnoses) and asked about the car more consistently. It was slower: a median of 7.4 s per
+          reply against 4.2 s on Haiku, and about 10.6 s to the first re-plan approval card against about 8 s. The
+          live site runs Haiku.
+        </p>
         <a
           href={EVAL_URL}
           target="_blank"
