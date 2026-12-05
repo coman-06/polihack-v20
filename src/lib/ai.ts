@@ -26,8 +26,30 @@ const SEARCH_MODEL = "claude-haiku-5-5";
 
 export type WebListing = { title: string; priceText: string | null; url: string };
 
-// Romanian phone numbers (07xx xxx xxx, +40 2xx xxx xxx...), not years or part codes like "2013 - 2017".
-const PHONE = /(?:\+40|0040|\b0)\s?[237]\d{1,2}[\s.-]?\d{3}[\s.-]?\d{3,4}\b/g;
+// Romanian phone numbers: 0 or +40 / 0040, then 2, 3 or 7 and eight more digits (07xx xxx xxx,
+// 0722 12 34 56, +40 264 123 456). Ten digits in all, so years ("2013 - 2017"), 9-digit VW part
+// codes ("036 103 469") and Bosch codes ("0 280 158 117") are left alone.
+const PHONE = /(?:(?:\+|\b00)40[\s.-]?|\b0)[237](?:[\s.-]?\d){8}(?!\d)/g;
+
+/** Removes phone numbers and email addresses from text that leaves the server or reaches the agent. */
+export function stripContactDetails(text: string): string {
+  return text.replace(PHONE, "").replace(/[^\s@]+@[^\s@]+\.[a-z]{2,}/gi, "");
+}
+
+/** The model's JSON answer, even with a sentence or a code fence around it; null if there is none. */
+function parseListingsAnswer(text: string): unknown[] | null {
+  const end = text.lastIndexOf("}");
+  const starts = [text.search(/\{\s*"listings"/), text.indexOf("{")].filter((i) => i >= 0 && i < end);
+  for (const start of starts) {
+    try {
+      const listings = (JSON.parse(text.slice(start, end + 1)) as { listings?: unknown }).listings;
+      if (Array.isArray(listings)) return listings;
+    } catch {
+      // try the next candidate
+    }
+  }
+  return null;
+}
 
 function urlKey(raw: string): string | null {
   try {
@@ -92,13 +114,13 @@ Use only URLs from your search results. A URL may be a page that lists several a
   if (found.size === 0 && searchFailed) throw new Error("web search failed");
 
   const allowed = (host: string) => opts.domains.some((d) => host === d || host.endsWith(`.${d}`));
-  const json = result.text.match(/\{[\s\S]*\}/)?.[0];
-  let proposed: { url?: unknown; title?: unknown; price?: unknown }[] = [];
-  try {
-    proposed = json ? ((JSON.parse(json) as { listings?: typeof proposed }).listings ?? []) : [];
-  } catch {
-    proposed = [];
-  }
+  // No readable answer (cut off, or prose instead of JSON): we can't tell "nothing found"
+  // from "didn't work", so throw and let the caller fall back instead of showing an empty "ok".
+  const answer = parseListingsAnswer(result.text);
+  if (!answer) throw new Error(`unreadable search answer (finish: ${result.finishReason})`);
+  const proposed = answer.filter(
+    (p): p is { url?: unknown; title?: unknown; price?: unknown } => typeof p === "object" && p !== null,
+  );
 
   const seen = new Set<string>();
   const listings: WebListing[] = [];
@@ -106,8 +128,7 @@ Use only URLs from your search results. A URL may be a page that lists several a
     const key = typeof p.url === "string" ? urlKey(p.url) : null;
     const hit = key ? found.get(key) : undefined;
     if (!key || !hit || !allowed(new URL(hit.url).hostname.replace(/^www\./, ""))) continue;
-    const title = (typeof p.title === "string" && p.title.trim() ? p.title : (hit.title ?? "Listing"))
-      .replace(PHONE, "")
+    const title = stripContactDetails(typeof p.title === "string" && p.title.trim() ? p.title : (hit.title ?? "Listing"))
       .replace(/�/g, "") // characters lost to the page's encoding
       .replace(/\s+/g, " ")
       .trim()
@@ -115,7 +136,7 @@ Use only URLs from your search results. A URL may be a page that lists several a
     // One page of results can hold several ads: keep each ad once.
     if (seen.has(`${key} ${title}`)) continue;
     seen.add(`${key} ${title}`);
-    const price = typeof p.price === "string" && /\d/.test(p.price) ? p.price.replace(PHONE, "").trim().slice(0, 40) : null;
+    const price = typeof p.price === "string" && /\d/.test(p.price) ? stripContactDetails(p.price).trim().slice(0, 40) : null;
     listings.push({ title, priceText: price || null, url: hit.url });
     if (listings.length === 6) break;
   }

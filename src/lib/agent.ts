@@ -86,9 +86,11 @@ const changeEstimateTool = defineTool({
 const findPartTool = defineTool({
   name: "find_part",
   description:
-    "Find a part: our own stock, then second-hand listings found live on OLX, Publi24 and Autovit. The staff member sees the results as a card with links. Pass only the part in plain words and, when it's for a job, the jobId: the server adds that car's make, model and year. Takes up to 20 seconds. Nothing is bought or ordered.",
+    "Find a part: our own stock, then second-hand listings found live on OLX, Publi24 and Autovit. The staff member sees the results as a card with links. Pass the part in plain words and, when it's for a job, the jobId: the server adds that car's make, model and year. Without a job, add the car's make, model and year to the query if you were given them. Takes up to 20 seconds. Nothing is bought or ordered.",
   parameters: z.object({
-    query: z.string().describe("Only the part, e.g. 'front shock absorbers'. Never customer details."),
+    query: z
+      .string()
+      .describe("The part, e.g. 'front shock absorbers'; without a job, also the car, e.g. 'alternator, Dacia Logan 2015'. Never customer details."),
     jobId: z.string().describe("The job it's for, e.g. J-110").optional(),
   }),
   execute: async (input) => findPart(input),

@@ -1,6 +1,6 @@
 import "server-only";
 import savedSearch from "@/data/parts-saved-search.json";
-import { searchSecondHandListings } from "./ai";
+import { searchSecondHandListings, stripContactDetails } from "./ai";
 import { db } from "./db";
 
 // find_part: our stock, then second-hand listings found live on Romanian classifieds.
@@ -28,12 +28,13 @@ type PartRow = { id: string; name: string; fits: string[] | null; stock: number;
 
 const STOP = new Set(["the", "for", "and", "a", "an", "pair", "set", "part", "parts", "used", "new", "second", "hand", "second-hand", "of", "on", "my", "next", "job"]);
 
+// Years and other bare numbers don't name a part ("alternator Dacia Logan 2015").
 const words = (s: string) =>
   s
     .toLowerCase()
     .split(/[^a-z0-9ăâîșşțţ]+/i)
     .map((w) => w.replace(/s$/, ""))
-    .filter((w) => w.length >= 3 && !STOP.has(w));
+    .filter((w) => w.length >= 3 && !STOP.has(w) && !/^\d+$/.test(w));
 
 function siteOf(url: string): string {
   const host = new URL(url).hostname.replace(/^www\./, "");
@@ -49,8 +50,9 @@ async function stockFor(part: string, partIds: string[], makeModel: string | nul
   const scored = rows
     .map((p) => {
       const forJob = partIds.includes(p.id);
-      const name = p.name.toLowerCase();
-      const matches = want.length > 0 && want.every((w) => name.includes(w));
+      // A word can name the part or the car it fits ("front brake pads Dacia Logan").
+      const text = `${p.name} ${(p.fits ?? []).join(" ")}`.toLowerCase();
+      const matches = want.length > 0 && want.every((w) => text.includes(w));
       const fits = !makeModel || !p.fits?.length || p.fits.some((f) => f.toLowerCase() === makeModel.toLowerCase());
       return { p, keep: forJob || (matches && fits), rank: forJob ? 0 : 1 };
     })
@@ -65,6 +67,8 @@ const cache = new Map<string, { at: number; web: FindPartResult["web"] }>();
 function savedFor(what: string): FindPartResult["web"] | null {
   const w = what.toLowerCase();
   if (!savedSearch.matchAll.every((anyOf) => anyOf.some((m) => w.includes(m)))) return null;
+  // The saved listings are front shocks: never show them for rear ones.
+  if (savedSearch.matchNone.some((m) => w.includes(m))) return null;
   return { status: "saved", searchedAt: savedSearch.searchedAt, listings: savedSearch.listings.map((l) => ({ ...l, site: siteOf(l.url) })) };
 }
 
@@ -78,6 +82,7 @@ async function webFor(what: string): Promise<FindPartResult["web"]> {
       searchedAt: new Date().toISOString(),
       listings: listings.map((l) => ({ ...l, site: siteOf(l.url) })),
     };
+    if (cache.size >= 200) cache.delete(cache.keys().next().value!);
     cache.set(what, { at: Date.now(), web });
     return web;
   } catch (e) {
@@ -87,30 +92,42 @@ async function webFor(what: string): Promise<FindPartResult["web"]> {
 }
 
 export async function findPart(input: { query: string; jobId?: string }): Promise<FindPartResult | { error: string }> {
-  // Only the part itself: no digits that could be a phone or plate, and short.
-  const part = input.query.replace(/\d{4,}/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
+  // Only the part (and, without a job, the car): no phone numbers or emails, and short.
+  // Years and part codes stay, the search needs them.
+  const part = stripContactDetails(input.query ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
   if (!part) return { error: "Say which part to look for, e.g. 'front shock absorbers'." };
+  const jobId = input.jobId?.trim().toUpperCase() || undefined;
 
-  let forJob: FindPartResult["for"] = null;
-  let partIds: string[] = [];
-  let makeModel: string | null = null;
-  if (input.jobId) {
-    const { data, error } = await db()
-      .from("jobs")
-      .select("id, part_ids, vehicle:vehicles(make, model, year)")
-      .eq("id", input.jobId)
-      .maybeSingle();
-    if (error) return { error: `Couldn't read job ${input.jobId}: ${error.message}` };
-    if (!data) return { error: `There is no job ${input.jobId}.` };
-    const v = (data as unknown as { vehicle: { make: string; model: string; year: number } }).vehicle;
-    forJob = { jobId: input.jobId, vehicle: `${v.make} ${v.model} ${v.year}` };
-    partIds = (data as { part_ids: string[] | null }).part_ids ?? [];
-    makeModel = `${v.make} ${v.model}`;
+  try {
+    let forJob: FindPartResult["for"] = null;
+    let partIds: string[] = [];
+    let makeModel: string | null = null;
+    if (jobId) {
+      const { data, error } = await db()
+        .from("jobs")
+        .select("id, part_ids, vehicle:vehicles(make, model, year)")
+        .eq("id", jobId)
+        .maybeSingle();
+      if (error) {
+        console.error("[find_part] job lookup failed:", error.message);
+        return { error: `Couldn't read job ${jobId} right now.` };
+      }
+      if (!data) return { error: `There is no job ${jobId}.` };
+      const v = (data as unknown as { vehicle: { make: string; model: string; year: number } | null }).vehicle;
+      if (!v) return { error: `Job ${jobId} has no car on file.` };
+      forJob = { jobId, vehicle: `${v.make} ${v.model} ${v.year}` };
+      partIds = (data as { part_ids: string[] | null }).part_ids ?? [];
+      makeModel = `${v.make} ${v.model}`;
+    }
+
+    const [inStock, web] = await Promise.all([
+      stockFor(part, partIds, makeModel),
+      webFor(forJob ? `${part}, for a ${forJob.vehicle}` : part),
+    ]);
+    return { query: part, for: forJob, inStock, web };
+  } catch (e) {
+    // Never guess stock: say we couldn't read it.
+    console.error("[find_part] failed:", e instanceof Error ? e.message : e);
+    return { error: "Couldn't read our parts stock right now." };
   }
-
-  const [inStock, web] = await Promise.all([
-    stockFor(part, partIds, makeModel),
-    webFor(forJob ? `${part}, for a ${forJob.vehicle}` : part),
-  ]);
-  return { query: part, for: forJob, inStock, web };
 }
