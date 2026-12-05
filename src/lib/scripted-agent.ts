@@ -126,15 +126,16 @@ export function parseJobUpdate(message: string): JobUpdate | null {
 // ---- The script ----
 
 async function* plan(message: string) {
+  // A job update first: "I started J-107 on lift 3" names a lift but is not an outage.
+  const update = parseJobUpdate(message);
+  if (update) {
+    const job = (await agentDayPlan(today())).jobs.find((j) => j.id === update.jobId);
+    yield* say(`${FALLBACK_NOTE} Here is the update for you to confirm.`);
+    yield* call("confirm_job_update", { ...update, ...(job ? { car: job.vehicle } : {}) });
+    return;
+  }
   const outage = parseOutage(message);
   if (!outage) {
-    const update = parseJobUpdate(message);
-    if (update) {
-      const job = (await agentDayPlan(today())).jobs.find((j) => j.id === update.jobId);
-      yield* say(`${FALLBACK_NOTE} Here is the update for you to confirm.`);
-      yield* call("confirm_job_update", { ...update, ...(job ? { car: job.vehicle } : {}) });
-      return;
-    }
     yield* say(HELP);
     return;
   }
@@ -223,10 +224,12 @@ async function* script(ctx: Ctx) {
       yield* afterDecision(messages, resultOf(messages, id!) ?? {});
     }
     if (answered?.function.name === "confirm_job_update") {
-      const r = resultOf<{ updated?: boolean; declined?: boolean; error?: string }>(messages, id!) ?? {};
+      const r = resultOf<{ updated?: boolean; declined?: boolean; error?: string; noteNotSaved?: unknown }>(messages, id!) ?? {};
       // The card already says what happened; this line only says what to do next.
       yield* say(
-        r.updated
+        r.updated && r.noteNotSaved
+          ? "The status is saved. Send me the update for the customer again in a moment."
+          : r.updated
           ? "Done. Tell me the next update when you have one."
           : r.declined
             ? "Tell me what to change."
