@@ -5,7 +5,9 @@ import { z } from "zod";
 import { Ban, CalendarSearch, CheckCircle2, Loader2, Route, ShieldAlert } from "lucide-react";
 
 // Compact, readable lines for the workshop agent's tool calls. Server refusals
-// are shown in red on purpose: they prove the permissions are enforced.
+// are shown in red on purpose: they prove the permissions are enforced. 14 px and
+// near-black, because the speaker points at them on a projector. Explicit reds: inside
+// the chat sidebar CopilotKit redefines --destructive.
 
 const AGENT = "workshop";
 
@@ -19,10 +21,11 @@ function parse<T>(result: string | undefined): T | null {
 }
 
 function Line({ icon: Icon, children, tone = "muted" }: { icon: typeof Ban; children: React.ReactNode; tone?: "muted" | "ok" | "refused" }) {
-  const color = tone === "refused" ? "text-destructive" : tone === "ok" ? "text-foreground" : "text-muted-foreground";
+  const color =
+    tone === "refused" ? "font-medium text-red-700 dark:text-red-400" : tone === "ok" ? "text-foreground" : "text-foreground/75";
   return (
-    <div className={`flex items-start gap-2 py-0.5 text-xs ${color}`}>
-      <Icon className={`mt-0.5 size-3.5 shrink-0 ${Icon === Loader2 ? "animate-spin" : ""}`} aria-hidden />
+    <div className={`flex items-start gap-2 py-0.5 text-sm leading-snug ${color}`}>
+      <Icon className={`mt-0.5 size-4 shrink-0 ${Icon === Loader2 ? "animate-spin" : ""}`} aria-hidden />
       <div>{children}</div>
     </div>
   );
