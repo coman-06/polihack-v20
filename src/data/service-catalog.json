@@ -15,7 +15,13 @@
     "durationMin": 30,
     "priceMinRon": 40,
     "priceMaxRon": 120,
-    "note": "Halogen and standard bulbs only. Xenon or LED units that do not light up go to CAT-DIAG."
+    "note": "Halogen and standard bulbs only. Xenon or LED units that do not light up go to CAT-DIAG.",
+    "parts": [
+      {
+        "name": "Bulb",
+        "ro": "bec auto"
+      }
+    ]
   },
   {
     "id": "CAT-WIPER",
@@ -32,7 +38,13 @@
     "durationMin": 15,
     "priceMinRon": 60,
     "priceMaxRon": 180,
-    "note": "Blades only. A wiper motor that does not move goes to CAT-DIAG."
+    "note": "Blades only. A wiper motor that does not move goes to CAT-DIAG.",
+    "parts": [
+      {
+        "name": "Wiper blades",
+        "ro": "lamele stergator"
+      }
+    ]
   },
   {
     "id": "CAT-BATTERY",
@@ -49,7 +61,13 @@
     "durationMin": 30,
     "priceMinRon": 450,
     "priceMaxRon": 950,
-    "note": "Includes the battery test and the start-stop registration where needed. A new battery that keeps going flat is a fault: CAT-DIAG."
+    "note": "Includes the battery test and the start-stop registration where needed. A new battery that keeps going flat is a fault: CAT-DIAG.",
+    "parts": [
+      {
+        "name": "Battery",
+        "ro": "baterie auto"
+      }
+    ]
   },
   {
     "id": "CAT-TYRE-SWAP",
@@ -66,7 +84,8 @@
     "durationMin": 45,
     "priceMinRon": 120,
     "priceMaxRon": 200,
-    "note": "Four complete wheels swapped and torqued, pressures set. Tyres to be fitted onto rims: CAT-TYRE-FIT."
+    "note": "Four complete wheels swapped and torqued, pressures set. Tyres to be fitted onto rims: CAT-TYRE-FIT.",
+    "parts": []
   },
   {
     "id": "CAT-TYRE-FIT",
@@ -83,7 +102,19 @@
     "durationMin": 60,
     "priceMinRon": 160,
     "priceMaxRon": 300,
-    "note": "Price for four tyres up to 18 inch. Run-flat and 19 inch+ sit at the top of the range."
+    "note": "Price for four tyres up to 18 inch. Run-flat and 19 inch+ sit at the top of the range.",
+    "parts": [
+      {
+        "name": "Tyre valves",
+        "ro": "valve anvelope",
+        "anyCar": true
+      },
+      {
+        "name": "Wheel balancing weights",
+        "ro": "contragreutati echilibrare roti",
+        "anyCar": true
+      }
+    ]
   },
   {
     "id": "CAT-PUNCTURE",
@@ -100,7 +131,14 @@
     "durationMin": 30,
     "priceMinRon": 50,
     "priceMaxRon": 120,
-    "note": "Tread punctures only. Sidewall damage cannot be repaired; the mechanic tells the customer on site."
+    "note": "Tread punctures only. Sidewall damage cannot be repaired; the mechanic tells the customer on site.",
+    "parts": [
+      {
+        "name": "Tyre repair kit",
+        "ro": "kit reparatie pana anvelope",
+        "anyCar": true
+      }
+    ]
   },
   {
     "id": "CAT-OIL",
@@ -118,7 +156,17 @@
     "durationMin": 60,
     "priceMinRon": 350,
     "priceMaxRon": 750,
-    "note": "Oil to the manufacturer's spec plus the oil filter, service light reset. Air, cabin and fuel filters are extra."
+    "note": "Oil to the manufacturer's spec plus the oil filter, service light reset. Air, cabin and fuel filters are extra.",
+    "parts": [
+      {
+        "name": "Engine oil",
+        "ro": "ulei motor"
+      },
+      {
+        "name": "Oil filter",
+        "ro": "filtru ulei"
+      }
+    ]
   },
   {
     "id": "CAT-AIR-FILTER",
@@ -134,7 +182,13 @@
     "durationMin": 20,
     "priceMinRon": 80,
     "priceMaxRon": 220,
-    "note": ""
+    "note": "",
+    "parts": [
+      {
+        "name": "Air filter",
+        "ro": "filtru aer"
+      }
+    ]
   },
   {
     "id": "CAT-CABIN-FILTER",
@@ -150,7 +204,13 @@
     "durationMin": 20,
     "priceMinRon": 80,
     "priceMaxRon": 200,
-    "note": "Activated-carbon filters sit at the top of the range."
+    "note": "Activated-carbon filters sit at the top of the range.",
+    "parts": [
+      {
+        "name": "Cabin filter",
+        "ro": "filtru polen"
+      }
+    ]
   },
   {
     "id": "CAT-AC-RECHARGE",
@@ -167,7 +227,18 @@
     "durationMin": 60,
     "priceMinRon": 250,
     "priceMaxRon": 450,
-    "note": "Recharge with a pressure and leak test. An AC that stops cooling again soon after a recharge has a leak: CAT-DIAG."
+    "note": "Recharge with a pressure and leak test. An AC that stops cooling again soon after a recharge has a leak: CAT-DIAG.",
+    "parts": [
+      {
+        "name": "Refrigerant",
+        "ro": "freon aer conditionat"
+      },
+      {
+        "name": "UV leak-detection dye",
+        "ro": "colorant UV aer conditionat",
+        "anyCar": true
+      }
+    ]
   },
   {
     "id": "CAT-AC-CLEAN",
@@ -183,7 +254,14 @@
     "durationMin": 30,
     "priceMinRon": 120,
     "priceMaxRon": 220,
-    "note": "Ozone or foam treatment of the evaporator. Pairs well with CAT-CABIN-FILTER."
+    "note": "Ozone or foam treatment of the evaporator. Pairs well with CAT-CABIN-FILTER.",
+    "parts": [
+      {
+        "name": "AC disinfectant",
+        "ro": "spray dezinfectant aer conditionat",
+        "anyCar": true
+      }
+    ]
   },
   {
     "id": "CAT-ALIGN",
@@ -200,7 +278,8 @@
     "durationMin": 60,
     "priceMinRon": 150,
     "priceMaxRon": 250,
-    "note": "Routine alignment only. A car that pulls, or a steering wheel that is off-centre or shakes, after an impact goes to CAT-DIAG."
+    "note": "Routine alignment only. A car that pulls, or a steering wheel that is off-centre or shakes, after an impact goes to CAT-DIAG.",
+    "parts": []
   },
   {
     "id": "CAT-BRAKE-PADS",
@@ -217,7 +296,13 @@
     "durationMin": 90,
     "priceMinRon": 350,
     "priceMaxRon": 800,
-    "note": "Only when the customer asks for pads by name and reports no symptom. Any noise, pulling, vibration or soft pedal goes to CAT-DIAG. Price per axle; discs not included."
+    "note": "Only when the customer asks for pads by name and reports no symptom. Any noise, pulling, vibration or soft pedal goes to CAT-DIAG. Price per axle; discs not included.",
+    "parts": [
+      {
+        "name": "Brake pads",
+        "ro": "placute frana"
+      }
+    ]
   },
   {
     "id": "CAT-BRAKE-FLUID",
@@ -233,7 +318,14 @@
     "durationMin": 45,
     "priceMinRon": 180,
     "priceMaxRon": 320,
-    "note": "Scheduled change only. A low fluid level or a soft pedal is a safety case: CAT-DIAG."
+    "note": "Scheduled change only. A low fluid level or a soft pedal is a safety case: CAT-DIAG.",
+    "parts": [
+      {
+        "name": "Brake fluid",
+        "ro": "lichid frana DOT 4",
+        "anyCar": true
+      }
+    ]
   },
   {
     "id": "CAT-ITP",
@@ -250,7 +342,8 @@
     "durationMin": 45,
     "priceMinRon": 150,
     "priceMaxRon": 250,
-    "note": "Checks lights, brakes, emissions, tyres and play in the steering. Repairs it finds are quoted separately by the mechanic."
+    "note": "Checks lights, brakes, emissions, tyres and play in the steering. Repairs it finds are quoted separately by the mechanic.",
+    "parts": []
   },
   {
     "id": "CAT-DIAG",
@@ -267,6 +360,7 @@
     "durationMin": 60,
     "priceMinRon": 250,
     "priceMaxRon": 250,
-    "note": "Fixed price. The agent offers it for every complex, vague or safety request and gives no diagnosis or repair price; the mechanic does."
+    "note": "Fixed price. The agent offers it for every complex, vague or safety request and gives no diagnosis or repair price; the mechanic does.",
+    "parts": []
   }
 ]

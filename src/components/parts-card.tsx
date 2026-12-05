@@ -21,7 +21,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 // The workshop agent's find_part tool, drawn as a card in the staff chat: our own stock,
-// then second-hand listings the server found on OLX, Publi24 and Autovit. The server keeps
+// then second-hand ads from OLX, Publi24 and Autovit and new offers from eMAG and PieseAuto,
+// found live by the server. The server keeps
 // only links that came back from the search. Nothing is bought here: "Buy on OLX" opens the
 // ad, the mechanic buys on the site, and the app records that choice for the lead mechanic.
 // Explicit colours: inside the chat sidebar CopilotKit redefines --destructive.
@@ -36,7 +37,8 @@ interface FindPartResult {
   web: {
     status: "ok" | "saved" | "unavailable";
     searchedAt: string;
-    listings: { title: string; priceText: string | null; url: string; site: string }[];
+    listings: { title: string; priceText: string | null; url: string; site: string; kind?: "used" | "new" }[];
+    missed?: ("used" | "new")[];
   };
 }
 
@@ -122,7 +124,7 @@ function Searching({ query, jobId }: { query?: string; jobId?: string }) {
       <div className="space-y-2 px-3 py-2.5">
         <p role="status" className="flex items-center gap-2 text-foreground/75">
           <Loader2 className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
-          Searching OLX, Publi24 and Autovit…
+          Searching OLX, Publi24, Autovit, eMAG and PieseAuto…
         </p>
         <Skeleton className="h-4 w-3/4" />
         <Skeleton className="h-4 w-full" />
@@ -340,7 +342,10 @@ function Footer({ web }: { web: FindPartResult["web"] }) {
 }
 
 function PartsCard({ r }: { r: FindPartResult }) {
-  const listings = r.web.listings.slice(0, MAX_LISTINGS);
+  // Results from before the shops were added have no kind: they are second-hand ads.
+  const listings = r.web.listings.filter((l) => l.kind !== "new").slice(0, MAX_LISTINGS);
+  const shopOffers = r.web.listings.filter((l) => l.kind === "new").slice(0, MAX_LISTINGS);
+  const missed = Array.isArray(r.web.missed) ? r.web.missed : [];
   const title = r.for ? (
     <>
       Parts for {r.for.jobId} <span className="font-normal text-foreground/70">· {r.for.vehicle}</span>
@@ -376,10 +381,32 @@ function PartsCard({ r }: { r: FindPartResult }) {
           ) : (
             <p className="flex items-center gap-1.5 text-foreground/70">
               <SearchX className="size-4 shrink-0" aria-hidden />
-              {r.web.status === "unavailable" ? "No listings to show." : "No second-hand listings found."}
+              {r.web.status === "unavailable"
+                ? "No listings to show."
+                : missed.includes("used")
+                  ? "Couldn't search OLX, Publi24 and Autovit right now."
+                  : "No second-hand listings found."}
             </p>
           )}
         </div>
+        {/* Only results that searched the shops have `missed` (older chats searched classifieds only). */}
+        {r.web.status === "ok" && Array.isArray(r.web.missed) && (
+          <div>
+            <SectionTitle icon={ShoppingCart}>New, in parts shops</SectionTitle>
+            {shopOffers.length ? (
+              <ul className="divide-y">
+                {shopOffers.map((l, i) => (
+                  <ListingRow key={`${i}-${l.url}`} listing={l} jobId={r.for?.jobId} />
+                ))}
+              </ul>
+            ) : (
+              <p className="flex items-center gap-1.5 text-foreground/70">
+                <SearchX className="size-4 shrink-0" aria-hidden />
+                {missed.includes("new") ? "Couldn't search eMAG and PieseAuto right now." : "No new offers found on eMAG or PieseAuto."}
+              </p>
+            )}
+          </div>
+        )}
       </div>
       <Footer web={r.web} />
     </Shell>

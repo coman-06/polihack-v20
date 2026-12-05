@@ -13,6 +13,8 @@ export interface CatalogEntry {
   priceMinRon: number;
   priceMaxRon: number;
   note: string;
+  /** What the job uses up: the parts report checks each against our stock and, when missing, searches shops (ro: the search words; anyCar: the same part fits every car). */
+  parts: { name: string; ro: string; anyCar?: boolean }[];
 }
 
 export const CATALOG = catalogJson as CatalogEntry[];
