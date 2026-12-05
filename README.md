@@ -151,7 +151,7 @@ The front desk has no tool that books, moves, prices outside the catalog or diag
 How the parts talk. Each arrow is labelled with its protocol: **AG-UI** is the agents' event stream, **A2UI** the cards the agent draws, **HTTP** a person's click or a page loading data. The dashed line is where personal data stops: agent tools read the day through `agentDayPlan`, which returns references (`C-1042`, `J-107`) and make, model and year, never names, phones, emails or plates.
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Browser
     CC["Customer chat<br/>/request, /my-car"]
     WC["Workshop chat<br/>approval and options cards"]
