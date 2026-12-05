@@ -60,7 +60,7 @@ export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
         {isLead ? (
           <div className="mr-auto flex min-w-0 flex-wrap items-baseline gap-x-2">
             <h2 className="font-semibold">
-              {name} <span className="font-normal text-muted-foreground">· Lead mechanic</span>
+              {name} <span className="font-normal text-foreground/70">· Lead mechanic</span>
             </h2>
             <Summary plan={plan} loading={!plan && !error} />
           </div>
@@ -122,7 +122,7 @@ function Summary({ plan, loading }: { plan: ReturnType<typeof useMyJobs>["plan"]
   const waiting = plan.jobs.filter((j) => j.status === "waiting_parts").length;
   const active = plan.jobs.filter((j) => j.status === "in_progress").length;
   return (
-    <p className="text-sm text-muted-foreground">
+    <p className="text-sm text-foreground/70">
       {n === 0 ? "No jobs today" : `${n} ${n === 1 ? "job" : "jobs"} today`}
       {active > 0 && <> · {active} in progress</>}
       {waiting > 0 && <> · {waiting} waiting for parts</>}
@@ -177,7 +177,7 @@ function AgentNote({ sent, onDismiss, onRetry }: { sent: Sent; onDismiss: () => 
             <span className="sm:hidden"> Open the chat to read it.</span>
           </>
         )}
-        <span className="block truncate text-xs text-muted-foreground">&ldquo;{sent.message}&rdquo;</span>
+        <span className="block truncate text-xs text-foreground/70">&ldquo;{sent.message}&rdquo;</span>
       </p>
       {failed && (
         <Button size="xs" variant="outline" onClick={onRetry} className="max-sm:h-10 max-sm:px-3 max-sm:text-sm">

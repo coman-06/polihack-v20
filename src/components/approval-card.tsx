@@ -141,7 +141,7 @@ function ApprovalCard({
           </span>
           <div className="min-w-0">
             <p className="text-base leading-tight font-semibold">Approve the new plan?</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-foreground/70">
               {total} {total === 1 ? "change" : "changes"} · nothing moves until you approve
             </p>
           </div>
@@ -150,7 +150,7 @@ function ApprovalCard({
         {proposal.outage && (
           // Explicit reds, like the board: inside the chat sidebar CopilotKit redefines
           // --destructive, and in dark mode its value is too dark to read as text.
-          <Badge variant="outline" className="h-auto gap-1.5 border-red-500/40 bg-red-500/10 py-0.5 text-red-700 dark:text-red-400">
+          <Badge variant="outline" className="h-auto gap-1.5 border-red-600/40 bg-red-500/10 py-0.5 text-xs font-semibold text-red-800 dark:text-red-300">
             <Ban aria-hidden />
             {proposal.outage.liftId} out of service until {shortDay(proposal.outage.untilDay)}
           </Badge>
@@ -184,34 +184,34 @@ function ApprovalCard({
               </label>
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5" title={c.work}>
-                  <span className="font-mono text-xs text-muted-foreground">{c.jobId}</span>
+                  <span className="font-mono text-xs text-foreground/70">{c.jobId}</span>
                   <span className="font-semibold">{c.vehicle}</span>
-                  <span className="text-muted-foreground">· {c.customerName}</span>
+                  <span className="text-foreground/70">· {c.customerName}</span>
                 </p>
                 <p className={cn("flex flex-wrap items-center gap-x-1.5 gap-y-0.5 tabular-nums", !on && "line-through")}>
-                  <span className="text-muted-foreground">
+                  <span className="text-foreground/70">
                     {dayChanges && `${shortDay(c.from.day)} `}
                     {c.from.start ?? "unscheduled"} {c.from.liftId ?? ""}
                   </span>
-                  <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-label="to" />
-                  <span className="rounded bg-emerald-500/12 px-1.5 py-px font-semibold text-emerald-800 dark:text-emerald-300">
+                  <ArrowRight className="size-4 shrink-0 text-foreground/70" aria-label="to" />
+                  <span className="rounded bg-emerald-500/15 px-1.5 py-px font-semibold text-emerald-900 dark:text-emerald-300">
                     {dayChanges && `${shortDay(c.to.day)} `}
                     {c.to.start} {c.to.liftId}
                   </span>
                   {mechChanges && (
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-foreground/70">
                       · {c.from.mechanicId ?? "nobody"} → <span className="font-medium text-foreground">{c.to.mechanicId}</span>
                     </span>
                   )}
                 </p>
                 {c.messageDraft && (
                   <details className="group text-xs">
-                    <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+                    <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-foreground/70 outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
                       <ChevronRight className="size-3 transition-transform group-open:rotate-90" aria-hidden />
                       <MessageSquareText className="size-3" aria-hidden />
                       Message to {first}
                     </summary>
-                    <p className="mt-1 rounded-md bg-muted/60 px-2.5 py-1.5 text-pretty text-muted-foreground">
+                    <p className="mt-1 rounded-md bg-muted/60 px-2.5 py-1.5 text-pretty text-foreground/75">
                       {c.messageDraft.replaceAll("{{customer_name}}", first)}
                     </p>
                   </details>
@@ -241,14 +241,14 @@ function ApprovalCard({
               Reject
             </Button>
             {excluded.size > 0 && (
-              <span className="text-xs text-muted-foreground max-sm:basis-full">
+              <span className="text-xs text-foreground/70 max-sm:basis-full">
                 {excluded.size} left out
               </span>
             )}
           </>
         ) : (
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
-            <CheckCircle2 className="size-3.5" aria-hidden />
+          <p className="flex items-center gap-1.5 text-sm font-medium text-foreground/75" role="status">
+            <CheckCircle2 className="size-4 text-emerald-700 dark:text-emerald-400" aria-hidden />
             Decision recorded.
           </p>
         )}

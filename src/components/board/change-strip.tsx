@@ -49,7 +49,7 @@ export function ChangeStrip({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">
-            <span className="mr-1.5 text-amber-800 dark:text-amber-300">What changed</span>
+            <span className="mr-1.5 text-amber-900 dark:text-amber-300">What changed</span>
             <span className="font-medium">{headline.join(" · ")}</span>
           </p>
 
@@ -66,20 +66,20 @@ export function ChangeStrip({
                 return (
                   <li key={job.id} className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate font-medium">{car(job)}</span>
-                    <span className="shrink-0 text-muted-foreground">·</span>
+                    <span className="shrink-0 text-foreground/60" aria-hidden>·</span>
                     <span className="flex shrink-0 items-center gap-1 tabular-nums">
-                      <span className="text-muted-foreground line-through decoration-muted-foreground/50">{was}</span>
-                      <ArrowRight className="size-3.5 text-amber-700 dark:text-amber-400" aria-label="to" />
-                      <span className="font-medium">{now}</span>
+                      <span className="text-foreground/70 line-through decoration-foreground/40">{was}</span>
+                      <ArrowRight className="size-4 text-amber-800 dark:text-amber-400" aria-label="to" />
+                      <span className="font-semibold">{now}</span>
                     </span>
                   </li>
                 );
               })}
               {report.added.map((job) => (
                 <li key={job.id} className="flex min-w-0 items-center gap-1.5">
-                  <Sparkles className="size-3.5 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
+                  <Sparkles className="size-3.5 shrink-0 text-amber-800 dark:text-amber-400" aria-hidden />
                   <span className="truncate font-medium">{car(job)}</span>
-                  <span className="shrink-0 text-muted-foreground tabular-nums">
+                  <span className="shrink-0 text-foreground/70 tabular-nums">
                     · new, {job.start ?? "no time yet"} {job.liftId ? liftShort(plan, job.liftId) : ""}
                   </span>
                 </li>
@@ -87,7 +87,7 @@ export function ChangeStrip({
               {report.leftToday.map((job) => (
                 <li key={job.id} className="flex min-w-0 items-center gap-1.5">
                   <span className="truncate font-medium">{car(job)}</span>
-                  <span className="shrink-0 text-muted-foreground tabular-nums">
+                  <span className="shrink-0 text-foreground/70 tabular-nums">
                     · {slot(null, job.start, job.liftId)} → off today
                   </span>
                 </li>
@@ -96,14 +96,14 @@ export function ChangeStrip({
           )}
 
           {stuck.length > 0 && (
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-medium text-red-700 dark:text-red-400">
-              <CalendarX2 className="size-3.5 shrink-0" aria-hidden />
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-semibold text-red-700 dark:text-red-400">
+              <CalendarX2 className="size-4 shrink-0" aria-hidden />
               {plural(stuck.length, "job needs", "jobs need")} a new time:
-              <span className="font-normal">{stuck.map((j) => `${car(j)} (${j.id})`).join(", ")}</span>
+              <span className="font-medium">{stuck.map((j) => `${car(j)} (${j.id})`).join(", ")}</span>
             </p>
           )}
           {report.newOutages.length > 0 && stuck.length === 0 && (
-            <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+            <p className="mt-1.5 flex items-center gap-1.5 text-sm text-foreground/70">
               <Ban className="size-3.5 shrink-0" aria-hidden /> Every job on the broken lift has a new place.
             </p>
           )}

@@ -195,17 +195,17 @@ function Toolbar({
           and "Live" stays on the first line, so the toolbar grows by one line, not two. */}
       <div className="flex min-w-48 flex-1 flex-wrap items-baseline gap-x-2">
         <h2 className="font-semibold">{longDay(plan.day)}</h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-foreground/70">
           {plan.jobs.length} {plan.jobs.length === 1 ? "job" : "jobs"}
           {waiting > 0 && <> · {waiting} waiting for parts</>}
           {out > 0 && (
-            <span className="text-destructive">
+            <span className="font-medium text-red-700 dark:text-red-400">
               {" "}
-              · {out} {out === 1 ? "lift" : "lifts"} out of service
+              · <Ban className="inline size-3.5 align-[-2px]" aria-hidden /> {out} {out === 1 ? "lift" : "lifts"} out of service
             </span>
           )}
           {stuck > 0 && (
-            <span className="font-medium text-destructive">
+            <span className="font-medium text-red-700 dark:text-red-400">
               {" "}
               · <CalendarX2 className="inline size-3.5 align-[-2px]" aria-hidden /> {stuck} {stuck === 1 ? "needs" : "need"} a
               new time
@@ -260,12 +260,12 @@ function Toolbar({
       {!sample &&
         // The notice under the toolbar says why and offers the way back (retry or sign in).
         (stale || signedOut ? (
-          <span className="inline-flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-400">
             <WifiOff className="size-3.5" aria-hidden /> Not live
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span aria-hidden className="size-2 rounded-full bg-emerald-500" />
+          <span className="inline-flex items-center gap-1.5 text-xs text-foreground/70">
+            <span aria-hidden className="size-2 rounded-full bg-emerald-600" />
             Live
           </span>
         ))}
@@ -334,11 +334,17 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
           {/* Time axis */}
           <div className="flex" aria-hidden>
             <div className="sticky left-0 z-20 w-20 shrink-0 bg-card sm:w-28" />
-            <div className="relative mb-1 h-4 flex-1 text-[11px] tabular-nums text-muted-foreground">
+            {/* 12 px labels need ~3rem per hour: below that (the demo screen with the chat open)
+                only every other hour is labelled, so neighbours never touch. The grid keeps every hour. */}
+            <div className="@container relative mb-1 h-4 flex-1 text-xs leading-4 font-medium tabular-nums text-foreground/70">
               {HOURS.map((h, i) => (
                 <span
                   key={h}
-                  className={cn("absolute", i === 0 ? "" : i === HOURS.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
+                  className={cn(
+                    "absolute",
+                    i === 0 ? "" : i === HOURS.length - 1 ? "-translate-x-full" : "-translate-x-1/2",
+                    i % 2 === 1 && "hidden @[36rem]:inline",
+                  )}
                   style={{ left: `${pct(h * 60)}%` }}
                 >
                   {String(h).padStart(2, "0")}:00
@@ -354,8 +360,8 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
               return (
                 <div key={lift.id} className="flex items-stretch">
                   <div className="sticky left-0 z-20 flex w-20 shrink-0 flex-col justify-center bg-card pr-2 sm:w-28">
-                    <p className="text-sm font-medium">{lift.name}</p>
-                    <p className="text-xs leading-tight text-muted-foreground">{LIFT_KIND[lift.kind] ?? lift.kind}</p>
+                    <p className="text-sm font-semibold">{lift.name}</p>
+                    <p className="text-xs leading-tight text-foreground/70">{LIFT_KIND[lift.kind] ?? lift.kind}</p>
                   </div>
                   <div
                     className={cn(
@@ -379,10 +385,10 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
                           className="absolute inset-0 rounded-lg text-destructive opacity-[0.12]"
                           style={{ backgroundImage: "repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 11px)" }}
                         />
-                        <p className="absolute inset-x-0 top-0 flex h-6 items-center gap-1.5 truncate rounded-t-lg border-b border-destructive/30 bg-destructive/10 px-2 text-xs font-medium text-destructive">
-                          <Ban className="size-3.5 shrink-0" />
+                        <p className="absolute inset-x-0 top-0 flex h-6 items-center gap-1.5 truncate rounded-t-lg border-b border-red-600/30 bg-red-100 px-2 text-xs font-semibold text-red-800 dark:bg-red-950/70 dark:text-red-300">
+                          <Ban className="size-3.5 shrink-0" aria-hidden />
                           Out of service until {shortDay(outage.untilDay)}
-                          <span className="truncate font-normal opacity-80">· {outage.reason}</span>
+                          <span className="truncate font-normal">· {outage.reason}</span>
                         </p>
                       </>
                     )}
@@ -402,13 +408,13 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
 
       {unplaced.length > 0 && (
         <div className="mt-4 border-t pt-3">
-          <p className="mb-2 text-xs font-medium text-muted-foreground">Not on a lift yet</p>
+          <p className="mb-2 text-xs font-medium text-foreground/70">Not on a lift yet</p>
           <ul className="flex flex-wrap gap-2">
             {unplaced.map((j) => (
               <li key={j.id} className="inline-flex items-center gap-1.5 rounded-md border bg-muted/40 px-2 py-1 text-xs">
                 <span className="font-medium">{j.vehicle}</span>
-                <span className="text-muted-foreground">· {j.work}</span>
-                {j.status === "waiting_parts" && <PackageOpen className="size-3 text-amber-600 dark:text-amber-400" />}
+                <span className="text-foreground/70">· {j.work}</span>
+                {j.status === "waiting_parts" && <PackageOpen className="size-3.5 text-amber-700 dark:text-amber-400" aria-label="Waiting for parts" />}
               </li>
             ))}
           </ul>
@@ -421,7 +427,7 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
 function Legend({ plan }: { plan: ViewPlan }) {
   if (!plan.mechanics.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t px-4 py-2 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t px-4 py-2 text-xs text-foreground/70">
       {plan.mechanics.map((m) => (
         <span key={m.id} className="inline-flex items-center gap-1.5">
           <span aria-hidden className={cn("size-2.5 rounded-full", mechanicAccent(plan, m.id))} />
@@ -429,7 +435,7 @@ function Legend({ plan }: { plan: ViewPlan }) {
         </span>
       ))}
       <span className="inline-flex items-center gap-1.5 sm:ml-auto">
-        <PackageOpen className="size-3.5 text-amber-600 dark:text-amber-400" /> Waiting for parts
+        <PackageOpen className="size-3.5 text-amber-700 dark:text-amber-400" aria-hidden /> Waiting for parts
       </span>
     </div>
   );

@@ -32,20 +32,20 @@ export const workshopCatalog = createCatalog(
         <div className="space-y-1 px-3.5 py-3">
           <p className="flex flex-wrap items-baseline gap-x-2">
             <span className="text-base leading-tight font-semibold">{str(props.vehicle)}</span>
-            <span className="rounded bg-muted px-1.5 py-px font-mono text-xs text-muted-foreground">{str(props.jobId)}</span>
+            <span className="rounded bg-muted px-1.5 py-px font-mono text-xs text-foreground/70">{str(props.jobId)}</span>
           </p>
-          <p className="flex items-start gap-1.5 text-muted-foreground">
+          <p className="flex items-start gap-1.5 text-foreground/75">
             <Wrench className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span className="text-pretty">{str(props.work)}</span>
           </p>
           <p className="flex items-center gap-1.5 font-medium tabular-nums">
-            <Clock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+            <Clock className="size-3.5 shrink-0 text-foreground/70" aria-hidden />
             {str(props.when)}
           </p>
         </div>
         {props.note ? (
-          <p className="flex items-start gap-1.5 border-t border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-medium text-amber-900 dark:text-amber-200">
-            <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+          <p className="flex items-start gap-1.5 border-t border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-sm font-medium text-amber-900 dark:text-amber-200">
+            <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span className="text-pretty">{str(props.note)}</span>
           </p>
         ) : null}
