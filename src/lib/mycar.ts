@@ -23,6 +23,8 @@ export interface CustomerBooking {
   durationMin: number;
   liftId: string | null;
   mechanicId: string | null;
+  /** Paid online (a pay_online entry in the activity log). */
+  paid: boolean;
 }
 
 type Row = {
@@ -70,7 +72,9 @@ export async function customerBookings(customerId: string): Promise<CustomerBook
     .order("day")
     .order("start_time");
   if (error) throw error;
-  return (data as unknown as Row[]).map((r) => {
+  const rows = data as unknown as Row[];
+  const paid = await paidJobs(rows.filter((r) => r.status === "done").map((r) => r.id));
+  return rows.map((r) => {
     const start = r.start_time?.slice(0, 5) ?? null;
     return {
       jobId: r.id,
@@ -88,8 +92,25 @@ export async function customerBookings(customerId: string): Promise<CustomerBook
       durationMin: r.duration_min,
       liftId: r.lift_id,
       mechanicId: r.mechanic_id,
+      paid: paid.has(r.id),
     };
   });
+}
+
+/** Which of these jobs were paid online. The demo payment lives in the activity log (no schema change). */
+async function paidJobs(jobIds: string[]): Promise<Set<string>> {
+  if (jobIds.length === 0) return new Set();
+  const { data, error } = await db()
+    .from("activity_log")
+    .select("target")
+    .eq("action", "pay_online")
+    .eq("allowed", true)
+    .in("target", jobIds);
+  if (error) {
+    console.error("paidJobs:", error.message);
+    return new Set();
+  }
+  return new Set((data ?? []).map((r) => r.target as string));
 }
 
 /** One of this customer's bookings, or null if it isn't theirs. */
@@ -150,11 +171,14 @@ export async function ownedJob(
  * decides who). `started` comes from the timeline: a job paused for a part after
  * work began is "waiting_parts" too, but the car is already in the workshop.
  */
-export function bookingActions(status: string, started = false) {
+export function bookingActions(status: string, started = false, paid = false, estimateRon = 1) {
   const open = !started && (status === "scheduled" || status === "waiting_parts");
   return {
     canMove: open && check("customer", "booking.move_own", { own: true }).ok,
     canCancel: open && check("customer", "job.cancel", { own: true }).ok,
+    // A car that is ready can be paid online once (demo: no money moves).
+    canPay: status === "done" && !paid && estimateRon > 0 && check("customer", "job.pay", { own: true }).ok,
+    paid,
   };
 }
 

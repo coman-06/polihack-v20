@@ -39,6 +39,7 @@ export type CapabilityId =
   | "notify.whatsapp"
   | "estimate.change_accepted"
   | "job.cancel"
+  | "job.pay"
   | "proposal.approve"
   | "demo.reset";
 
@@ -139,7 +140,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: "Buy a part from a second-hand ad",
     access: { customer: "no", mechanic: "yes", lead: "yes" },
     agent: "never",
-    agentNote: "Finds parts in our stock and second-hand ads and links to them; a person buys on the seller's site, and the app records it for the lead mechanic",
+    agentNote: "Finds parts in our stock, new offers in parts shops and second-hand ads, and links to them; a person buys on the seller's site, and the app records a second-hand buy for the lead mechanic",
   },
   {
     id: "message.send",
@@ -167,6 +168,13 @@ export const CAPABILITIES: readonly Capability[] = [
     access: { customer: "own", mechanic: "no", lead: "yes" },
     agent: "never",
     agentNote: "Only a person's click cancels; it can be undone for 15 minutes",
+  },
+  {
+    id: "job.pay",
+    label: "Pay online for a car that is ready",
+    access: { customer: "own", mechanic: "no", lead: "no" },
+    agent: "never",
+    agentNote: "Only the customer's own click pays; card details stay with the payment provider and never reach the agent",
   },
   {
     id: "proposal.approve",

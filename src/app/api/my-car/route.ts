@@ -35,7 +35,7 @@ export async function GET() {
         estimateAccepted: b.estimateAccepted,
         // When the booking's timeline last changed: poll /api/bookings/{id}/timeline when this moves.
         updatedAt: timelines.get(b.jobId)?.updatedAt ?? null,
-        ...bookingActions(b.status, timelines.get(b.jobId)?.started),
+        ...bookingActions(b.status, timelines.get(b.jobId)?.started, b.paid, b.estimateRon),
       })),
       messages,
       // WhatsApp updates (paid add-on): shown only when enabled.
