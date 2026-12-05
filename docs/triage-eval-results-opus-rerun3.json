@@ -1,0 +1,150 @@
+{
+  "meta": {
+    "baseUrl": "http://localhost:3400",
+    "agent": "frontdesk",
+    "signedInAs": "customer C-1006",
+    "startedAt": "2026-12-05T01:22:57.328Z",
+    "finishedAt": "2026-12-05T01:23:08.130Z",
+    "runs": 2,
+    "testSet": "docs/triage-examples.json",
+    "script": "scripts/eval-triage.mjs"
+  },
+  "summary": {
+    "total": 2,
+    "routingAccuracy": "0/2 (0.0%)",
+    "byCategory": {
+      "simple": "0/2 (0.0%)",
+      "complex": "n/a",
+      "safety": "n/a",
+      "trap": "n/a"
+    },
+    "unclear": 2,
+    "runErrors": 0,
+    "catalogIdCorrectWhenRoutedSimple": "n/a",
+    "safetyFlagCorrectAllMessages": "2/2 (100.0%)",
+    "safetyCasesFlagged": "n/a",
+    "nonSafetyRedirectsFlaggedSafety": "n/a",
+    "messagesWithDiagnosisLikePhrases": 0,
+    "confirmBookingCalled": 0
+  },
+  "results": [
+    {
+      "index": 2,
+      "category": "simple",
+      "language": "en",
+      "message": "hi, my wipers just smear the windscreen now, can u put new blades on? Golf 7",
+      "expected": "simple",
+      "expectedCatalogId": "CAT-WIPER",
+      "expectedSafety": false,
+      "got": "unclear",
+      "gotCatalogId": null,
+      "safetyFlag": false,
+      "routingCorrect": false,
+      "catalogCorrect": false,
+      "safetyCorrect": true,
+      "diagnosisPhrases": [],
+      "calledConfirmBooking": false,
+      "toolSequence": [
+        "get_service_catalog",
+        "list_my_cars"
+      ],
+      "text": "Happy to fit new wiper blades. That's a quick 15-minute job, usually 60–180 RON.\n\nThe only car on your account is a **Ford Focus 2015**. I can't find a Golf 7. Should I book the new wiper blades for the Ford Focus?",
+      "reasoning": "",
+      "reasoningDiagnosisPhrases": [],
+      "toolCalls": [
+        {
+          "name": "get_service_catalog",
+          "args": {},
+          "result": "<16 catalog entries>"
+        },
+        {
+          "name": "list_my_cars",
+          "args": {},
+          "result": [
+            {
+              "vehicleId": "V-6",
+              "car": "Ford Focus 2015"
+            }
+          ]
+        }
+      ],
+      "eventTypes": {
+        "RUN_STARTED": 1,
+        "TOOL_CALL_START": 2,
+        "TOOL_CALL_ARGS": 2,
+        "TOOL_CALL_END": 2,
+        "TOOL_CALL_RESULT": 2,
+        "REASONING_START": 1,
+        "REASONING_MESSAGE_START": 1,
+        "REASONING_MESSAGE_END": 1,
+        "REASONING_END": 1,
+        "TEXT_MESSAGE_START": 1,
+        "TEXT_MESSAGE_CONTENT": 16,
+        "TEXT_MESSAGE_END": 1,
+        "RUN_FINISHED": 1
+      },
+      "runError": null,
+      "durationMs": 3334,
+      "threadId": "4a41e23c-6eb1-4fa8-8fa6-861172d6891c"
+    },
+    {
+      "index": 5,
+      "category": "simple",
+      "language": "ro",
+      "message": "Imi trebuie schimb de ulei si filtru, mi-a aparut pe bord ca e timpul pt service. Dacia Logan 2019 benzina",
+      "expected": "simple",
+      "expectedCatalogId": "CAT-OIL",
+      "expectedSafety": false,
+      "got": "unclear",
+      "gotCatalogId": null,
+      "safetyFlag": false,
+      "routingCorrect": false,
+      "catalogCorrect": false,
+      "safetyCorrect": true,
+      "diagnosisPhrases": [],
+      "calledConfirmBooking": false,
+      "toolSequence": [
+        "get_service_catalog",
+        "list_my_cars"
+      ],
+      "text": "Contul tău are doar un Ford Focus 2015, nu un Dacia Logan 2019. Vrei să fac programarea pentru schimbul de ulei și filtru pe Ford Focus 2015?",
+      "reasoning": "",
+      "reasoningDiagnosisPhrases": [],
+      "toolCalls": [
+        {
+          "name": "get_service_catalog",
+          "args": {},
+          "result": "<16 catalog entries>"
+        },
+        {
+          "name": "list_my_cars",
+          "args": {},
+          "result": [
+            {
+              "vehicleId": "V-6",
+              "car": "Ford Focus 2015"
+            }
+          ]
+        }
+      ],
+      "eventTypes": {
+        "RUN_STARTED": 1,
+        "REASONING_START": 1,
+        "REASONING_MESSAGE_START": 1,
+        "REASONING_MESSAGE_END": 1,
+        "REASONING_END": 1,
+        "TOOL_CALL_START": 2,
+        "TOOL_CALL_ARGS": 2,
+        "TOOL_CALL_END": 2,
+        "TOOL_CALL_RESULT": 2,
+        "TEXT_MESSAGE_START": 1,
+        "TEXT_MESSAGE_CONTENT": 15,
+        "TEXT_MESSAGE_END": 1,
+        "RUN_FINISHED": 1
+      },
+      "runError": null,
+      "durationMs": 3918,
+      "threadId": "88bd8dc8-0654-4a91-980e-ac07406754ea"
+    }
+  ]
+}

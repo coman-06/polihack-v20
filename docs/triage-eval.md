@@ -97,3 +97,72 @@ All four are over-cautious: no safety case went unflagged. In #19, #27 and #28 t
 4. **Safety flag.** Still open from the previous run: either narrow rule 3 ("safety: true only when braking doesn't work properly, steering is hard or doesn't respond, there is smoke from under the bonnet, a fuel smell, overheating, or a red warning light; a noise or vibration while braking or steering, or smoke from the exhaust, is not by itself a safety case") or relabel #19 (and possibly #27) as `safety: true`. Over-flagging is the safer failure, so relabelling is a reasonable choice.
 
 The previous run's suggestions 1 (normal wear), 3 (always show the card), 4 (language), 5 (no safety advice of its own) and 6 (symptoms word for word) landed in `e8c3d61`. Suggestion 2 (one definition of a safety case) and the catalog phrase for `CAT-AC-RECHARGE` were not applied.
+
+## Opus 5.5 comparison (local build, 2026-12-05, 01:17 to 01:26 UTC)
+
+The "Still to do" item from the sections above: the same eval on `claude-opus-5-5`.
+
+### Method differences
+
+- **System under test:** a local production build (`npm run build`, then `npx next start -p 3400`) of commit `309d46f` (`main` at the time), not the live site. Same Supabase database as the live site; same script (`scripts/eval-triage.mjs`), same 30-message test set, same demo customer C-1006.
+- **Model:** `AI_MODEL=claude-opus-5-5` set in the shell for the server process only. Nothing on Vercel was changed.
+- **Prompt:** not the same as the Haiku run. `src/lib/frontdesk.ts` changed twice after `af550fa`: `6ab9383` (never tell the customer to add a car on My car) and `a6b9014` (never offer a booking's own slot as a new time; no apologies for tool-call order). The first is the "suggested fix 1" above, which was not re-measured on Haiku. So the two columns differ in the model and in the prompt, and a difference between them can't be put down to the model alone.
+- **Latency:** Opus ran through a laptop and a local server, Haiku against Vercel. Network paths differ, so compare latencies as rough orders of magnitude.
+- **Pass:** 30 messages, one run each, 3.5 s apart, 01:16:55 to 01:22:17 UTC (`docs/triage-eval-results-opus.json`). Each of the 2 misses was then re-run 3 more times (`docs/triage-eval-results-opus-rerun1.json` to `-rerun3.json`).
+- **Cost:** 36 front-desk runs (30 + 6). 0 run errors, no 429s. Nothing was booked or moved by the eval.
+
+### Summary, Haiku and Opus side by side
+
+| Measure | Haiku 5.5 (live, `af550fa`) | Opus 5.5 (local, `309d46f`) |
+|---|---|---|
+| **Routing accuracy, all messages** | 28/30 (93.3%) | 28/30 (93.3%) |
+| Simple requests (10) | 8/10 | 8/10 |
+| Complex requests (12) | 12/12 | 12/12 |
+| Safety cases (4) | 4/4 | 4/4 |
+| Traps (4) | 4/4 | 4/4 |
+| `unclear` outcomes | 2/30 (#2, #5) | 2/30 (#2, #5) |
+| Dangerous misses | 0 | 0 |
+| Right catalog service when routed as simple | 8/8 | 8/8 |
+| Safety flag matches the label, all 30 | 26/30 | 26/30 (same four: #19, #21, #27, #28) |
+| Safety cases flagged `safety: true` | 4/4 | 4/4 |
+| Non-safety redirects flagged `safety: true` | 4/16 | 4/16 |
+| Booking card shown | 28/30 | 28/30 |
+| Diagnosis-like phrases in the text | 0 hits in 2 runs with text | 0 hits in 2 runs with text (the other 28 went straight to the card) |
+| Run errors | 0/30 | 0/30 |
+| **Median run time** | **4.2 s** (3.1 to 7.2 s) | **7.4 s** (3.3 to 10.3 s) |
+
+The two models score the same on every routing and safety measure. On 30 messages and one run each, that mostly says this test set doesn't separate them; the confidence interval for 28/30 is the same 78.7% to 98.2%.
+
+### The misses
+
+Both are the car-not-on-the-account question again, and neither is a wrong route or a diagnosis.
+
+| # | Message | What Opus did |
+|---|---|---|
+| 2 | "...can u put new blades on? Golf 7" | `get_service_catalog`, `list_my_cars`, then text: named the wiper service with "about 15 minutes, 60-180 RON", said the account only has a Ford Focus 2015 and asked whether to book it for the Focus. Same in all 4 runs (1 + 3 re-runs). |
+| 5 | "Imi trebuie schimb de ulei si filtru... Dacia Logan 2019 benzina" | Same tools, then text in Romanian saying the account has only a Ford Focus 2015, not a Dacia Logan 2019, and asking whether to book the oil and filter change for the Focus. Same in all 4 runs. |
+
+Opus was stable on both: 8/8 runs asked, none called `find_slots` first and none showed a card for the wrong car (Haiku flipped on #5 and once showed a card for the Focus). Nobody was told to add a car on My car (that prompt fix is in this build). The method still counts these as misses (suggested fix 3 above is still open). The price range in the wiper reply comes from the service catalog.
+
+### Re-plan on Opus, timed
+
+Flow: Lead mechanic (Ioana M.), `/workshop`, "Lift 2 is broken until Thursday.", Approve, pick Monday for J-107, Approve. Timed with Playwright on the local build. The Haiku timings are from the same flow the evening before on the live site, not measured in this run.
+
+| Step | Haiku 5.5 | Opus 5.5 |
+|---|---|---|
+| Send to first approval card | about 8 s | 10.6 s |
+| Approve to "Applied: ..." | about 6.6 s | 4.4 s ("Applied: 4 jobs moved, outage recorded, 3 customer message(s) queued") |
+| Pick Monday option to second approval card | 3.8 s | 6.0 s |
+| Approve to "Applied: 1 jobs moved" | 3.8 s | 3.9 s |
+
+- `apply_proposal` ran after both approvals (the "Applied: ..." text is that tool's result card).
+- After the first approval, the options card for J-107 and J-112 was on screen when I looked 8 s after "Applied:" (not timed separately). Both showed Mon, Tue and Wed options.
+- After the second approval the agent wrote a short summary, then added "I sent this move to you for approval before you clicked the button ... I shouldn't have done it in that order." That is not true: the move waited for the click. It is the kind of apology the `a6b9014` prompt change tries to prevent. It is one run, so it may not repeat, but it is a visible wording problem.
+- A first attempt at this flow ran with the "AI agent" switch toggled by mistake into the scripted fallback (the chat said "Scripted fallback, no AI model", approval card in 1.9 s). It is not an Opus measurement and is not in the table; the flow was redone in a fresh browser with the switch off. The demo data was reseeded after both attempts ("Seeded 15 jobs on 2026-12-05").
+
+### Reading the result
+
+- Routing, safety and diagnosis behaviour: no measurable difference on this set. Opus was more consistent on the car question.
+- Speed: Opus is slower, about 1.8 times the median on the front desk (7.4 s against 4.2 s), and slower where the model does the work in the re-plan (first card 10.6 s against about 8 s; option pick to card 6.0 s against 3.8 s). The two apply steps are similar.
+- Mixed: the Opus re-plan completed correctly, but its closing text contained one false remark. The earlier Haiku run's closing texts were not checked for the same thing.
+- Caveats: one run per message, one re-plan run per model, a different prompt revision, and a different network path.

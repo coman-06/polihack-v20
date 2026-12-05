@@ -265,7 +265,7 @@ The 95% confidence interval for 28/30 (Wilson) is 78.7% to 98.2% (for 29/30 in t
 - still open: one precise definition of a safety case, shared by the prompt and the test set (the same 4 over-flags);
 - new: when the customer names a car that isn't on the account, the agent tells them to add it on the "My car" page, which can't add cars.
 
-**Still to do, if there's time:** run the eval once on Opus 5.5 for comparison. The `AI_MODEL` setting on Vercel says to switch to Opus for rehearsals and the demo, and every number above is for Haiku 5.5.
+**Opus 5.5 comparison (2026-12-05, local build of `309d46f`, which has two later prompt changes than the Haiku run):** the same 30 messages scored the same on every routing and safety measure (28/30 routed, 12/12 complex, 4/4 safety, 4/4 traps, 0 dangerous misses, 0 diagnosis phrases, the same two car-question misses and the same four safety over-flags), and Opus was stable on the two misses where Haiku sometimes was not. Opus was slower: median 7.4 s per front-desk run against 4.2 s, and 10.6 s to the first re-plan approval card against about 8 s. In the one timed re-plan `apply_proposal` ran after both approvals, but the closing text wrongly said the move had been sent for approval before the click. Details and caveats: [`triage-eval.md`](triage-eval.md#opus-55-comparison-local-build-2026-12-05-0117-to-0126-utc).
 
 ### Per message (Haiku 5.5, commit `af550fa`)
 
