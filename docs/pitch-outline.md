@@ -140,7 +140,7 @@ Validation and market each get a full slide, sized to their weight. Don't cut sl
 **Headline:** The agent never sees a customer's name, email or number plate; it works only with references like C-1042. It sees a phone number only for WhatsApp updates the customer confirmed twice and can stop at any time.
 
 - Agent tools return job and customer references and the car's make, model and year, nothing personal.
-- The one exception: the server-side WhatsApp notifier gets the phone number for one send, after two confirmations; every message has a stop link. The chat agents never see it.
+- The one exception: the server-side WhatsApp notifier gets the phone number for one send, after two confirmations; every update has a stop link. The chat agents never see it.
 - Customer messages are drafted as "Hello {{customer_name}}"; the server fills in the name only after the lead mechanic approves.
 - All demo data is fictional, and the database is hosted in the EU.
 

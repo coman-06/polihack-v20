@@ -227,8 +227,8 @@ async function WhatsAppSection({ customerId }: { customerId: NonNullable<Session
             WhatsApp updates
           </h2>
           <p className="text-sm text-pretty text-muted-foreground">
-            The assistant never sees names, emails or plates. It sees your phone number only for WhatsApp updates you
-            confirmed twice, and you can stop them at any time.
+            The chat assistant never sees your name, phone, email or plate. A separate WhatsApp notifier gets your phone
+            number only for updates you confirmed twice, and you can stop them at any time.
           </p>
         </header>
         <ul className="flex flex-col divide-y rounded-xl border bg-card">

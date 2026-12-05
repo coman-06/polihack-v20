@@ -120,7 +120,7 @@ The phone and the notebook, because they're free; the closest product is Allo, a
 ## WhatsApp updates and paying online (technical, added by #187)
 
 **28. Why does an agent see the customer's phone number at all?**
-Only for WhatsApp updates the customer asked for, and only after two confirmations: an unticked box at sign-up, then a tap on the link in the first WhatsApp message [`src/lib/whatsapp.ts`; `/terms`]. One purpose, one send at a time: the server-side notifier gets the number after reading consent again, the chat agents never do, and the stop link in every message (or Account) withdraws it at once [`src/lib/notifier.ts`; `docs/capabilities.md`, `notify.whatsapp`].
+Only for WhatsApp updates the customer asked for, and only after two confirmations: an unticked box at sign-up, then a tap on the link in the first WhatsApp message [`src/lib/whatsapp.ts`; `/terms`]. One purpose, one send at a time: the server-side notifier gets the number after reading consent again, the chat agents never do, and the stop link in every update (or Account) withdraws it at once [`src/lib/notifier.ts`; `docs/capabilities.md`, `notify.whatsapp`].
 **Show:** `/terms`, "What the AI assistant sees".
 
 **29. Where does the number go?**
