@@ -22,7 +22,7 @@ export default function Home() {
     <main className="flex flex-1 flex-col selection:bg-brand-tint selection:text-foreground">
       {/* Hero: one brand-colour block, the promise and one action on the left, a real-looking chat on the right. */}
       <section className="px-2 pt-2 sm:px-4 sm:pt-4">
-        <div className="mx-auto w-full max-w-7xl overflow-hidden rounded-[1.75rem] bg-brand text-brand-ink selection:bg-brand-ink selection:text-brand sm:rounded-[2.25rem]">
+        <div className="mx-auto w-full max-w-7xl overflow-hidden rounded-[1.75rem] bg-brand text-brand-ink selection:bg-brand-ink! selection:text-brand! sm:rounded-[2.25rem]">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-10 pb-6 sm:px-10 sm:pt-14 sm:pb-10 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-14 lg:py-12">
             <div className="flex flex-col gap-6 lg:gap-7">
               <h1 className="max-w-[12ch] text-[3.25rem] leading-[0.95] font-semibold tracking-[-0.035em] text-balance sm:text-7xl lg:text-[5.25rem]">

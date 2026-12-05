@@ -9,6 +9,7 @@ export function PriceList() {
   return (
     <div className="flex flex-col gap-4">
       <ul
+        role="list"
         aria-label="Common jobs with their duration and price range"
         className="divide-y border-y sm:grid sm:grid-cols-2 sm:gap-3 sm:divide-y-0 sm:border-y-0 lg:grid-cols-3"
       >
@@ -30,10 +31,10 @@ export function PriceList() {
         ))}
       </ul>
 
-      <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-6 rounded-2xl bg-brand-tint px-4 py-3.5 sm:px-5 sm:py-4">
+      <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-6 rounded-2xl border border-brand-accent/20 bg-brand-tint px-4 py-3.5 sm:px-5 sm:py-4">
         <p className="text-sm text-pretty sm:text-base">
           <span className="font-medium">Not sure what&apos;s wrong?</span>{" "}
-          <span className="text-muted-foreground">
+          <span className="text-foreground/75">
             Book a diagnostic appointment ({formatDuration(DIAGNOSTIC)}) and a mechanic finds out.
           </span>
         </p>
