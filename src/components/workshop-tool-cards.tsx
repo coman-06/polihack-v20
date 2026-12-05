@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRenderTool } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import { Ban, CalendarSearch, CheckCircle2, Loader2, Route, ShieldAlert, Undo2, Wrench } from "lucide-react";
@@ -133,17 +133,35 @@ export function UndoReplan({
   compact?: boolean;
 }) {
   const [state, setStateRaw] = useState<UndoState>({ step: "idle" });
-  const setState = (next: UndoState) => {
+  // Each step swaps the buttons, so keyboard focus is moved on by hand: Undo -> "Keep it"
+  // (the safe choice), "Keep it" or Esc -> back to Undo, a refusal -> OK (strip) or Undo (chat).
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const okRef = useRef<HTMLButtonElement>(null);
+  const doneRef = useRef<HTMLParagraphElement>(null);
+  const focusNext = useRef<React.RefObject<HTMLElement | null> | null>(null);
+  const setState = (next: UndoState, focus?: React.RefObject<HTMLElement | null>) => {
+    focusNext.current = focus ?? null;
     setStateRaw(next);
     onActiveChange?.(next.step === "confirm" || next.step === "busy" || next.step === "refused");
   };
+  useEffect(() => {
+    const target = focusNext.current;
+    focusNext.current = null;
+    if (!target) return;
+    // Only if focus was lost or is still in this Undo: never pull it out of the chat box or the board.
+    const a = document.activeElement;
+    if (a && a !== document.body && a.closest("[data-undo-replan]")?.getAttribute("data-undo-replan") !== proposalId) return;
+    target.current?.focus();
+  }, [state, proposalId]);
   useUndoneVersion();
   const undoneHere = undone.get(proposalId);
 
   async function run() {
     setState({ step: "busy" });
     const next = await postUndo(proposalId);
-    setState(next);
+    // Done: focus the "Undone: …" line, so it isn't dropped to the page with the buttons gone.
+    setState(next, next.step === "refused" ? (compact ? okRef : triggerRef) : doneRef);
     if (next.step === "done") {
       markUndone(proposalId, { corrections: next.corrections, outageRestored: next.outageRestored });
       onDone?.();
@@ -154,7 +172,13 @@ export function UndoReplan({
   if (info) {
     const { corrections } = info;
     return (
-      <p role="status" className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
+      <p
+        ref={doneRef}
+        tabIndex={-1}
+        data-undo-replan={proposalId}
+        role="status"
+        className="rounded-sm text-sm font-medium text-emerald-800 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-emerald-300"
+      >
         <Undo2 className="mr-1.5 inline size-4 align-[-3px]" aria-hidden />
         {info.outageRestored ? "Undone: outage put back" : "Undone: board restored"}
         {corrections > 0 && (
@@ -171,7 +195,14 @@ export function UndoReplan({
     return (
       <div
         role="group"
+        data-undo-replan={proposalId}
         aria-label={endOutage ? "Undo putting the lift back in service" : "Undo this re-plan"}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && !busy) {
+            e.stopPropagation();
+            setState({ step: "idle" }, triggerRef);
+          }
+        }}
         className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
       >
         <span className="font-medium">
@@ -184,12 +215,14 @@ export function UndoReplan({
             size="xs"
             onClick={run}
             disabled={busy}
+            aria-label={busy ? undefined : endOutage ? "Yes, undo: take the lift out of service again" : undefined}
             className="bg-red-700 text-white hover:bg-red-700/90 max-sm:h-9 max-sm:px-3 dark:bg-red-600"
           >
             {busy ? <Loader2 data-icon="inline-start" className="animate-spin" aria-hidden /> : <Undo2 data-icon="inline-start" aria-hidden />}
-            {busy ? "Undoing…" : endOutage ? "Undo" : "Undo re-plan"}
+            {/* Not "Undo re-plan" again: that is the button that opened this question. */}
+            {busy ? "Undoing…" : endOutage ? "Yes, undo" : "Yes, undo re-plan"}
           </Button>
-          <Button size="xs" variant="ghost" onClick={() => setState({ step: "idle" })} disabled={busy} className="max-sm:h-9">
+          <Button ref={keepRef} size="xs" variant="ghost" onClick={() => setState({ step: "idle" }, triggerRef)} disabled={busy} className="max-sm:h-9">
             Keep it
           </Button>
         </span>
@@ -208,17 +241,25 @@ export function UndoReplan({
     ) : null;
   if (compact && refusal) {
     return (
-      <div className="flex basis-full items-start gap-2">
+      <div data-undo-replan={proposalId} className="flex basis-full items-start gap-2">
         <div className="min-w-0 flex-1">{refusal}</div>
-        <Button size="xs" variant="ghost" onClick={() => setState({ step: "idle" })} className="shrink-0 max-sm:h-9">
+        <Button ref={okRef} size="xs" variant="ghost" onClick={() => setState({ step: "idle" }, triggerRef)} className="shrink-0 max-sm:h-9">
           OK
         </Button>
       </div>
     );
   }
   return (
-    <div className="flex flex-col items-start gap-1">
-      <Button size="xs" variant="outline" onClick={() => setState({ step: "confirm" })} className="max-sm:h-9 max-sm:px-3">
+    <div data-undo-replan={proposalId} className="flex flex-col items-start gap-1">
+      <Button
+        ref={triggerRef}
+        size="xs"
+        variant="outline"
+        onClick={() => setState({ step: "confirm" }, keepRef)}
+        // "Undo" alone is ambiguous next to other cards: say what it undoes.
+        aria-label={endOutage ? "Undo putting the lift back in service" : "Undo re-plan"}
+        className="max-sm:h-9 max-sm:px-3"
+      >
         <Undo2 data-icon="inline-start" aria-hidden />
         Undo
       </Button>

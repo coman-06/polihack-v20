@@ -198,10 +198,11 @@ export function Board() {
   return (
     <TooltipProvider delay={150}>
       <section ref={root} aria-labelledby="board-day" className="min-w-0 rounded-xl border bg-card text-card-foreground shadow-xs">
-        <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {/* role="status" is already a polite live region: no aria-live on top. */}
+        <p role="status" aria-atomic="true" className="sr-only">
           {announcement}
         </p>
-        <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        <p role="status" aria-atomic="true" className="sr-only">
           {focusNote}
         </p>
         <Toolbar
@@ -631,23 +632,25 @@ function Timeline({
 
 function Legend({ plan }: { plan: ViewPlan }) {
   if (!plan.mechanics.length) return null;
-  // Named only on days that have them, so the 1152x720 legend stays on one line on the demo day.
+  // Named only on days that have them. With both, the 1152x720 board (chat open) has ~600 px for
+  // 5 mechanics and 3 keys: 8 px gaps, 4 px inside each item and 8 px dots keep it on one line,
+  // with room for a classic Windows scrollbar.
   const working = plan.jobs.some((j) => j.status === "in_progress");
   const done = plan.jobs.some((j) => j.status === "done");
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t px-4 py-2 text-xs text-foreground/70">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t px-4 py-2 text-xs text-foreground/70">
       {plan.mechanics.map((m) => (
-        <span key={m.id} className="inline-flex items-center gap-1.5">
-          <span aria-hidden className={cn("size-2.5 rounded-full", mechanicAccent(plan, m.id))} />
+        <span key={m.id} className="inline-flex items-center gap-1">
+          <span aria-hidden className={cn("size-2 rounded-full", mechanicAccent(plan, m.id))} />
           {m.name}
         </span>
       ))}
-      <span className="inline-flex items-center gap-1.5 sm:ml-auto">
+      <span className="inline-flex items-center gap-1 sm:ml-auto">
         <PackageOpen className="size-3.5 text-amber-700 dark:text-amber-400" aria-hidden /> Waiting for parts
       </span>
       {/* The same chips as on the job blocks. */}
       {working && (
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1">
           <span aria-hidden className="inline-flex rounded-sm bg-sky-100 p-0.5 text-sky-900 dark:bg-sky-500/20 dark:text-sky-200">
             <Wrench className="size-3" />
           </span>
@@ -655,7 +658,7 @@ function Legend({ plan }: { plan: ViewPlan }) {
         </span>
       )}
       {done && (
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1">
           <span aria-hidden className="inline-flex rounded-sm bg-emerald-100 p-0.5 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200">
             <Check className="size-3" />
           </span>

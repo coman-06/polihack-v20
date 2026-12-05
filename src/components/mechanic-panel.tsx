@@ -95,7 +95,7 @@ export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
 
       {!isLead && (
         // Always in the DOM, so a re-plan is read out once when its text arrives (as on the board).
-        <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        <p role="status" aria-atomic="true" className="sr-only">
           {changes?.summary ?? ""}
         </p>
       )}
