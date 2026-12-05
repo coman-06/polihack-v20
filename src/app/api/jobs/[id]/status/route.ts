@@ -5,7 +5,8 @@ import { setJobStatus } from "@/lib/workshop";
 
 const Body = z.object({ status: z.enum(["scheduled", "in_progress", "done"]) });
 
-// A mechanic marks their own job started or done; the lead mechanic any job.
+// A mechanic moves their own job one step (scheduled <-> in_progress <-> done), forward
+// or back; the lead mechanic any job. Anything else is refused with 409 {error}.
 export async function PATCH(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const user = await currentUser();
