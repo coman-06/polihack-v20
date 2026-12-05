@@ -13,6 +13,8 @@ export interface MechanicBrief {
   jobId: string;
   vehicle: string;
   symptoms: string;
+  /** The front desk's clarifying questions and the customer's answers (empty when it asked none; missing in older briefs). */
+  customerAnswers?: { question: string; answer: string }[];
   generatedAt: string;
   possibleCauses: BriefDraft["possibleCauses"];
   checks: BriefDraft["checks"];
@@ -33,6 +35,32 @@ type JobRow = {
 };
 
 const symptomsOf = (work: string) => work.replace(/^Diagnostic:\s*/i, "").trim();
+
+/** The activity-log row the bookings route writes: the customer's whole description and their answers. */
+export const BOOKING_REQUEST_ACTION = "booking_request";
+type BookingRequest = { symptoms: string | null; answers: { question: string; answer: string }[] };
+
+async function bookingRequest(jobId: string): Promise<BookingRequest | null> {
+  const { data } = await db()
+    .from("activity_log")
+    .select("detail")
+    .eq("action", BOOKING_REQUEST_ACTION)
+    .eq("target", jobId)
+    .order("id", { ascending: false })
+    .limit(1);
+  try {
+    const r = data?.[0]?.detail ? (JSON.parse(data[0].detail) as Partial<BookingRequest>) : null;
+    if (!r) return null;
+    const answers = Array.isArray(r.answers)
+      ? r.answers.filter(
+          (a) => typeof a?.question === "string" && typeof a?.answer === "string" && !containsPersonalData(`${a.question} ${a.answer}`),
+        )
+      : [];
+    return { symptoms: typeof r.symptoms === "string" && r.symptoms.trim() ? r.symptoms.trim() : null, answers };
+  } catch {
+    return null;
+  }
+}
 
 async function loadJob(jobId: string): Promise<JobRow | null> {
   const { data, error } = await db()
@@ -67,7 +95,10 @@ export async function mechanicBrief(jobId: string, opts: { fresh?: boolean } = {
     const s = await saved(jobId);
     if (s) return s;
   }
-  const symptoms = symptomsOf(job.work);
+  // The whole description when the booking saved it; else the job title (cut at ~110 characters).
+  const request = await bookingRequest(jobId);
+  const symptoms = request?.symptoms ?? symptomsOf(job.work);
+  const customerAnswers = request?.answers ?? [];
   // The bookings route writes "customer request (details withheld)" when the customer's text had
   // personal data or was empty: there's nothing to go on, so no suggestions are invented from it.
   if (!symptoms || /details withheld/i.test(symptoms) || containsPersonalData(symptoms))
@@ -82,7 +113,7 @@ export async function mechanicBrief(jobId: string, opts: { fresh?: boolean } = {
   const skills = [...new Set((mechanics ?? []).flatMap((m) => m.skills as string[]))];
 
   // Only the symptoms and the car's make, model and year leave the server.
-  const draft = await briefFromSymptoms({ symptoms, vehicle, skills });
+  const draft = await briefFromSymptoms({ symptoms, answers: customerAnswers, vehicle, skills });
   if (!draft) return { error: "Couldn't write suggestions right now." };
 
   // Parts: only ones we stock that fit this car, matched by the words the model gave.
@@ -109,6 +140,7 @@ export async function mechanicBrief(jobId: string, opts: { fresh?: boolean } = {
     jobId,
     vehicle,
     symptoms,
+    customerAnswers,
     generatedAt: new Date().toISOString(),
     possibleCauses: draft.possibleCauses,
     checks: draft.checks,

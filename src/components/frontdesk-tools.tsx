@@ -307,6 +307,10 @@ export function useFrontDeskTools() {
       vehicleId: z.string(),
       slots: z.array(z.object({ day: z.string(), start: z.string(), end: z.string() })),
       symptoms: z.string().describe("For a diagnostic appointment: the same symptoms as redirect_to_mechanic, in the customer's own words").optional(),
+      clarifications: z
+        .array(z.object({ question: z.string(), answer: z.string() }))
+        .describe("For a diagnostic appointment after clarifying questions: each question you asked and the customer's answer, both word for word")
+        .optional(),
     }),
     render: ({ args, status, respond }) => {
       if (status === ToolCallStatus.InProgress || !args.catalogId || !args.slots) return <Skeleton />;
@@ -326,7 +330,19 @@ export function useFrontDeskTools() {
           respond={status === ToolCallStatus.Executing ? respond : undefined}
           doneLabel="Booked for"
           onPick={async (s) => {
-            const r = await post("/api/bookings", { catalogId: args.catalogId, vehicleId: args.vehicleId, day: s.day, start: s.start, symptoms: args.symptoms });
+            // The server takes at most 2 answers of 300 characters: trim what the model sent rather than fail the booking.
+            const clarifications = (args.clarifications ?? [])
+              .filter((c) => c?.question?.trim() && c?.answer?.trim())
+              .slice(0, 2)
+              .map((c) => ({ question: c.question.trim().slice(0, 300), answer: c.answer.trim().slice(0, 300) }));
+            const r = await post("/api/bookings", {
+              catalogId: args.catalogId,
+              vehicleId: args.vehicleId,
+              day: s.day,
+              start: s.start,
+              symptoms: args.symptoms?.slice(0, 600),
+              ...(clarifications.length && { clarifications }),
+            });
             return r.ok
               ? {
                   ok: true,
