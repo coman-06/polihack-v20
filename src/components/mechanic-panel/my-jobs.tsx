@@ -106,21 +106,25 @@ function JobRow({
           className={cn(
             "inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-medium",
             STATUS_TONE[job.status] ?? STATUS_TONE.scheduled,
+            // On a phone, "Scheduled" (the plain default) makes way for a Moved or new-time badge.
+            (moved || stuck) && job.status === "scheduled" && "@max-sm:hidden",
           )}
         >
           {statusLabel(job.status)}
         </span>
-        {/* Icon and word, like the board's job blocks: not colour alone. */}
+        {/* Icon and word, like the board's job blocks: not colour alone. On a phone the word
+            goes to screen readers only (like the board's narrow blocks), so time, status, badge
+            and the button still share one line; the notice above says it in words. */}
         {moved && (
-          <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-amber-700 px-2.5 text-xs font-semibold text-white dark:bg-amber-400 dark:text-amber-950">
+          <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-amber-700 px-2.5 text-xs font-semibold text-white @max-sm:px-1.5 dark:bg-amber-400 dark:text-amber-950">
             <ArrowRightLeft className="size-3.5" aria-hidden />
-            Moved
+            <span className="@max-sm:sr-only">Moved</span>
           </span>
         )}
         {stuck && (
-          <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-red-700 px-2.5 text-xs font-semibold text-white dark:bg-red-400 dark:text-red-950">
+          <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-red-700 px-2.5 text-xs font-semibold text-white @max-sm:px-1.5 dark:bg-red-400 dark:text-red-950">
             <CalendarX2 className="size-3.5" aria-hidden />
-            Needs a new time
+            <span className="@max-sm:sr-only">Needs a new time</span>
           </span>
         )}
         {/* Sized to its label on phones, so time, status and the button share one line. */}
