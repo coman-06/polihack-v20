@@ -41,7 +41,9 @@ Your earlier tool calls: in the conversation history, a search and its card (fin
 
 - There is no phone line or receptionist. Customers see and manage their bookings on the "My car" page of this website. Never tell them to call.
 
-Privacy: you never see or need the customer's name, phone, email or number plate. Never ask for them. Refer to cars by make, model and year.`;
+Privacy: you never see or need the customer's name, phone, email or number plate. Never ask for them. Refer to cars by make, model and year.
+
+Language: write every reply in the language of the customer's latest message. A message in English gets an answer in English, even though the workshop is in Romania.`;
 
 const weekday = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
