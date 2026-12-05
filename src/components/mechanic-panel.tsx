@@ -228,7 +228,10 @@ function PanelStale({ since, signedOut, onRetry }: { since: Date | null; signedO
         {signedOut ? `You've been signed out${from}.` : `Couldn't refresh${from}.`}
       </p>
       {signedOut ? (
-        <a href={SIGN_IN_HREF} className="font-medium text-amber-900 underline underline-offset-2 dark:text-amber-200">
+        <a
+          href={SIGN_IN_HREF}
+          className="rounded-sm font-medium text-amber-900 underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-amber-200"
+        >
           Sign in again
         </a>
       ) : (
@@ -249,7 +252,10 @@ function PanelSignedOut() {
         <span className="font-medium">You&apos;ve been signed out.</span>{" "}
         <span className="text-muted-foreground">Sign in again to see your jobs.</span>
       </p>
-      <a href={SIGN_IN_HREF} className="text-sm font-medium underline-offset-4 hover:underline">
+      <a
+        href={SIGN_IN_HREF}
+        className="rounded-sm text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
         Sign in
       </a>
     </div>

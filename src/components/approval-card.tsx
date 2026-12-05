@@ -137,14 +137,20 @@ function ApprovalCard({
   const included = total - excluded.size;
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs">
+    <div
+      role="group"
+      aria-labelledby={`approval-${proposalId}`}
+      className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs"
+    >
       <div className="space-y-2 border-b bg-muted/40 px-3.5 py-3">
         <div className="flex items-start gap-2.5">
           <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
             <ClipboardCheck className="size-4" aria-hidden />
           </span>
           <div className="min-w-0">
-            <p className="text-base leading-tight font-semibold">Approve the new plan?</p>
+            <p id={`approval-${proposalId}`} className="text-base leading-tight font-semibold">
+              Approve the new plan?
+            </p>
             <p className="text-xs text-foreground/70">
               {total} {total === 1 ? "change" : "changes"} · nothing moves until you approve
             </p>
@@ -183,7 +189,13 @@ function ApprovalCard({
                     else next.add(c.id);
                     setExcluded(next);
                   }}
-                  aria-label={`Include ${c.jobId}`}
+                  // Enter toggles too, like Space: the lead may reach for either key.
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    e.preventDefault();
+                    e.currentTarget.click();
+                  }}
+                  aria-label={`Include ${c.jobId}, ${c.vehicle}`}
                 />
               </label>
               <div className="min-w-0 flex-1 space-y-1">

@@ -123,7 +123,8 @@ function JobRow({ job, onStatus }: { job: BoardJob; onStatus: (jobId: string, st
 
 export function MyJobsSkeleton() {
   return (
-    <div className="divide-y" aria-busy="true" aria-label="Loading your jobs">
+    <div role="status" className="divide-y" aria-busy="true">
+      <span className="sr-only">Loading your jobs…</span>
       {[0, 1, 2].map((i) => (
         <div key={i} className="flex items-center gap-4 px-4 py-3">
           <Skeleton className="h-4 w-24" />

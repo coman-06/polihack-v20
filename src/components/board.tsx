@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AgentViewBanner } from "@/components/board/agent-view-banner";
-import { ChangeStrip } from "@/components/board/change-strip";
+import { ChangeStrip, changeSummary } from "@/components/board/change-strip";
 import { JobBlock } from "@/components/board/job-block";
 import { BoardEmpty, BoardError, BoardSignedOut, BoardSkeleton, SIGN_IN_HREF } from "@/components/board/states";
 import { clock } from "@/components/board/failures";
@@ -31,6 +31,7 @@ import {
   needsNewTime,
   pct,
   shortDay,
+  toMin,
   workshopNow,
 } from "@/components/board/model";
 
@@ -149,9 +150,16 @@ export function Board() {
     );
   }
 
+  // What a screen reader hears when a re-plan lands. It lives in one region that stays in the
+  // DOM, so it is read once when the text changes; polls with the same plan leave it alone.
+  const announcement = report ? changeSummary(report, plan, needsNewTime(plan)) : "";
+
   return (
     <TooltipProvider delay={150}>
-      <section ref={root} aria-label={`Workshop board for ${longDay(plan.day)}`} className="min-w-0 rounded-xl border bg-card text-card-foreground shadow-xs">
+      <section ref={root} aria-labelledby="board-day" className="min-w-0 rounded-xl border bg-card text-card-foreground shadow-xs">
+        <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+          {announcement}
+        </p>
         <Toolbar
           plan={plan}
           stale={Boolean(error)}
@@ -194,7 +202,10 @@ function Toolbar({
       {/* flex-1 from a 12rem basis: after a re-plan the longer counts wrap inside this block
           and "Live" stays on the first line, so the toolbar grows by one line, not two. */}
       <div className="flex min-w-48 flex-1 flex-wrap items-baseline gap-x-2">
-        <h2 className="font-semibold">{longDay(plan.day)}</h2>
+        <h2 id="board-day" className="font-semibold">
+          <span className="sr-only">Workshop board, </span>
+          {longDay(plan.day)}
+        </h2>
         <p className="text-sm text-foreground/70">
           {plan.jobs.length} {plan.jobs.length === 1 ? "job" : "jobs"}
           {waiting > 0 && <> · {waiting} waiting for parts</>}
@@ -289,7 +300,10 @@ function StaleNotice({ since, signedOut, onRetry }: { since: Date | null; signed
         {signedOut ? `You've been signed out${from}.` : `Couldn't refresh${from}.`}
       </p>
       {signedOut ? (
-        <a href={SIGN_IN_HREF} className="font-medium text-amber-900 underline underline-offset-2 dark:text-amber-200">
+        <a
+          href={SIGN_IN_HREF}
+          className="rounded-sm font-medium text-amber-900 underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-amber-200"
+        >
           Sign in again
         </a>
       ) : (
@@ -357,12 +371,24 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
           <div className="space-y-2 [@media(max-height:820px)_and_(min-width:640px)]:space-y-1">
             {plan.lifts.map((lift) => {
               const outage = activeOutage(plan, lift.id);
-              const jobs = placed.filter((j) => j.liftId === lift.id);
+              // In start-time order, so Tab walks each lift from morning to evening.
+              const jobs = placed.filter((j) => j.liftId === lift.id).sort((a, b) => toMin(a.start!) - toMin(b.start!));
+              const kind = LIFT_KIND[lift.kind] ?? lift.kind;
+              // One label for the row ("Lift 2, two-post lift, out of service until Thu 10 Dec: ..."),
+              // so a screen reader says which lift a job is on; the visible labels repeat it and are hidden.
+              const label = [
+                lift.name,
+                kind.toLowerCase(),
+                outage ? `out of service until ${shortDay(outage.untilDay)}: ${outage.reason}` : null,
+                jobs.length === 0 ? "no jobs" : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`,
+              ]
+                .filter(Boolean)
+                .join(", ");
               return (
-                <div key={lift.id} className="flex items-stretch">
-                  <div className="sticky left-0 z-20 flex w-20 shrink-0 flex-col justify-center bg-card pr-2 sm:w-28">
+                <div key={lift.id} role="group" aria-label={label} className="flex items-stretch">
+                  <div aria-hidden className="sticky left-0 z-20 flex w-20 shrink-0 flex-col justify-center bg-card pr-2 sm:w-28">
                     <p className="text-sm font-semibold">{lift.name}</p>
-                    <p className="text-xs leading-tight text-foreground/70">{LIFT_KIND[lift.kind] ?? lift.kind}</p>
+                    <p className="text-xs leading-tight text-foreground/70">{kind}</p>
                   </div>
                   <div
                     className={cn(
@@ -386,7 +412,7 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
                           className="absolute inset-0 rounded-lg text-destructive opacity-[0.12]"
                           style={{ backgroundImage: "repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 11px)" }}
                         />
-                        <p className="absolute inset-x-0 top-0 flex h-6 items-center gap-1.5 truncate rounded-t-lg border-b border-red-600/30 bg-red-100 px-2 text-xs font-semibold text-red-800 dark:bg-red-950/70 dark:text-red-300">
+                        <p aria-hidden className="absolute inset-x-0 top-0 flex h-6 items-center gap-1.5 truncate rounded-t-lg border-b border-red-600/30 bg-red-100 px-2 text-xs font-semibold text-red-800 dark:bg-red-950/70 dark:text-red-300">
                           <Ban className="size-3.5 shrink-0" aria-hidden />
                           Out of service until {shortDay(outage.untilDay)}
                           <span className="truncate font-normal">· {outage.reason}</span>

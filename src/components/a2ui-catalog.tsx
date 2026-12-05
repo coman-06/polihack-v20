@@ -28,7 +28,7 @@ export const workshopCatalog = createCatalog(
   definitions,
   {
     JobCard: ({ props }) => (
-      <div className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs">
+      <div role="group" aria-label={`Job ${str(props.jobId)}`} className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs">
         <div className="space-y-1 px-3.5 py-3">
           <p className="flex flex-wrap items-baseline gap-x-2">
             <span className="text-base leading-tight font-semibold">{str(props.vehicle)}</span>

@@ -32,7 +32,8 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
         className={cn(
           "board-job group @container absolute bottom-1.5 flex overflow-hidden rounded-md border bg-card text-left text-card-foreground shadow-xs",
           blocked ? "top-7.5" : "top-1.5",
-          "outline-none focus-visible:ring-3 focus-visible:ring-ring/60",
+          // The ring shows at once on focus (duration-0); the 700 ms fade is for the "moved" highlight.
+          "outline-none focus-visible:ring-3 focus-visible:ring-ring/70 focus-visible:duration-0",
           "transition-[box-shadow,background-color,border-color] duration-700 ease-out",
           "hover:z-10 hover:shadow-md",
           waiting && "border-dashed border-amber-500/70 dark:border-amber-400/60",
