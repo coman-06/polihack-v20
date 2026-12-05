@@ -36,6 +36,12 @@ export async function POST(request: Request) {
       await optOut(id, "account");
     } else {
       const r = body.data.action === "enable" ? await enableFromAccount(id, siteOrigin(request)) : await requestConfirmation(id, siteOrigin(request));
+      if (!r.sent && r.reason === "trial") {
+        return NextResponse.json(
+          { ...(await whatsappView(id)), error: "In this demo, WhatsApp messages only go to the team's test phone, so this account can't get them." },
+          { status: 409 },
+        );
+      }
       if (!r.sent && r.reason === "wait") {
         return NextResponse.json({ ...(await whatsappView(id)), error: "We sent you a link a moment ago. Wait a few minutes before asking for another." }, { status: 429 });
       }
