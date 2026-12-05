@@ -261,11 +261,9 @@ export function usePartsCard() {
             <Header title={parameters.jobId ? `Parts for ${parameters.jobId}` : "Parts"} sub={parameters.query} />
             <p role="alert" className="flex items-start gap-2 px-3 py-2.5 text-red-700 dark:text-red-400">
               <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-              <span>
-                {r
-                  ? `Couldn't look up this part: ${r.error.replace(/[.\s]+$/, "")}.`
-                  : "Couldn't read the search result. Ask again in a moment."}
-              </span>
+              {/* The server's errors are already whole sentences ("There is no job J-999.",
+                  "Couldn't read our parts stock right now."), so they're shown as they are. */}
+              <span>{r ? `${r.error.replace(/[.\s]+$/, "")}.` : "Couldn't read the search result. Ask again in a moment."}</span>
             </p>
           </Shell>
         );
