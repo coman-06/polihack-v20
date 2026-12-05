@@ -72,11 +72,34 @@ function savedFor(what: string): FindPartResult["web"] | null {
   return { status: "saved", searchedAt: savedSearch.searchedAt, listings: savedSearch.listings.map((l) => ({ ...l, site: siteOf(l.url) })) };
 }
 
+/**
+ * The search index keeps ads that sellers have since removed (OLX answers 410 Gone).
+ * Drops links that answer 404 or 410; keeps a link on any other answer, an error or no
+ * answer in time, so a slow or blocking site never empties the card.
+ */
+async function withoutDeadLinks<T extends { url: string }>(listings: T[], timeoutMs: number): Promise<T[]> {
+  if (timeoutMs < 300 || listings.length === 0) return listings;
+  const signal = AbortSignal.timeout(timeoutMs);
+  const urls = [...new Set(listings.map((l) => l.url))];
+  const statuses = await Promise.all(
+    urls.map((url) =>
+      fetch(url, { method: "HEAD", redirect: "follow", signal, cache: "no-store" })
+        .then((r) => r.status)
+        .catch(() => 0),
+    ),
+  );
+  const dead = new Set(urls.filter((_, i) => statuses[i] === 404 || statuses[i] === 410));
+  return listings.filter((l) => !dead.has(l.url));
+}
+
 async function webFor(what: string): Promise<FindPartResult["web"]> {
   const hit = cache.get(what);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.web;
+  const started = Date.now();
   try {
-    const listings = await searchSecondHandListings({ what, domains: SITES, maxSearches: 2, timeoutMs: SEARCH_TIMEOUT_MS });
+    const found = await searchSecondHandListings({ what, domains: SITES, maxSearches: 2, timeoutMs: SEARCH_TIMEOUT_MS });
+    // The link check stays inside the same 20-second budget (3 s at most).
+    const listings = await withoutDeadLinks(found, Math.min(3000, SEARCH_TIMEOUT_MS - (Date.now() - started)));
     const web = {
       status: "ok" as const,
       searchedAt: new Date().toISOString(),
