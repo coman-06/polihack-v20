@@ -8,6 +8,7 @@ import { createWorkshopAgent } from "@/lib/agent";
 import { clarifyingQuestionsAsked, createFrontDeskAgent, createGuestAgent } from "@/lib/frontdesk";
 import { createScriptedWorkshopAgent, scriptedFallbackOn } from "@/lib/scripted-agent";
 import { isStaff, userFromRequest } from "@/lib/session";
+import { deliverWhatsAppAfter } from "@/lib/whatsapp";
 
 // Agent runs stream for a while; Vercel Hobby allows up to 300 seconds.
 export const maxDuration = 300;
@@ -107,7 +108,11 @@ async function guard(request: Request): Promise<Response | Request> {
 export const GET = handler;
 export const POST = async (request: Request) => {
   const checked = await guard(request);
-  return checked instanceof Response ? checked : handler(checked);
+  if (checked instanceof Response) return checked;
+  // Re-plans are applied inside agent runs (apply_proposal): once the run's response ends,
+  // the messages it queued go out on WhatsApp. A no-op when the add-on is off.
+  deliverWhatsAppAfter(request);
+  return handler(checked);
 };
 export const PATCH = handler;
 export const DELETE = handler;

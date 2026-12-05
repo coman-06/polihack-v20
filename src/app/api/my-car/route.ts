@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { bookingActions, customerBookings, customerMessages } from "@/lib/mycar";
 import { currentUser } from "@/lib/session";
 import { timelinesFor } from "@/lib/timeline";
+import { whatsappView } from "@/lib/whatsapp";
 
 // The signed-in customer's own cars, bookings and messages. Nothing else.
 export async function GET() {
@@ -11,10 +12,11 @@ export async function GET() {
     return NextResponse.json({ error: "Sign in as a customer" }, { status: 401 });
   }
   try {
-    const [cars, bookings, messages] = await Promise.all([
+    const [cars, bookings, messages, whatsapp] = await Promise.all([
       db().from("vehicles").select("id, make, model, year, plate").eq("customer_id", user.customerId),
       customerBookings(user.customerId),
       customerMessages(user.customerId),
+      whatsappView(user.customerId).catch(() => ({ enabled: false, state: "off" as const, trialOnly: false })),
     ]);
     if (cars.error) throw cars.error;
     const timelines = await timelinesFor(bookings.map((b) => b.jobId));
@@ -36,6 +38,8 @@ export async function GET() {
         ...bookingActions(b.status, timelines.get(b.jobId)?.started),
       })),
       messages,
+      // WhatsApp updates (paid add-on): shown only when enabled.
+      whatsapp: { enabled: whatsapp.enabled, state: whatsapp.state },
     });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });

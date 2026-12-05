@@ -13,8 +13,8 @@ An agent-native website for an auto repair workshop, with **no front-desk adviso
 - **Mechanics** see their own jobs, take diagnostic appointments and report disruptions ("Lift 2 is down"). The agent re-plans the affected jobs, and the **lead mechanic** approves. Affected customers see their new time and can ask for another.
 
 Rules, enforced in code:
-- **GDPR:** the agent never receives customers' personal data (names, phone numbers, emails, number plates). Agent tools return references (`C-1042`, `J-118`) and make/model/year only. All demo data is fictional.
-- **Permissions:** `src/lib/capabilities.ts` is the single table of who may do what (customer, mechanic, lead mechanic, agent). The server enforces it; the Capabilities page renders it.
+- **GDPR:** the agent never receives customers' personal data (names, phone numbers, emails, number plates). Agent tools return references (`C-1042`, `J-118`) and make/model/year only. All demo data is fictional. **One exception:** the server-side notifier agent (`src/lib/notifier.ts`) receives a customer's phone number for one WhatsApp update, and only after the customer confirmed twice (#185). The chat agents never see a phone number.
+- **Permissions:** `src/lib/capabilities.ts` is the single table of who may do what (customer, mechanic, lead mechanic, agent). The server enforces it; `docs/capabilities.md` describes it.
 
 ## Roles
 - **Team lead (`coman-06`)**: their Claude is the orchestrator. It creates task issues, reviews and merges PRs, owns the shared AI module, shared types, dependencies and deploys.

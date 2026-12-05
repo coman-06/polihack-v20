@@ -372,7 +372,7 @@ function Toolbar({
     <div className="border-b px-4 py-1.5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 id="board-day" className="font-semibold">
+          <h2 id="board-day" tabIndex={-1} className="font-semibold">
             <span className="sr-only">Workshop board, </span>
             {longDay(shownDay)}
             {day && shownDay === day.today && <span className="ml-1.5 font-normal text-foreground/70">· Today</span>}

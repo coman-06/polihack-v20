@@ -27,7 +27,16 @@ create table customers (
   id    text primary key,             -- C-1001
   name  text not null,
   phone text not null,
-  email text not null
+  email text not null,
+  -- Terms, and consent for WhatsApp updates (migrations/002-whatsapp.sql)
+  terms_accepted_at        timestamptz,
+  terms_version            text,
+  whatsapp_state           text not null default 'off'
+    check (whatsapp_state in ('off', 'pending', 'confirmed', 'opted_out')),
+  whatsapp_consent_at      timestamptz,
+  whatsapp_consent_version text,
+  whatsapp_confirmed_at    timestamptz,
+  whatsapp_opted_out_at    timestamptz
 );
 
 -- The plate is personal data; agent tools read only make, model and year.
@@ -105,8 +114,11 @@ create table messages_outbox (
   job_id      text references jobs(id),
   customer_id text references customers(id),
   body        text not null,                  -- rendered server-side at send time
-  status      text not null default 'queued',
-  created_at  timestamptz not null default now()
+  status      text not null default 'queued', -- queued | sending | sent
+  created_at  timestamptz not null default now(),
+  whatsapp_state      text,                    -- sent | failed | skipped
+  whatsapp_message_id text,
+  whatsapp_sent_at    timestamptz
 );
 
 create table activity_log (

@@ -841,7 +841,7 @@ export async function undoProposal(id: string, user: { role: Role }): Promise<Un
     if (undo.messageIds.length) {
       const withdrawn = await must<Record<string, unknown>[]>(
         "withdraw the messages",
-        db().from("messages_outbox").delete().in("id", undo.messageIds).eq("status", "queued").select("id, job_id, customer_id, body, status, created_at"),
+        db().from("messages_outbox").delete().in("id", undo.messageIds).eq("status", "queued").select("*"),
       );
       messagesWithdrawn = withdrawn.length;
       if (withdrawn.length) reverse.push(() => db().from("messages_outbox").insert(withdrawn));
@@ -1036,6 +1036,8 @@ export async function setJobStatus(
       jobId,
       `Hello {{customer_name}}, your ${car.make} ${car.model} is waiting for a part${part ? ` (${part})` : ""}. We'll carry on as soon as it arrives; you can follow it on My car.`,
     );
+  } else if (status === "in_progress" && job.status === "scheduled") {
+    await queueMessage(jobId, `Hello {{customer_name}}, work has started on your ${car.make} ${car.model}. You can follow it on My car.`);
   } else if (job.status === "done") {
     const { data: withdrawn, error: e3 } = await db()
       .from("messages_outbox")

@@ -16,7 +16,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/proposals/[
   const body = Body.safeParse(await request.json().catch(() => null));
   if (!body.success) return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   try {
-    return NextResponse.json(await decideProposal(id, user.role, body.data));
+    const result = await decideProposal(id, user.role, body.data);
+    return NextResponse.json(result);
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 403 });
   }
