@@ -64,8 +64,24 @@ export function useCarStatusCard() {
   });
 }
 
+/**
+ * Whether the front desk is answering. Checked on a timer: this card appears in the
+ * middle of the run that called car_status, and a listener added during a run isn't
+ * told when that run ends, so useAgent's isRunning stayed true and "Ask for another
+ * time" stayed disabled.
+ */
+function useIsRunning(agent: { isRunning: boolean }) {
+  const [running, setRunning] = useState(agent.isRunning);
+  useEffect(() => {
+    const t = setInterval(() => setRunning(agent.isRunning), 300);
+    return () => clearInterval(t);
+  }, [agent]);
+  return running;
+}
+
 function StatusCard({ data }: { data: CarStatus }) {
-  const { agent } = useAgent({ agentId: FRONTDESK });
+  const { agent } = useAgent({ agentId: FRONTDESK, updates: [] });
+  const running = useIsRunning(agent);
   const { copilotkit } = useCopilotKit();
   const [cancelled, setCancelled] = useState<Record<string, boolean>>({});
 
@@ -136,7 +152,7 @@ function StatusCard({ data }: { data: CarStatus }) {
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={agent.isRunning}
+                      disabled={running}
                       onClick={() => askForAnotherTime(b.jobId)}
                     >
                       <CalendarClock data-icon="inline-start" aria-hidden />
