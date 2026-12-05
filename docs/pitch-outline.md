@@ -23,7 +23,7 @@ Slides 2 and 4 serve two criteria each; the extra seconds in brackets are part o
 
 Validation and market each get a full slide, sized to their weight. Don't cut slides 9 and 10 to save time; cut words from slides 3 and 7 instead. The deck's slides 2b (jobs to be done) and 9b (opportunity solution tree), added in #169, serve pitch and validation; they are in [`pitch-deck.md`](pitch-deck.md) and below.
 
-**The three checks, in one line:** desirability is the interviews (_to fill_, [`validation.md`](validation.md) §3.4); feasibility is the live demo and the eval (28/30 routed right, 0 diagnoses, [`triage-eval.md`](triage-eval.md)); viability is the pricing, 249, 499 or 899 RON a month, with the AI on Haiku at about 2% of the 499 RON core price ([`market.md`](market.md) §3).
+**The three checks, in one line:** desirability is the desk research and the judges' feedback ([`validation.md`](validation.md) §2), still to test with a real workshop; feasibility is the live demo and the eval (28/30 routed right, 0 diagnoses, [`triage-eval.md`](triage-eval.md)); viability is the pricing, 249, 499 or 899 RON a month, with the AI on Haiku at about 2% of the 499 RON core price ([`market.md`](market.md) §3).
 
 ## The four mandatory requirements, and where they appear
 
@@ -65,12 +65,12 @@ Validation and market each get a full slide, sized to their weight. Don't cut sl
 
 ### 2b. Jobs to be done (10 s, deck slide 2b)
 
-**Headline:** Four people, four jobs as we frame them, each with the evidence we have; the interviews check the framing.
+**Headline:** Four people, four jobs as we frame them, each with the evidence we have; a pilot with a real workshop would test the framing.
 
-- **Driver with a vague symptom:** "Help me get my car looked at without being guessed at or overcharged." Evidence: the judges' feedback, an AI can misdiagnose from a description ([`validation.md`](validation.md) §2.1); drivers: _to fill_ (survey Q4).
+- **Driver with a vague symptom:** "Help me get my car looked at without being guessed at or overcharged." Evidence: the judges' feedback, an AI can misdiagnose from a description ([`validation.md`](validation.md) §2.1); drivers: to test.
 - **Driver with a known job:** "I need a price and a slot before I drive in." Evidence: BMW Group Romania's network, 65+ online bookings a day, dealer data ([`validation.md`](validation.md) §2.2).
-- **Mechanic:** "Help me keep my day running when a lift goes down, without phoning every customer." Evidence: 3 people per repair business, 66% with 0–1 persons ([`validation.md`](validation.md) §2.2); re-plans a week: _to fill_.
-- **Lead mechanic:** "Help me approve changes in one place and undo them if they're wrong." Evidence: _to fill_ (interviews: trust, main worry).
+- **Mechanic:** "Help me keep my day running when a lift goes down, without phoning every customer." Evidence: 3 people per repair business, 66% with 0–1 persons ([`validation.md`](validation.md) §2.2); re-plans a week: to test.
+- **Lead mechanic:** "Help me approve changes in one place and undo them if they're wrong." Evidence: none yet, to test in a pilot (how often a plan is approved unchanged, how often undone).
 
 **Covers:** Pitch (the users); Validation (what we know and what we don't).
 
@@ -146,18 +146,16 @@ Validation and market each get a full slide, sized to their weight. Don't cut sl
 
 **Covers:** GDPR (the organizers' Friday requirement), Capability Mapping (`customer.view_personal`: agent `never`).
 
-### 9. Validation: experts, workshops, drivers, and a test (35 s)
+### 9. Validation: experts and a test (35 s)
 
-**Headline:** We checked the problem with workshops and drivers, the design with domain experts, and the failsafe on the live site.
+**Headline:** We checked the design with domain experts and the failsafe on the deployed site on Dec 4; a pilot with a real workshop is next.
 
-Four columns, one number each (built from [`validation.md`](validation.md) section 3.5; only real numbers):
-- **Experts:** the judges' Friday feedback changed the design: the agent never diagnoses (slide 4). Mentors: _Saturday's one-line takeaway_.
-- **Workshops:** "_N_ independent workshops in Cluj interviewed: _X_ minutes a day on the phone, _Y_ re-plans a week; _Z_ of _N_ would try a free pilot." (_to fill on Saturday_)
-- **Drivers:** "_n_ drivers surveyed: _A_% would rather have a mechanic check the car than get an AI guess." (_to fill on Saturday_; small print: convenience sample)
+Two columns, one number each (built from [`validation.md`](validation.md) section 3.5; only real numbers):
+- **Experts:** the judges' Friday feedback changed the design: the agent never diagnoses (slide 4).
 - **Failsafe test (done):** 30 labelled messages through the live front desk on Claude Haiku 5.5: **28/30 routed correctly, 4/4 safety cases and 4/4 traps sent to a mechanic, 0 diagnoses.** Both misses were safe: the customer named a car that isn't on their account, and the agent asked which car before booking.
-- Bottom line: one quote from a workshop owner, with consent, attributed by role only.
+- Bottom line: no interviews yet; what a pilot with a real workshop would measure: minutes a day on the phone, re-plans a week, and how often the lead approves a plan unchanged.
 
-**Speaker note:** "We tested the rule you gave us on thirty labelled messages through the live site: it never sent a safety case to a booking." After the interviews, add only what validation.md §3.4 records: _to fill: "N workshop owners told us the phone costs them X minutes a day."_
+**Speaker note:** "We tested the rule you gave us on thirty labelled messages through the deployed site on Dec 4: it never sent a safety case to a booking. Next, a pilot with a real workshop."
 
 **Covers:** Validation.
 
@@ -169,10 +167,10 @@ Four columns, one number each (built from [`validation.md`](validation.md) secti
 - **Opportunities:** missed calls; customers phoning to ask "is my car ready?"; a broken lift wrecks the day; risky guesses about faults; finding the cheapest or closest second-hand part (the judges' suggestion, Fri Dec 4).
 - **Solutions, with the riskiest assumption and its test:**
   - The triage agent with the diagnostic redirect: "it never diagnoses and sends every risky problem to a mechanic". **Tested:** the 30-message eval, 28/30 routed right, 0 diagnoses, 0 dangerous misses ([`triage-eval.md`](triage-eval.md)).
-  - My car's live timeline, with the mechanics' job updates from the chat: "drivers look instead of phoning". **To test** (interviews, survey: _to fill_).
-  - The re-plan with approval and undo: "a lead mechanic trusts a plan they approve". **To test** (interviews: trust, re-plans a week: _to fill_).
-  - The parts finder: "second-hand ads beat phoning scrapyards". **To test.**
-- **Say it plainly:** the tree is built on few interviews (_to fill: N_; [`validation.md`](validation.md) §3.4 has none recorded yet), desk research and the judges' feedback.
+  - My car's live timeline, with the mechanics' job updates from the chat: "drivers look instead of phoning". **To test** in a pilot: do "is my car ready?" calls drop?
+  - The re-plan with approval and undo: "a lead mechanic trusts a plan they approve". **To test** in a pilot: how often is a plan approved unchanged, and how often undone?
+  - The parts finder (our stock, new offers from eMAG and PieseAuto, second-hand ads from OLX, Publi24 and Autovit): "shop offers and second-hand ads beat phoning suppliers and scrapyards". **To test.**
+- **Say it plainly:** the tree is built on desk research and the judges' feedback; no interviews. Every branch but the first is still to test.
 
 **Covers:** Validation.
 
@@ -191,7 +189,7 @@ Four columns, one number each (built from [`validation.md`](validation.md) secti
 
 ### 11. What's next, and the team (15 s)
 
-**Headline:** The agent already finds a second-hand part (your suggestion on Friday) and a mechanic buys it; next, ordering through a partner.
+**Headline:** The agent already finds a part, in our stock, in parts shops and in second-hand ads (your suggestion on Friday), and a mechanic buys it; next, ordering through a partner.
 
 - Parts: no Romanian used-parts site has a public API for workshops; Ovoko, which calls itself Europe's largest used-parts marketplace, launched Ovoko Pro for business buyers in 2026 and is the first partner to approach.
 - The team: each member and what they built.
@@ -244,13 +242,13 @@ The workshop, per month: 249, 499 or 899 RON depending on size. US shop software
 Romania has 20,848 repair businesses (Eurostat 2024). We count as reachable only the ≈3,170 independent ones with 2–19 people in cities, about 19M RON a year at our core price; that's 0.12% of the sector's €2.85 billion turnover. The EU has 514,712 such businesses, so Romania is a test market, not the ceiling.
 
 **14. Why would a small workshop pay 499 RON a month?**
-One recovered oil change (350–750 RON in our catalog) or two diagnostic appointments pay for it. And if the phone and re-planning take a mechanic one hour a day, that's about 22 hours a month of workshop time. Saturday's interviews give the real minutes and the price they called a good deal: _to fill_.
+One recovered oil change (350–750 RON in our catalog) or two diagnostic appointments pay for it. And if the phone and re-planning take a mechanic one hour a day, that's about 22 hours a month of workshop time. A pilot with a real workshop would measure the real minutes.
 
 **15. What does the AI cost you, and does it scale?**
 Under half a US cent per customer conversation on Claude Haiku 5.5 ($0.0025–0.004 for 15–30k input and 2k output tokens), about 10 RON a month for a workshop doing 15 jobs a day. On Opus for everything it would be up to 407 RON, which is why we tested the failsafe on Haiku and it passed.
 
 **16. How did you validate this in 48 hours?**
-Three ways: the judges' feedback as domain experts changed our design on Friday; on Saturday we interviewed _N_ independent workshops in Cluj and surveyed _n_ drivers (_to fill_); and we ran 30 labelled messages through the live site: 28/30 routed correctly, all safety cases and traps went to a mechanic.
+Two ways: the judges' feedback as domain experts changed our design on Friday, and we ran 30 labelled messages through the deployed site on Dec 4: 28/30 routed correctly, all safety cases and traps went to a mechanic. We did no interviews; a pilot with a real workshop is the next step.
 
 **17. What stops AutoLeap or Allo from adding this?**
 Nothing, and if they do, it proves the idea. Today neither page mentions re-planning a disrupted day or Romanian, and both hand the hard part to the shop's staff (Allo transfers car-status and estimate calls to the service advisor; AutoLeap AIR forwards callers who need a person). We start where they don't: a workshop with no front desk, a diagnosis rule built in for every workshop and measured, Romanian and RON, and the parts distributors that already visit these workshops every day.
@@ -271,7 +269,6 @@ Some claims depend on work that isn't on `main` yet. Before the deck is built, c
 - [ ] The fallback to demo data when the AI call fails (Q9)
 - [ ] Team names and contributions for the team slide (slide 13 of the deck; each member explains their own part, Art. 6.2)
 - [ ] The research numbers are US data (Marchex); say "in the US" out loud on slide 1
-- [ ] Saturday's interview and survey numbers filled into `validation.md` and slide 9 (Q14, Q16); no placeholder left on a slide
+- [ ] No `_to fill_` left on a slide (no interviews or survey: team lead's decision, Sat Dec 5)
 - [ ] The triage eval re-run on the deployed commit after the prompt changes in `e8c3d61`, and slide 9 updated if the numbers moved
-- [ ] Slide 10's prices checked against what workshops called "too expensive" and "a good deal" on Saturday
 - [ ] The activity log cleared of the rows the triage eval wrote for C-1006 (the **Reset demo data** button clears them), if the feed is on screen in the demo

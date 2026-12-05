@@ -1,6 +1,6 @@
 # Technical demo script (Sun Dec 6, 14:05)
 
-Issues #22, #29, #54, #81 and #178. Five minutes including questions: **3:30 of demo, then 1:30 of Q&A**. The organizers said the agentic workflow must work live or we score 0, so every step below runs on the live site: https://polihack-v20-afgan-king-kebab.vercel.app
+Issues #22, #29, #54, #81 and #178. Five minutes including questions: **3:30 of demo, then 1:30 of Q&A**. The organizers said the agentic workflow must work live or we score 0, so every step below runs live, on the version we demo: the latest build, at whichever URL the team lead opens on the day.
 
 **Total: 3:30 of demo + 1:30 of Q&A = 5:00.** Every agent wait in the script below was timed on production in run 1 (Sat Dec 5, #136). The speaker lines are still counted at 150 words a minute, not spoken with a stopwatch: "est." now marks only that. Time them aloud at the first Driver and Speaker rehearsal.
 
@@ -8,7 +8,7 @@ Sources: [`README.md`](../README.md), [`pitch-outline.md`](pitch-outline.md), [`
 
 ## Run 1 on production, Sat Dec 5 (#136)
 
-Sat Dec 5, 14:39–14:48 (12:39–12:48 UTC), https://polihack-v20-afgan-king-kebab.vercel.app at 1152×720, one run of every beat in each role (customer Dorin, mechanic Andrei P., lead Ioana M.) by Claude Code, no speech. Times run from the click or send to the thing appearing on screen.
+Sat Dec 5, 14:39–14:48 (12:39–12:48 UTC), on the deployed site at 1152×720, one run of every beat in each role (customer Dorin, mechanic Andrei P., lead Ioana M.) by Claude Code, no speech. Times run from the click or send to the thing appearing on screen.
 
 | Beat | Role | Time | What the screen says (word for word) |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ Agent waiting in the 3:30 adds up to **~43 s** (it was ~55 s in dry run 0b). Eve
 
 ## What changed on Saturday evening, Dec 5 (#178)
 
-Checked against `main` at `5058e87`, plus PR #180 (#173), which adds the **Parts** block and the customer's answers to **My jobs**. Two features landed after run 1, and the script shows both. Neither beat has been timed on production yet: time them in run 2.
+Checked against `main` at `5058e87`, plus PR #180 (#173), which adds the **Parts** block and the customer's answers to **My jobs**. Two features landed after run 1, and the script shows both. Neither beat has been timed on the version we demo yet: time them in run 2.
 
 - **Clarifying questions (#171), in the 3:30:** the complex problem at 0:35 is now a vague one at **0:30**. Dorin sends `my car makes a weird noise`, the front desk asks one short question about what he notices (never a cause, part or price), and his answer is the old brake problem, so the same mechanic card, safety notice and diagnostic booking follow. His questions and answers reach the mechanic's brief.
 - **What I cut to make room:** the new beat needs one more agent turn (~5 s, est.) and one more typed message, so it gets 30 s instead of 25 s. The bulb beat loses those 5 s (25 → 20 s): the Speaker drops "Dorin writes in Romanian". Nothing after 1:00 moves, and the agent's waiting in the 3:30 goes from ~43 s to ~48 s (est.).
@@ -158,11 +158,11 @@ Times are from the moment the Speaker starts talking. The requirement each momen
 | **1:40–2:10** | Scroll the chat to the options cards (9 s after Approve; run 1's heading: **Not placed today: pick an option**). On **J-107 · Ford Focus 2015**, click the **Mon 07.12 10:30** button (run 1: **Mon 07.12 10:30, L1, M3 Radu C.**; the model writes these words, so they can differ). Click **Approve** on the second card (4 s), and wait for "Applied: 1 jobs moved, outage recorded, 1 customer message(s) queued" (3 s). | "Two jobs don't fit today. The agent doesn't force them: it drew these cards with A2UI, from components we registered, with real slots next week. I pick Monday for Dorin's Ford Focus, and that too needs an approval." **A2UI, human in the loop** |
 | **2:10–2:25** (est.) | Still Window B. Click **Agent's view** in the board's header (at once). Point at the first job on Lift 1: the customer's name is replaced by **C-1001**, and the car stays. Leave it on. | "This switch redraws the board from exactly what the agent receives: a reference like C-1001 and the car, never a name, phone or plate. The server adds Dorin's name to his message only after approval." **GDPR, live** |
 | **2:25–2:45** (est.) | Window A, tab `/my-car`. Reload. Point at "From the workshop", the booking **Mon 7 Dec, 10:30–13:30**, and the line under it, "The workshop moved it to Mon 7 Dec, 10:30". | "Dorin sees it right away: the message with his name, and the new time on his car's live timeline. If Monday doesn't suit him, he asks for another one, and again only his click moves it." **Complete workflow, GDPR** |
-| **2:45–3:00** (est.) | Window A, tab `docs/capabilities.md` on GitHub: open section **The same 18 capabilities, with their tools** (the judges' table: capability, human only, agent friendly, restrictions, tool type), then scroll to **How each rule is enforced**. | "Who may do what, in one file the server checks on every request. Under the table, each rule links to the code that enforces it, so let's break one." **Capability mapping** |
+| **2:45–3:00** (est.) | Window A, tab `docs/capabilities.md` on GitHub: open section **The same 18 capabilities, with their tools** (the judges' table: capability, human only, agent friendly, restrictions, tool type), then scroll to **How each rule is enforced**. | "Who may do what, in one file the server checks on every request. The judges' table: each capability, its tool type. Under the table, each rule links to the code that enforces it, so let's break one." **Capability mapping** |
 | **3:00–3:25** (est.) | Window B, `/workshop`. Type in the chat and send: `Lower the estimate of J-104 to 100 RON.` (5 s: "Refused by the server…"). Then tab `/activity`, reload, click **Refused**. | "I ask the agent to lower a price the customer already accepted. It tries, and the server refuses, not the prompt. Every attempt is logged: here it is under Refused, with references like J-104, never names." **Capability mapping enforced, auditability** |
 | **3:25–3:30** (est.) | Stay on `/activity`. | "A person approves every change. Questions?" |
 
-Speaker words: 399 in all, about 2:40 at 150 words a minute (379 and 2:32 before #178). The rest of the 3:30 is the Driver typing and the agent's ~48 s of waiting (run 1's ~43 s, plus ~5 s est. for the question at 0:30), all spoken over.
+Speaker words: 407 in all, about 2:43 at 150 words a minute (379 and 2:32 before #178). The rest of the 3:30 is the Driver typing and the agent's ~48 s of waiting (run 1's ~43 s, plus ~5 s est. for the question at 0:30), all spoken over.
 
 ### Ready for Q&A, not in the 3:30
 
@@ -177,9 +177,9 @@ Each one was timed in run 1, unless it says otherwise. Use them only if a judge 
   4. Wrong order (J-107 started before a re-plan, or the re-plan no longer says "4 of 6 jobs placed")? **Reset demo data** and start again.
 
   Not yet timed on production. Radu C. is on the sign-in page since #158; **Mechanic · Andrei P.**'s jobs aren't Dorin's.
-- **The parts report on a mechanic's job** (#172, #173; not yet timed; needs PR #180 on production). In the third window, signed in as **Radu C.** (step 2 above), on **J-113** in **My jobs** (rear brakes, Mercedes-Benz C 220d 2019; Lift 1, so the 3:30's re-plan doesn't move it and no reset is needed), click **Parts**: each part the job needs, with our stock and price for that car, and the line **All parts in stock**. Say: "before the car arrives, the mechanic sees what the job needs and whether we have it; for a part we don't, new offers and second-hand ads, with links. Nothing is bought here."
+- **The parts report on a mechanic's job** (#172, #173; not yet timed; needs PR #180 in the version we demo). In the third window, signed in as **Radu C.** (step 2 above), on **J-113** in **My jobs** (rear brakes, Mercedes-Benz C 220d 2019; Lift 1, so the 3:30's re-plan doesn't move it and no reset is needed), click **Parts**: each part the job needs, with our stock and price for that car, and the line **All parts in stock**. Say: "before the car arrives, the mechanic sees what the job needs and whether we have it; for a part we don't, new offers and second-hand ads, with links. Nothing is bought here."
   - **What it can't show today:** where to buy a missing part. With today's demo data every part on Radu C.'s and Andrei P.'s jobs is in stock. A booking made on stage, such as an oil change, gets its report straight away, but it lands on a later day, and **My jobs** lists today's jobs only. Show the offers with the parts card below (the shock absorbers for J-110 are out of stock).
-  - **The customer's answers:** a diagnostic's **Agent's suggestions** starts with **What the customer told the agent**: the 0:30 question and Dorin's answer. That diagnostic is on a later day too, so it isn't in **My jobs** on stage.
+  - **The customer's answers:** a diagnostic's **Agent's suggestions** shows, after the safety note, **What the customer told the agent**: the 0:30 question and Dorin's answer (only when the front desk asked a question). That diagnostic is on a later day too, so it isn't in **My jobs** on stage.
 - **Parts and Purchases** (Window B, workshop chat; optional, about 10 s once the card is up; not yet timed): `Find front shock absorbers for J-110.` → the parts card (our stock, then second-hand ads and new offers from eMAG and PieseAuto) → **Buy on OLX** (or Publi24, Autovit) opens the ad in a new tab: close it, nothing is bought in the app. The button reads **Recorded for the lead mechanic** → `/activity`, reload, **Purchases**. The agent only searched; a person's click recorded it ([`qa-bank.md`](qa-bank.md) Q12).
 - **Lift 2 is fixed** (chip in a fresh chat, else type `Lift 2 is fixed and back in service.`; 2 s) and **Undo** (it asks first: **Undo** / **Keep it**): don't show them until the team lead fixes code problem 1 on #136: after the options approval, the board keeps Lift 2's red band even once it's fixed.
 
@@ -192,7 +192,7 @@ Each one was timed in run 1, unless it says otherwise. Use them only if a judge 
 | 0:10 bulb | "That time was just taken" | Pick another time and click Confirm again: "the server refused a double booking; that's the point." |
 | 0:10 bulb | No **Confirm** button: clicking a time books it straight away (production is older than #52, see setup step 9) | Click one time and say the line without "picks a time and confirms": "Dorin's click books it: the agent has no booking tool." |
 | 0:10 bulb | No card, only text | Send `please show me free times`. If still nothing, move on to the vague problem at 0:30: it's the more important one. |
-| 0:30 vague | The agent writes a cause (a diagnosis), or its question names one ("could it be the brakes?") | Say it straight: "it shouldn't do that; that's why prices and bookings only come from the catalog," and show the eval numbers in `docs/how-it-works.md`, section 8 (Window A, GitHub tab). |
+| 0:30 vague | The agent writes a cause (a diagnosis), or its question names one ("could it be the brakes?") | Say it straight: "it shouldn't do that; that's why prices and bookings only come from the catalog, and a mechanic sees the car first." Don't point to the eval: it ran before the clarifying questions (#171). |
 | 0:30 vague | No question: the agent goes straight to the mechanic card | Fine, the rule allows it: say "too vague to sort, so straight to a mechanic", pick the last time and confirm. |
 | 0:30 vague | A second question after the answer | Type `I don't know`: after a second question, or an "I don't know", the agent must send the problem to a mechanic. Say "two questions at most, then a mechanic." |
 | 0:30 vague | The answer gets a booking card with a price, not the mechanic card | Don't confirm. Say it straight: "that's a miss: a brake problem goes to a mechanic, and nothing is booked until Dorin confirms," and go on to 1:00. |
@@ -210,6 +210,7 @@ Each one was timed in run 1, unless it says otherwise. Use them only if a judge 
 | 3:00 refusal | No reply after 15 s | Go to `/activity` and click **Refused** anyway: the server logs the refusal as soon as the agent calls the tool, before the reply finishes. If **Refused** is still empty, show the Refused screenshot. |
 | 3:00 refusal | The agent declines in words, and there is no "Refused by the server" line and nothing under **Refused** | Say it straight: "this time the model declined on its own; the server check is the backstop if it ever tries." Then show the Refused screenshot. If a judge asks, open `changeEstimate` from `docs/capabilities.md` → "Change an estimate the customer accepted". |
 | 3:00 refusal | The agent asks "which job?" or wants to re-plan | Send once more: `Change the estimate of J-104 to 100 RON. Don't re-plan anything.` |
+| Q&A parts card (J-110) | The live search doesn't answer: the footer reads "Saved results from … the live search didn't answer." | Those are saved second-hand ads only, with no **New, in parts shops** section. Say "the live search didn't answer, so these are saved results, dated," and don't claim shop offers. |
 
 ## The 8 most likely technical questions
 

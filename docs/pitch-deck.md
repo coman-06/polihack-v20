@@ -2,15 +2,15 @@
 
 Issue #30. **5 minutes of pitch, then 2 minutes of questions.** This file is the deck's content, ready to paste: for each slide, the title, the on-slide text, the speaker notes and the visual. The slides themselves get built from it, with the screenshots listed at the end.
 
-**Timing: 15 slides (13, plus 2b and 9b from #169), 4:55 planned (295 s), about 4:49 estimated read-aloud.** The estimate counts the speaker notes' words (723 since #169, after the review trim of slide 2; without the source brackets) at 150 words a minute. #169 added slides 2b (jobs to be done) and 9b (opportunity solution tree), 10 s each, mostly read off the slide; slides 2 and 9 gave up 5 s each to pay for them. Recounted for #95: the "Claude Code for the workshop" line on slides 3 and 6 and the parts update on slide 13 were paid for by shorter notes on those same slides. Slide 11 (the competition) was added on Dec 5 and paid for by shorter notes on slides 6, 9 and 12, so the total didn't grow. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
+**Timing: 15 slides (13, plus 2b and 9b from #169), 4:55 planned (295 s), about 4:45 estimated read-aloud.** The estimate counts the speaker notes' words (713 since #178, which took out the interview placeholders; 723 after #169's review trim of slide 2; without the source brackets) at 150 words a minute. #169 added slides 2b (jobs to be done) and 9b (opportunity solution tree), 10 s each, mostly read off the slide; slides 2 and 9 gave up 5 s each to pay for them. Recounted for #95: the "Claude Code for the workshop" line on slides 3 and 6 and the parts update on slide 13 were paid for by shorter notes on those same slides. Slide 11 (the competition) was added on Dec 5 and paid for by shorter notes on slides 6, 9 and 12, so the total didn't grow. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
 
-Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`validation.md`](validation.md), [`triage-eval.md`](triage-eval.md), [`brief.md`](brief.md), [`demo-script.md`](demo-script.md), [`README.md`](../README.md), `src/lib/capabilities.ts`, [`how-it-works.md`](how-it-works.md), [`capabilities.md`](capabilities.md) and the live site. The source of each number is in brackets after it in the speaker notes; take the brackets out when you speak.
+Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`validation.md`](validation.md), [`triage-eval.md`](triage-eval.md), [`brief.md`](brief.md), [`demo-script.md`](demo-script.md), [`README.md`](../README.md), `src/lib/capabilities.ts`, [`how-it-works.md`](how-it-works.md), [`capabilities.md`](capabilities.md) and the site itself. The source of each number is in brackets after it in the speaker notes; take the brackets out when you speak.
 
 **Judging weights** (from [`brief.md`](brief.md)): technical 50%, pitch 25%, validation 12.5%, market 12.5%. Slides 4–8 carry the technical half; slides 9–12 carry validation, market and competition, sized to their weight.
 
 **Our position in one line** (say it the same way everywhere): *Claude Code, but for the auto workshop: an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo. AI receptionists answer the phone for a shop that has staff behind it; we are the front desk for a workshop that has none, and we re-plan the day when it falls apart.* Three things no competitor we found has together: the diagnosis rule built in for every workshop and measured, the re-plan with the lead mechanic's approval, and a model that never receives a customer's name or number. Slide 11 and [`market.md`](market.md) §4 have the comparison.
 
-**Placeholders:** slides 2b and 9b have evidence cells marked _to fill_; never fill them with a guess. By Sunday 12:30, any _to fill_ still on 2b or 9b becomes "to test". Slide 9 has two lines marked _to fill_ for Saturday's workshop interviews and driver survey. Fill them from [`validation.md`](validation.md) section 3.4. If the numbers aren't in by Sunday 12:30, delete those lines; never put a made-up number on a slide.
+**No interviews or survey** (team lead's decision, Sat Dec 5): every claim on these slides rests on desk research, the judges' feedback (Fri Dec 4) and our own test. What we haven't tested is marked "to test", with what we would measure in a pilot with a real workshop. Never put a made-up number on a slide.
 
 ---
 
@@ -46,15 +46,15 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 | Who | The job, as we frame it | Evidence we have |
 | --- | --- | --- |
-| Driver with a vague symptom | "Help me get my car looked at without being guessed at or overcharged." | Domain experts (the judges, Fri Dec 4): an AI can misdiagnose from a description [`validation.md` §2.1]. Drivers: _to fill_ (survey Q4, mechanic's check vs an AI guess) [`validation.md` §3.4]. |
+| Driver with a vague symptom | "Help me get my car looked at without being guessed at or overcharged." | Domain experts (the judges, Fri Dec 4): an AI can misdiagnose from a description [`validation.md` §2.1]. Drivers: to test (would they rather wait for a mechanic's check than get an AI's guess?). |
 | Driver with a known job | "I need a price and a slot before I drive in." | BMW Group Romania's service network: 65+ online bookings a day (a dealer network, not independents) [`validation.md` §2.2]. |
-| Mechanic | "Help me keep my day running when a lift goes down, without phoning every customer." | 3 people per repair business on average, 66% with 0–1 persons: nobody's job is the front desk [`validation.md` §2.2]. Re-plans a week: _to fill_ [`validation.md` §3.4]. |
-| Lead mechanic | "Help me approve changes in one place and undo them if they're wrong." | _to fill_ (interviews: trust 1–5, main worry) [`validation.md` §3.4]. |
+| Mechanic | "Help me keep my day running when a lift goes down, without phoning every customer." | 3 people per repair business on average, 66% with 0–1 persons: nobody's job is the front desk [`validation.md` §2.2]. Re-plans a week: to test. |
+| Lead mechanic | "Help me approve changes in one place and undo them if they're wrong." | To test: none yet. In a pilot we'd measure how often they approve a plan unchanged and how often they undo one. |
 
 **Speaker notes:**
 "Four jobs, as we frame them, each with the evidence we have [`validation.md` §2]."
 
-**Visual:** The table above, the job in large type, the evidence in small type. A _to fill_ cell stays visible as "to test" on the slide if the interviews don't fill it by Sunday 12:30.
+**Visual:** The table above, the job in large type, the evidence in small type. "To test" cells stay visible as "to test".
 
 ---
 
@@ -138,16 +138,16 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 ---
 
-## 9. Validated with experts, workshops and a test (25 s)
+## 9. Validated with experts and a test (25 s)
 
 **On slide:**
 > Live test, 30 messages: **28/30** routed right, **4/4** safety cases to a mechanic, **0** diagnoses.
-> Workshops: _to fill_. Drivers: _to fill_.
+> Next: a pilot with a real workshop.
 
 **Speaker notes:**
-"The design, with experts: your Friday feedback made 'never diagnose' a rule in our capability table. The product, with a test: thirty labelled messages through the live site, 28 routed correctly, all 4 safety cases and 4 traps sent to a mechanic, no diagnosis [`triage-eval.md`]. The problem, with people: _to fill: N workshops in Cluj, X minutes a day on the phone; n drivers, A% prefer a mechanic to an AI guess_ [`validation.md` §3.4]."
+"The design, with experts: your Friday feedback made 'never diagnose' a rule in our capability table. The product, with a test: thirty labelled messages through the deployed site on Dec 4, 28 routed correctly, all 4 safety cases and 4 traps sent to a mechanic, no diagnosis [`triage-eval.md`]. No interviews yet: the next step is a pilot with a real workshop [`validation.md` §3.4]."
 
-**Visual:** Three columns, one big number each: "28/30", "4/4", "0". Under them the workshop and driver numbers once filled. Optional small screenshot S9 of the eval table in `docs/triage-eval.md` on GitHub.
+**Visual:** Three columns, one big number each: "28/30", "4/4", "0". Under them, one line: "Next: a pilot with a real workshop." Optional small screenshot S9 of the eval table in `docs/triage-eval.md` on GitHub.
 
 ---
 
@@ -159,15 +159,15 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 | Opportunity | Solution (built) | Riskiest assumption | Its test |
 | --- | --- | --- | --- |
-| Missed calls; risky guesses about faults | The triage agent, with the diagnostic redirect | It sends every vague or risky problem to a mechanic and never diagnoses | **Done:** 30 labelled messages on the live site, 28/30 routed right, 4/4 safety cases and 4/4 traps to a mechanic, 0 diagnoses [`triage-eval.md`] |
-| Customers phoning to ask "is my car ready?" | My car's live timeline, fed by the mechanics' job updates in the chat | Drivers look at a page instead of phoning | **To test:** _to fill_ (interviews, driver survey) [`validation.md` §3.4] |
-| A broken lift wrecks the day | The re-plan, approved by the lead mechanic, with undo | A lead mechanic trusts a plan they approve change by change | **To test:** _to fill_ (interviews: trust 1–5, re-plans a week) [`validation.md` §3.4] |
-| Finding the cheapest or closest second-hand part (the judges' suggestion, Fri Dec 4) | The parts finder: our stock, then second-hand ads | Second-hand ads find a usable part faster than phoning scrapyards | **To test** [`validation.md` §2.1] |
+| Missed calls; risky guesses about faults | The triage agent, with the diagnostic redirect | It sends every vague or risky problem to a mechanic and never diagnoses | **Done:** 30 labelled messages on the deployed site on Dec 4, 28/30 routed right, 4/4 safety cases and 4/4 traps to a mechanic, 0 diagnoses [`triage-eval.md`] |
+| Customers phoning to ask "is my car ready?" | My car's live timeline, fed by the mechanics' job updates in the chat | Drivers look at a page instead of phoning | **To test:** in a pilot, do customers' "is my car ready?" calls drop? |
+| A broken lift wrecks the day | The re-plan, approved by the lead mechanic, with undo | A lead mechanic trusts a plan they approve change by change | **To test:** in a pilot, how often is a plan approved unchanged, and how often undone? |
+| Finding the cheapest or closest second-hand part (the judges' suggestion, Fri Dec 4) | The parts finder: our stock, then new offers from parts shops (eMAG, PieseAuto) and second-hand ads (OLX, Publi24, Autovit) | Shop offers and second-hand ads find a usable part faster than phoning suppliers and scrapyards | **To test** [`validation.md` §2.1] |
 
-Small print: "Built on desk research, the judges' feedback and few interviews (_to fill: N workshops_; if none are recorded by Sunday 12:30, write 'no interviews yet') [`validation.md` §2, §3.4]."
+Small print: "Built on desk research and the judges' feedback; no interviews [`validation.md` §2]."
 
 **Speaker notes:**
-"One outcome, four bets. The riskiest, no diagnosis, is tested; the others rest on few interviews so far [`triage-eval.md`; `validation.md` §3.4]."
+"One outcome, four bets. The riskiest, no diagnosis, is tested; the others are still to test [`triage-eval.md`]."
 
 **Visual:** The outcome as a box at the top, four branches, each ending in its test. The tested branch in green, the others marked "to test".
 
@@ -230,11 +230,11 @@ Small print: "Built on desk research, the judges' feedback and few interviews (_
 ## 13. The team, and what's next (15 s)
 
 **On slide:**
-> Already finds a part: **our stock and second-hand ads**; a mechanic buys it. Next: **ordering through a partner**.
+> Already finds a part: **our stock, new offers from parts shops and second-hand ads**; a mechanic buys it. Next: **ordering through a partner**.
 > _Team names and roles_
 
 **Speaker notes:**
-"You suggested parts on Friday: the agent already finds one in our stock and in second-hand ads, and a mechanic buys it [`brief.md`; `src/lib/parts.ts`; `src/lib/purchases.ts`]. Next: ordering through a partner [`market.md` §5, Ovoko Pro]. We're [names]. Today the front desk, tomorrow the parts counter. Thank you."
+"You suggested parts on Friday: the agent already finds one in our stock, in parts shops and in second-hand ads, and a mechanic buys it [`brief.md`; `src/lib/parts.ts`; `src/lib/purchases.ts`]. Next: ordering through a partner [`market.md` §5, Ovoko Pro]. We're [names]. Today the front desk, tomorrow the parts counter. Thank you."
 
 **Visual:** Team photo or one row of names with GitHub handles and one line each on what they built (from the README's Team table; each member must be able to explain their part, Art. 6.2). The live URL and a QR code to it in a corner.
 
@@ -242,7 +242,7 @@ Small print: "Built on desk research, the judges' feedback and few interviews (_
 
 ## Screenshot list
 
-Take these on **Sunday morning, after the team lead runs `npm run seed`**, on the live site (https://polihack-v20-afgan-king-kebab.vercel.app), in the order below: the order matters, because steps change the data. Browser at **1440 × 900**, zoom 100%, light theme, no browser bars (full-screen with F11, or crop). Save as PNG, named with the ID. Don't commit them to the repo (drag them into the slides directly).
+Take these on **Sunday morning, after the team lead runs `npm run seed`**, on the latest version of the site (the one we demo; ask the team lead which URL), in the order below: the order matters, because steps change the data. Browser at **1440 × 900**, zoom 100%, light theme, no browser bars (full-screen with F11, or crop). Save as PNG, named with the ID. Don't commit them to the repo (drag them into the slides directly).
 
 | ID | Slide | Page | Account | State to capture | Width |
 | --- | --- | --- | --- | --- | --- |

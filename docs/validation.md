@@ -1,6 +1,6 @@
 # Validation
 
-Written on Fri Dec 4, 2026, for the "validation" criterion (12.5% of the score). We validate three things: that the **problem** is real (workshops and drivers have it), that the **solution** is the right one (domain experts accept "the agent never diagnoses"), and that the **product** does what we claim (the diagnosis failsafe holds). The product test is done (section 4). Tables marked _to fill_ are filled in by the team on Saturday and Sunday. Never put made-up numbers or quotes in them.
+Written on Fri Dec 4, 2026, for the "validation" criterion (12.5% of the score). We validate three things: that the **problem** is real (workshops and drivers have it), that the **solution** is the right one (domain experts accept "the agent never diagnoses"), and that the **product** does what we claim (the diagnosis failsafe holds). The product test is done (section 4). **We did no workshop interviews and no driver survey** (team lead's decision, Sat Dec 5): the problem rests on desk research and the judges' feedback, and section 3.4 lists what a pilot with a real workshop would measure. Never put made-up numbers or quotes anywhere.
 
 **Rules, because this repo is public:** no names, phone numbers or emails of the people we talk to. Workshop answers are recorded under codes (W01–W10); the list that links codes to workshops stays offline with the team. Quotes only with the person's consent, attributed by role ("owner of a 3-lift independent workshop in Cluj"), never by name.
 
@@ -9,9 +9,9 @@ Written on Fri Dec 4, 2026, for the "validation" criterion (12.5% of the score).
 | Question | Evidence | Status |
 | --- | --- | --- |
 | Is "the agent never diagnoses" the right design? | Judges' feedback on Friday (domain experts); an AI receptionist vendor (Allo) writes the same rule into its own setup | **Validated with experts** (section 2.1) |
-| Is the problem real: lost calls, mechanics doing the front desk's work? | Marchex, 8.7M calls in the US; workshop interviews | US data only; **Romania: Saturday** (section 3) |
-| Do drivers want to book online, and accept an AI that sends them to a mechanic? | BMW Romania: 65+ online bookings a day; driver survey | Dealer data only; **survey: Saturday** |
-| Would workshops pay 249–899 RON a month? | Interviews: current tools, price questions, pilot interest | **Saturday** |
+| Is the problem real: lost calls, mechanics doing the front desk's work? | Marchex, 8.7M calls in the US | US data only; **Romania: to test in a pilot** (section 3.4) |
+| Do drivers want to book online, and accept an AI that sends them to a mechanic? | BMW Romania: 65+ online bookings a day | Dealer data only; **to test** |
+| Would workshops pay 249–899 RON a month? | Desk research on prices ([`market.md`](market.md) §3) | **To test in a pilot** |
 | Does the failsafe actually work? | 30 labelled messages run through the live agent on Haiku 5.5, re-run on the deployed prompt | **Safety targets met, release rule missed by one simple job:** 28/30 routed correctly, 4/4 safety cases redirected, 4/4 traps caught, 0 diagnoses, 0 dangerous misses; both misses were the agent asking which car (section 4) |
 
 ## 2. Evidence so far
@@ -27,9 +27,9 @@ What we changed because of it:
 | AI can misdiagnose from a text description | The agent never names a cause or gives a price for anything outside the service catalog. Complex, vague or mixed problems go to a diagnostic appointment with a mechanic (CAT-DIAG, 250 RON). | `diagnosis.give` is `never` for the agent in `src/lib/capabilities.ts`; the rule and the redirect tool are in `src/lib/frontdesk.ts` |
 | Recognise when the risk is too high | Brakes, steering, smoke, fire, fuel smell, overheating and red warning lights set a safety flag; the app shows fixed safety advice that the model doesn't write. | `redirect_to_mechanic` with `safety: true` in `src/lib/frontdesk.ts` |
 | Only answer what is safe to answer | Bookable jobs come from a closed catalog of 15 jobs, each with a price range. | `src/data/service-catalog.json` |
-| Parts finder (suggestion for later) | On the roadmap; Ovoko Pro is the first partner to approach. | [`market.md`](market.md) section 5 |
+| Parts finder (suggestion for later) | Built: our stock, then new offers from parts shops (eMAG, PieseAuto) and second-hand ads (OLX, Publi24, Autovit), in the workshop chat and in each job's parts report; a person buys. Ordering through a partner (Ovoko Pro first) is next. | `src/lib/parts.ts`; [`market.md`](market.md) section 5 |
 
-**How to say it on the slide:** "We checked the problem and the solution with domain experts: the judges' feedback on Friday changed how our agent works."
+**How to say it on the slide:** "We checked the solution with domain experts: the judges' feedback on Friday changed how our agent works."
 
 ### 2.2 Desk research
 
@@ -49,11 +49,11 @@ Record what each mentor said in one or two lines, and what we changed. Describe 
 | M2 | _to fill_ | _to fill_ | _to fill_ | _to fill_ | _to fill_ |
 | M3 | _to fill_ | _to fill_ | _to fill_ | _to fill_ | _to fill_ |
 
-### 2.4 Workshop interviews and driver survey (_to fill_ on Saturday)
+### 2.4 Workshop interviews and driver survey: not done
 
-Results go in the templates in section 3.4.
+We did no interviews or survey (team lead's decision, Sat Dec 5). Section 3 keeps the kit for a pilot; section 3.4 lists what we would measure.
 
-## 3. Saturday validation kit (Sat Dec 5, 09:00–12:00)
+## 3. Validation kit for a pilot (planned for Sat Dec 5, not run)
 
 The to-do list with time boxes and owners is in [`saturday-validation-checklist.md`](saturday-validation-checklist.md).
 
@@ -158,70 +158,34 @@ English version (for the team and the judges; don't paste it into the form):
 5. How comfortable would you be with an AI assistant on the workshop's website booking you in, if it sends any unclear problem to a mechanic? (1–5)
 6. If the workshop moves your appointment, how would you like to find out? (call / SMS / WhatsApp / email / on a "my car" page on the workshop's site)
 
-### 3.4 Results templates (_to fill_)
+### 3.4 What we would measure next
 
-#### Workshop interviews
+No interviews or survey ran, so there are no results here, and no slide claims any. In a pilot with a real workshop, we would measure:
 
-| Code | Lifts | Mechanics | Bookings: phone / WhatsApp / walk-in / online (%) | Phone time a day (min) | Missed calls: what happens | Re-plans a week | Trust (1–5) | Main worry (their words) | Current tool and cost | "Too expensive" (RON/month) | "Good deal" (RON/month) | Free pilot? | Quote OK? |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| W01 | | | | | | | | | | | | | |
-| W02 | | | | | | | | | | | | | |
-| W03 | | | | | | | | | | | | | |
-| W04 | | | | | | | | | | | | | |
-| W05 | | | | | | | | | | | | | |
-| W06 | | | | | | | | | | | | | |
-| W07 | | | | | | | | | | | | | |
-| W08 | | | | | | | | | | | | | |
-| W09 | | | | | | | | | | | | | |
-| W10 | | | | | | | | | | | | | |
-
-**Summary:**
-
-| Measure | Value |
-| --- | --- |
-| Workshops reached / interviewed | _to fill_ / _to fill_ |
-| Median phone time a day | _to fill_ min |
-| Median re-plans a week | _to fill_ |
-| Phone share of bookings (median) | _to fill_ % |
-| Median trust (1–5) | _to fill_ |
-| Median "good deal" price | _to fill_ RON/month (compare: our tiers are 249 / 499 / 899) |
-| Would try a free pilot (yes / maybe / no) | _to fill_ / _to fill_ / _to fill_ |
-
-#### Driver survey
-
-| Question | Result | Responses (n) |
+| What | Why it matters | Which claim it tests |
 | --- | --- | --- |
-| Q1 Last booking by phone / message / online / walk-in | _to fill_ % / % / % / % | _to fill_ |
-| Q2 Didn't get through first time (called again or went elsewhere) | _to fill_ % | _to fill_ |
-| Q2 Went to another workshop because nobody answered | _to fill_ % | _to fill_ |
-| Q3 Online booking at any hour is important (4–5) | _to fill_ % (average _to fill_) | _to fill_ |
-| Q4 Prefer a mechanic's check over an AI guess | _to fill_ % | _to fill_ |
-| Q5 Comfortable with an AI that sends unclear problems to a mechanic (4–5) | _to fill_ % (average _to fill_) | _to fill_ |
-| Q6 Most wanted channel for a moved appointment | _to fill_ | _to fill_ |
+| Minutes a day a mechanic spends on the phone, and the share of bookings that come by phone | The cost of having no front desk | The problem (slide 1) |
+| Calls that go unanswered, and what the caller does next | Lost customers | The problem (slide 1) |
+| Re-plans a week, and how often the lead approves a plan unchanged or undoes one | Whether a lead mechanic trusts an approved plan | The re-plan (slide 9b) |
+| "Is my car ready?" calls before and after My car | Whether drivers look instead of phoning | The live timeline (slide 9b) |
+| What a workshop calls "too expensive" and "a good deal" per month | Our 249 / 499 / 899 RON tiers | The price (slide 12) |
+| Whether drivers would rather wait for a mechanic's check than get an AI's guess | The diagnosis rule from the customer's side | The diagnostic redirect (slide 4) |
 
-#### Quotes (only with consent)
+### 3.5 The validation slide
 
-| # | Who (role and workshop size, no names) | Quote (Romanian) | English |
-| --- | --- | --- | --- |
-| Q-1 | _to fill_ | _to fill_ | _to fill_ |
-| Q-2 | _to fill_ | _to fill_ | _to fill_ |
+**Title:** "Validated with experts and a test" (deck slide 9)
 
-### 3.5 Turning the results into one slide
+Two columns, plus one line at the bottom:
 
-**Title:** "Checked with experts, workshops, drivers and a test set"
+| Experts | Failsafe test |
+| --- | --- |
+| The judges' Friday feedback changed our design: the agent never diagnoses | "30 labelled messages on the deployed site on Dec 4: 28/30 routed right, 4/4 safety cases and 4/4 traps sent to a mechanic, 0 diagnoses" (real, from section 4) |
 
-Four columns, one number each, plus one quote at the bottom:
-
-| Experts | Workshops | Drivers | Failsafe test |
-| --- | --- | --- | --- |
-| The judges' Friday feedback changed our design: the agent never diagnoses | "N workshops interviewed: X min a day on the phone, Y re-plans a week; Z of N want a free pilot" | "n drivers: A% would rather have a mechanic check the car than get an AI guess" | "30 labelled messages on the live site: 28/30 routed right, 4/4 safety cases and 4/4 traps sent to a mechanic, 0 diagnoses" (real, from section 4) |
+Bottom line: "Next: a pilot with a real workshop."
 
 Rules for the slide:
-- Only real numbers from the tables above. Always say n.
-- With fewer than 10 answers, write "6 of 8", not "75%".
-- Say "convenience sample" (small print) for the survey.
-- If a result goes against us (for example, workshops say they'd never pay), say so and say what we changed. Judges trust that more than a perfect slide.
-- The quote must have consent and say only the role.
+- Only real numbers. No workshop or driver numbers: we have none.
+- If a judge asks about interviews, say it plainly: none yet; the judges' feedback changed our design, and a pilot with a real workshop is the next step.
 
 ## 4. Product validation: the diagnosis failsafe
 

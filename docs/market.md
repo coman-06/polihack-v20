@@ -121,8 +121,8 @@ Prices from [Anthropic's pricing page](https://platform.claude.com/docs/en/about
 
 ### Why a workshop would pay
 
-- **One recovered job covers the month.** In our demo catalog, an oil service costs 350–750 RON and a diagnostic appointment 250 RON, so one or two extra bookings a month pay for the Workshop tier. These are our demo prices; the Saturday interviews check them against real ones.
-- **Mechanic time.** If answering the phone and re-planning take one hour a day, that is about 22 hours a month. At the 179 RON/hour BAAR reports for Bucharest (2023, bodywork rates in insurer estimates; mechanical rates may differ), that's about 3,900 RON of workshop time a month. How many hours a day it really takes is the first thing the interviews measure.
+- **One recovered job covers the month.** In our demo catalog, an oil service costs 350–750 RON and a diagnostic appointment 250 RON, so one or two extra bookings a month pay for the Workshop tier. These are our demo prices; a pilot with a real workshop would check them against real ones.
+- **Mechanic time.** If answering the phone and re-planning take one hour a day, that is about 22 hours a month. At the 179 RON/hour BAAR reports for Bucharest (2023, bodywork rates in insurer estimates; mechanical rates may differ), that's about 3,900 RON of workshop time a month. How many hours a day it really takes is the first thing a pilot would measure.
 - **Lost calls.** In the US, repair businesses drop nearly 30% of service calls, and 68% of callers who don't get through don't call back ([Marchex, via Auto Service World](https://www.autoserviceworld.com/phone-fails-lead-to-missed-automotive-service-revenue-report/)). That's US data; we have no Romanian equivalent yet.
 
 ## 4. Competition and our moat
@@ -155,7 +155,7 @@ The team is here, Cluj county has 344,550 cars and registered the second-most ca
 
 | Channel | Why it works | First step |
 | --- | --- | --- |
-| **Direct: visits and calls** | ≈240 target workshops in Cluj county, so the founders can visit them all in person. | The 10 workshops in [`validation.md`](validation.md) section 3.1, starting on Saturday. |
+| **Direct: visits and calls** | ≈240 target workshops in Cluj county, so the founders can visit them all in person. | The 10 workshops listed in [`validation.md`](validation.md) section 3.1, as pilot candidates. |
 | **Parts distributors' workshop networks** | Distributors visit workshops daily and run branded networks: AD Garage has 120+ locations in Romania ([AD Garage partner in Cluj](https://niklas-service.ro/ad-garage-cluj-niklas-service/)); Automeister is in Cluj ([Service Auto Util](https://autoutil-service.ro/en/service-auto-util/)); Unix Auto runs a UNIX Partner Service network ([Unix Auto](https://www.unixauto.com/about-us/our-history)). | Pitch one network to offer us as a perk to its Cluj partner workshops. |
 | **Workshop associations** | The Patronatul Operatorilor de Service Auto represents repair businesses ([Agerpres, May 2025](https://agerpres.ro/economic/2025/05/30/patronatul-operatorilor-de-service-auto-solicita-actualizarea-tarifelor-de-manopera--1454668)). | Ask for a slot in its newsletter or at a members' meeting. |
 | **Ovoko Pro (later, for the parts finder)** | Ovoko calls itself Europe's largest used-parts marketplace and launched Ovoko Pro for business buyers in 2026 ([Ovoko](https://about.ovoko.com/)). | Partnership talk now that the parts finder exists. |
@@ -179,7 +179,7 @@ The team is here, Cluj county has 344,550 cars and registered the second-most ca
 | --- | --- |
 | The agent books a dangerous or complex problem as a simple job | The catalog is closed and every price is a range; safety words always lead to a diagnostic; the mechanic sees the car before any work. Release rule: 4/4 safety cases redirected in the failsafe test on the production model (met on Haiku 5.5 on Dec 4 and again on Dec 5: 4/4, 0 dangerous misses). |
 | Workshops don't adopt software (66% of repair businesses are one person) | We target the 2–19 person band, set the workshop up ourselves, keep the staff screen to one board, and sell through the distributors they already trust. |
-| Drivers still prefer to phone | The booking link goes everywhere they already look (Google, Facebook, WhatsApp); the survey measures phone vs online preference; voice comes later. |
+| Drivers still prefer to phone | The booking link goes everywhere they already look (Google, Facebook, WhatsApp); a pilot would measure phone vs online bookings; voice comes later. |
 | AI costs or prices change | Haiku on the customer side (≈2% of revenue); Opus only for re-plans; conversation caps per tier; caching not yet used. |
 | GDPR and liability | The model never receives personal data (references only), EU hosting, an audit log of every agent action, and terms that say a booking is not a diagnosis. |
 

@@ -61,10 +61,10 @@ No: we search the web index limited to olx.ro, publi24.ro and autovit.ro (and em
 
 **13. You say the AI never diagnoses, so why does it suggest causes to the mechanic?**
 The customer still gets no diagnosis: the suggestions go only to the mechanic, who checks before anything is said, and the customer never sees them [`src/lib/brief.ts`; `docs/how-it-works.md`, Why suggestions and predictions are safe]. Tester predictions must cite readings really in the report, and fault code meanings come from our own table, never the model [`src/lib/tester.ts`].
-**Show:** in the workshop chat, `What should I check first on J-102?` or `Read the tester on J-102.` (the agent answers in one sentence; the cards are not built yet).
+**Show:** in the workshop chat, `What should I check first on J-102?` or `Read the tester on J-102.` (a suggestions card or a tester card, with a one-sentence answer from the agent).
 
 **14. What if the customer answers the front desk's questions badly?**
-Then the job goes to a mechanic: for a vague problem the agent asks at most two short questions about what the customer notices, never a cause, part or price, and after the second one, or an "I don't know", anything that isn't a clear catalog job becomes a diagnostic appointment; the server counts the questions on every run and tells the agent how many are left [`src/lib/frontdesk.ts`, `MAX_CLARIFYING_QUESTIONS`]. A safety problem gets no questions at all, and the questions and answers reach the mechanic word for word in the diagnostic's brief [`src/app/api/bookings/route.ts`; `src/lib/brief.ts`].
+Then the job goes to a mechanic: for a vague problem the agent asks at most two short questions about what the customer notices, never a cause, part or price, and after the second one, or an "I don't know", anything that isn't a clear catalog job becomes a diagnostic appointment; the server counts the questions on every run and tells the agent how many are left [`src/lib/frontdesk.ts`, `MAX_CLARIFYING_QUESTIONS`]. A safety problem gets no questions at all, and the questions and answers reach the mechanic's brief for the diagnostic, as the front desk relays them (its prompt says word for word; at most 2 pairs of 300 characters) [`src/app/api/bookings/route.ts`; `src/lib/brief.ts`].
 **Show:** in the Assistant, `my car makes a weird noise` (the 0:30 beat in [`demo-script.md`](demo-script.md)).
 
 **15. Why show second-hand parts at all?**
@@ -88,7 +88,7 @@ It can't do anything risky alone: it never diagnoses, cancels or approves, and e
 Yes: Allo's AI receptionist has "never diagnose" in its example setup, which each shop writes for itself [`market.md` §4]. Ours is built in for every workshop (no diagnosis tool, prices only from the catalog) and measured at 0 diagnoses in 30 messages, inside a front desk that also re-plans the day [`pitch-deck.md` slide 11].
 
 **20. What would you build next?**
-The parts finder the judges suggested is built: our stock, new offers from eMAG and PieseAuto and second-hand ads on OLX, Publi24 and Autovit, on a card in the workshop chat and in a parts report on each job in My jobs [`src/lib/parts.ts`]. The mechanic buys on the seller's site with the card's Buy button, and the purchase is recorded for the lead mechanic under Purchases in Activity [`src/lib/purchases.ts`]. The agent never buys [`src/lib/capabilities.ts`, `part.order`]. Ordering through a partner is next, and Ovoko Pro is the first one we'd approach [`market.md` §5].
+The parts finder the judges suggested is built: our stock, new offers from eMAG and PieseAuto and second-hand ads on OLX, Publi24 and Autovit, on a card in the workshop chat and in a parts report on each job in My jobs [`src/lib/parts.ts`]. The mechanic buys on the seller's site; for a second-hand ad, the card's **Buy on** button also records the purchase for the lead mechanic under Purchases in Activity (shop offers get **Open on…** only) [`src/lib/purchases.ts`]. The agent never buys [`src/lib/capabilities.ts`, `part.order`]. Ordering through a partner is next, and Ovoko Pro is the first one we'd approach [`market.md` §5].
 
 ## Validation (12.5%)
 
@@ -100,12 +100,12 @@ We set the rule before the run and missed by one: both misses named a car not on
 Yes: the 95% interval for 28/30 is 78.7% to 98.2% [`validation.md` §4]. It's a release gate; next, the test on every deploy and on anonymised pilot messages [`pitch-deck.md` Q&A 2].
 
 **23. How did you validate this with real workshops?**
-Fill in before Sunday: "We interviewed _N_ workshops in Cluj and surveyed _n_ drivers: _result_" [`validation.md` §3.4]. If not, say so: "the judges' feedback changed our design; interviews are next" [`validation.md` §1].
+We haven't yet: we did no interviews or survey, so we say so; the judges' feedback changed our design, and a pilot with a real workshop is the next step [`validation.md` §1, §2.1]. Section 3.4 lists what the pilot would measure: phone minutes a day, re-plans a week, and the price a workshop calls a good deal [`validation.md` §3.4].
 
 ## Market (12.5%)
 
 **24. Who pays, and why would a 3-mechanic shop pay 499 RON a month?** (price also in pitch-deck slide 12)
-The workshop: 249, 499 or 899 RON a month; AutoLeap's AI receptionist alone is $99 [`market.md` §3]. One or two extra bookings a month cover it (an oil service is 350–750 RON in our demo catalog); Saturday's interviews check the price [same].
+The workshop: 249, 499 or 899 RON a month; AutoLeap's AI receptionist alone is $99 [`market.md` §3]. One or two extra bookings a month cover it (an oil service is 350–750 RON in our demo catalog); a pilot with a real workshop would test the price [`validation.md` §3.4].
 
 **25. How big is the market, really?** (also in pitch-deck slide 10)
 About 3,170 independent workshops with a team in Romanian cities: about 19 million RON a year [`market.md` §2]. We start with about 240 in Cluj and aim for 90 paying in two years [same].

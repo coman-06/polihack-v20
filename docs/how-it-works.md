@@ -35,7 +35,7 @@ For mechanics and the lead mechanic, on the Workshop board.
 - Suggests to the mechanic what to check on a job (likely causes, first checks, parts to have ready, who is best suited), and reads the diagnostic tester (fault codes in plain words, what is likely to fail soon)
 - **Never:** approves its own plan, changes an accepted estimate, cancels a job, or tells a customer what it suggested to the mechanic
 
-Its tools: `plan_around_outage` · `get_day_plan` · `propose_replan` · `request_approval` · `apply_proposal` · `propose_end_outage` · `change_estimate` · `find_part` · `job_brief` · `read_tester` · `show_on_board` · `set_agent_view` · `render_a2ui`
+Its tools: `plan_around_outage` · `get_day_plan` · `propose_replan` · `request_approval` · `apply_proposal` · `propose_end_outage` · `change_estimate` · `find_part` · `job_brief` · `read_tester` · `confirm_job_update` · `show_on_board` · `set_agent_view` · `render_a2ui`
 
 ### Why suggestions and predictions are safe
 
@@ -45,7 +45,9 @@ A customer with a vague problem still gets no diagnosis: the front desk sends it
 - **Fault code meanings come from our own table,** never from the model. A code that isn't in the table is shown as unknown, and no prediction can rest on it.
 - **No personal data or VIN reaches the model.** The brief gets the customer's description and the car's make, model and year, and a description withheld for personal data gets no suggestions. The tester report has its VIN removed first.
 
-The mechanic still decides: these are suggestions to check, never a diagnosis given to anyone. They show in the workshop chat as the agent's one-sentence answer, and in **My jobs** under a diagnostic's **Agent's suggestions** button.
+The mechanic still decides: these are suggestions to check, never a diagnosis given to anyone. In the workshop chat they show as cards (the suggestions card and the tester card), with a one-sentence answer from the agent; the suggestions also show in **My jobs** under a diagnostic's **Agent's suggestions** button.
+
+Where in the code: [`src/lib/frontdesk.ts`](../src/lib/frontdesk.ts) · [`src/lib/agent.ts`](../src/lib/agent.ts) · [`src/app/api/copilotkit/[[...slug]]/route.ts`](../src/app/api/copilotkit/%5B%5B...slug%5D%5D/route.ts)
 
 ### Clarifying questions for a vague problem
 
@@ -53,8 +55,8 @@ The mechanic still decides: these are suggestions to check, never a diagnosis gi
 
 - **May:** ask up to 2 short questions in total, one per reply, about what the customer notices: what exactly, where on the car, when it happens (braking, turning, starting, at speed), since when, and any warning light and its colour. After each answer it sorts the request again: a clear catalog job gets its price range and free slots, anything else a diagnostic appointment.
 - **May not:** name a possible cause, part or price in a question ("could it be the brakes?"), ask a third question, or ask anything about a safety problem. Brakes not working properly, steering, smoke, fire, a fuel smell, overheating or a red warning light go to a mechanic at once, with the fixed safety notice. After the second question, or an "I don't know", a problem that still isn't a clear catalog job goes to a mechanic: no diagnosis and no price.
-- **The limit is counted in code.** On every run the server counts the questions the front desk has already asked in the conversation and tells it how many are left. The count errs safe (every reply with a "?" counts), so a miscount only sends the problem to a mechanic sooner. The rule itself is in the prompt: no tool can block a question.
-- **The mechanic sees the answers.** For a diagnostic appointment, the questions and the customer's answers are saved word for word with the booking, and the mechanic's brief shows them under "What the customer told the agent". A question or answer with a phone number, email or plate in it is not saved. For a catalog job they aren't kept: the service says what to do.
+- **The limit is counted in code.** On every run the server counts the questions the front desk has already asked about the current problem (the count starts again after a tool call that sorts or books it) and tells it how many are left. The count errs safe (every reply with a "?" counts), so a miscount only sends the problem to a mechanic sooner. The rule itself is in the prompt: no tool can block a question.
+- **The mechanic sees the answers.** For a diagnostic appointment, the questions and the customer's answers are saved with the booking as the front desk relays them (its prompt says word for word), at most 2 pairs of 300 characters each. The mechanic's brief shows them after the safety note, under "What the customer told the agent". A question or answer with a phone number, email or plate in it is not saved. For a catalog job they aren't kept: the service says what to do.
 - **What leaves the server:** the conversation goes to the model as the customer typed it (our known limit, [section 7](#7-gdpr-the-agents-never-see-customers-personal-data)); the brief's model call gets the description, the answers and the car's make, model and year.
 
 Where in the code: [`src/lib/frontdesk.ts`](../src/lib/frontdesk.ts) (`MAX_CLARIFYING_QUESTIONS`, `clarifyingQuestionsAsked`) · [`src/app/api/bookings/route.ts`](../src/app/api/bookings/route.ts) · [`src/lib/brief.ts`](../src/lib/brief.ts)
@@ -64,7 +66,7 @@ Where in the code: [`src/lib/frontdesk.ts`](../src/lib/frontdesk.ts) (`MAX_CLARI
 When a customer books a job that isn't a diagnostic (an oil change, say), the server prepares a parts report for the mechanic before anyone opens the job. A job that was already on the plan gets its report the first time it's opened: up to about 20 s when a part has to be searched, then it's saved. In **My jobs**, the job's **Parts** button shows:
 - the parts the job needs: for a catalog service, the parts the catalog lists (an oil and filter service: engine oil and an oil filter); for a job the lead mechanic planned, the parts on the job;
 - for each part, whether we have it for this car, with our stock and price;
-- for a part we don't have: up to 3 new offers from online parts shops (eMAG, PieseAuto) and up to 3 second-hand ads (OLX, Publi24, Autovit), each with its price and an **Open** link, plus plain **Search on …** links that work even when the live search doesn't answer.
+- for a part we don't have: up to 3 new offers from online parts shops (eMAG, PieseAuto) and up to 3 second-hand ads (OLX, Publi24, Autovit), each with its price and an **Open** link, plus plain **Search on …** links that work even when the live search doesn't answer. If one of the two searches didn't answer, the block says which ("Couldn't search eMAG and PieseAuto right now"). Only https links are shown.
 
 In the workshop chat, `find_part` shows the same two kinds of offer for any part.
 
@@ -74,8 +76,6 @@ In the workshop chat, `find_part` shows the same two kinds of offer for any part
 - **What leaves the server:** the web search gets only the part and the car's make, model and year (for example "engine oil (ulei motor), for a Ford Focus 2015"), never a customer, plate or job detail.
 
 Where in the code: [`src/lib/parts.ts`](../src/lib/parts.ts) (`partsReport`) · [`src/app/api/jobs/[id]/parts/route.ts`](../src/app/api/jobs/%5Bid%5D/parts/route.ts) · [`src/components/mechanic-panel/job-parts.tsx`](../src/components/mechanic-panel/job-parts.tsx)
-
-Where in the code: [`src/lib/frontdesk.ts`](../src/lib/frontdesk.ts) · [`src/lib/agent.ts`](../src/lib/agent.ts) · [`src/app/api/copilotkit/[[...slug]]/route.ts`](../src/app/api/copilotkit/%5B%5B...slug%5D%5D/route.ts)
 
 ## 2. Architecture
 
