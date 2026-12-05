@@ -167,7 +167,9 @@ function Findings({ r }: { r: TesterResult }) {
     return (
       <p className="flex items-start gap-1.5 text-foreground/70">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-        No predictions from these readings. The fault codes above are still worth a look.
+        {r.codes.length
+          ? "No predictions from these readings. The fault codes above are still worth a look."
+          : "No predictions from these readings."}
       </p>
     );
   }
