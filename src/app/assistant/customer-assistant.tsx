@@ -5,17 +5,11 @@ import { EyeOff, Stethoscope, Tag } from "lucide-react";
 import { FRONTDESK } from "@/components/frontdesk-tools";
 import { cn } from "@/lib/utils";
 import { CHAT_FRAME, ChatWelcome, ConnectionNotice, PAGE, TITLE, useKeepInputFocus } from "./staff-assistant";
-import { CHAT_INPUT, CHAT_MESSAGE_VIEW } from "./chat-slots";
+import { CHAT_INPUT, CHAT_MESSAGE_VIEW, CHAT_TOUCH } from "./chat-slots";
 
 // The one-click starters are CopilotKit suggestions, registered once in
 // src/components/agent-tools/customer-frontend-tools.tsx; the chat shows them before the first message.
 
-/**
- * CopilotKit draws the composer's send and attach buttons at 36 px and the suggestion pills at 28 px:
- * 44 px on a phone. Also used by My car's chat panel.
- */
-export const CHAT_TOUCH =
-  "max-sm:[&_button[aria-label='Send_message']]:size-11 max-sm:[&_button[aria-label='Stop_generating']]:size-11 max-sm:[&_[data-slot=suggestion-pill]]:min-h-11 max-sm:[&_[data-slot=suggestion-pill]]:px-3.5";
 
 const PROMISES = [
   { icon: Tag, text: "Jobs from our price list get a price and a slot" },

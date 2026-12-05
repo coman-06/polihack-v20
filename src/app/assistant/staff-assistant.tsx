@@ -6,7 +6,7 @@ import { CopilotChat, CopilotKitCoreRuntimeConnectionStatus as Status, useAgent,
 import { ArrowRight, LoaderCircle, RotateCw, WifiOff } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { CHAT_INPUT, CHAT_MESSAGE_VIEW } from "./chat-slots";
+import { CHAT_INPUT, CHAT_MESSAGE_VIEW, CHAT_TOUCH } from "./chat-slots";
 
 // Shared by both Assistant pages (customer and staff): the page frame, the chat's welcome
 // layout and the connection notice. Tools and suggestions are registered in src/components/agent-tools/.
@@ -138,7 +138,7 @@ export function StaffAssistant({ firstName, role }: { firstName: string; role: "
         </p>
       </header>
 
-      <div ref={chatRef} className={CHAT_FRAME}>
+      <div ref={chatRef} className={cn(CHAT_FRAME, CHAT_TOUCH)}>
         <ConnectionNotice fallback="The board still works; try again in a moment." />
         <CopilotChat
           agentId="workshop"

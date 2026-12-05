@@ -15,6 +15,13 @@ function ReasoningHeader(props: HeaderProps) {
   return <CopilotChatReasoningMessage.Header {...props} label={props.isStreaming ? props.label : "Thoughts"} />;
 }
 
+/**
+ * CopilotKit draws the composer's send and attach buttons at 36 px and the suggestion pills at 28 px:
+ * 44 px on a phone. Every chat uses it: both Assistant pages, My car's panel and the board's panel.
+ */
+export const CHAT_TOUCH =
+  "max-sm:[&_button[aria-label='Send_message']]:size-11 max-sm:[&_button[aria-label='Stop']]:size-11 max-sm:[&_[data-slot=suggestion-pill]]:min-h-11 max-sm:[&_[data-slot=suggestion-pill]]:px-3.5";
+
 /** The `messageView` slot for every chat: the customer's and the staff's (page and side panel). */
 export const CHAT_MESSAGE_VIEW = { reasoningMessage: { header: ReasoningHeader } };
 
