@@ -43,25 +43,25 @@ export const FILTERS: readonly Filter[] = [
 
 export const isApproval = (e: ActivityEntry) => e.allowed && e.action === "approved_proposal";
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** Every decision the lead mechanic made on a proposed plan: approved or rejected. */
+const isDecision = (e: ActivityEntry) => e.allowed && (e.action === "approved_proposal" || e.action === "rejected_proposal");
 
-const sameDay = (a: Date, b: Date) =>
-  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+export interface Counts {
+  total: number;
+  agent: number;
+  people: number;
+  refused: number;
+  approvals: number;
+}
 
-/**
- * "Today: 14 agent actions, 3 approvals, 2 refused". Counts today's entries; when none
- * of the loaded entries is from today (an older demo day), it counts the loaded ones.
- */
-export function summary(entries: readonly ActivityEntry[], now: number): string {
-  const day = new Date(now);
-  const today = entries.filter((e) => sameDay(new Date(e.at), day));
-  const scope = today.length > 0 ? today : entries;
-  const agent = scope.filter((e) => e.actor === "agent" && e.allowed).length;
-  const approvals = scope.filter(isApproval).length;
-  const refused = scope.filter((e) => !e.allowed).length;
-  return `${today.length > 0 ? "Today" : "Latest"}: ${plural(agent, "agent action", "agent actions")}, ${plural(
-    approvals,
-    "approval",
-    "approvals",
-  )}, ${refused} refused`;
+/** The counts behind the summary row. Agent, People and Refused use the filters' own tests, so they match the chips. */
+export function counts(entries: readonly ActivityEntry[]): Counts {
+  const by = (id: FilterId) => entries.filter(FILTERS.find((f) => f.id === id)!.match).length;
+  return {
+    total: entries.length,
+    agent: by("agent"),
+    people: by("people"),
+    refused: by("refused"),
+    approvals: entries.filter(isDecision).length,
+  };
 }
