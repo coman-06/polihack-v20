@@ -138,10 +138,10 @@ export const CAPABILITIES: readonly Capability[] = [
   },
   {
     id: "part.order",
-    label: "Order a part",
+    label: "Buy a part from a second-hand ad",
     access: { customer: "no", mechanic: "yes", lead: "yes" },
-    agent: "needs_approval",
-    agentNote: `Searches our stock and second-hand ads; orders alone up to ${AGENT_PART_ORDER_LIMIT_RON} RON, the lead mechanic approves above`,
+    agent: "never",
+    agentNote: "Finds parts in our stock and second-hand ads and links to them; a person buys on the seller's site, and the app records it for the lead mechanic",
   },
   {
     id: "message.send",
