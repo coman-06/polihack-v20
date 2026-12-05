@@ -50,9 +50,6 @@ export interface Capability {
   agentNote?: string;
 }
 
-/** The most a part order can cost before the agent needs the lead mechanic's approval. */
-export const AGENT_PART_ORDER_LIMIT_RON = 300;
-
 export const CAPABILITIES: readonly Capability[] = [
   {
     id: "customer.view_personal",

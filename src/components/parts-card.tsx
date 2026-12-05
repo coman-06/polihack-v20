@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { ToolCallStatus, useRenderTool } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import {
@@ -177,18 +177,26 @@ async function recordPurchase(listing: Listing, jobId: string | undefined) {
   throw new Error(typeof data?.error === "string" ? data.error : "Couldn't record it right now.");
 }
 
+// Purchases recorded from this tab. A card that mounts again (moving between the board and
+// Assistant, a restored chat) still shows "Recorded" instead of offering Buy a second time.
+const recordedHere = new Set<string>();
+const purchaseKey = (listing: Listing, jobId: string | undefined) => `${jobId ?? ""}|${listing.url}|${listing.title}`;
+
 /**
- * Buy on OLX: opens the ad (the person buys there, nothing is bought in the app) and records the
- * choice in the activity log. Offered only for an https ad on OLX, Publi24 or Autovit, the links
- * the server accepts. A Try again after an error only records: the ad is already open.
+ * Buy on OLX: a real link opens the ad (pop-up blockers leave links alone; the person buys there,
+ * nothing is bought in the app) and the same click records the choice in the activity log.
+ * Offered only for an https ad on OLX, Publi24 or Autovit, the links the server accepts.
+ * After an error the same control becomes Try again, which only records: the ad is already open.
  */
 function usePurchase(listing: Listing, href: string | null, jobId: string | undefined) {
-  const [p, setP] = useState<Purchase>({ state: "idle" });
+  const key = purchaseKey(listing, jobId);
+  const [p, setP] = useState<Purchase>(() => (recordedHere.has(key) ? { state: "recorded" } : { state: "idle" }));
 
   const record = async () => {
     setP({ state: "sending" });
     try {
       await recordPurchase(listing, jobId);
+      recordedHere.add(key);
       setP({ state: "recorded" });
     } catch (e) {
       const timedOut = e instanceof DOMException && (e.name === "TimeoutError" || e.name === "AbortError");
@@ -197,54 +205,68 @@ function usePurchase(listing: Listing, href: string | null, jobId: string | unde
     }
   };
 
-  const buy = () => {
-    if (!href || p.state !== "idle") return;
-    // Opened inside the click itself, so the browser doesn't block it as a pop-up.
-    window.open(href, "_blank", "noopener,noreferrer");
-    void record();
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (href && p.state === "idle") {
+      void record(); // the link itself opens the ad
+      return;
+    }
+    e.preventDefault();
+    if (p.state === "error") void record();
   };
 
-  return { p, buy, retry: () => void record() };
+  return { p, onClick };
 }
 
-/** Stays focusable once sending or recorded (aria-disabled), so a keyboard user doesn't lose their place. */
-function BuyButton({ listing, state, onBuy }: { listing: Listing; state: "idle" | "sending" | "recorded"; onBuy: () => void }) {
-  const busy = state === "sending";
-  const done = state === "recorded";
+/**
+ * One link from start to finish (Buy, Recording, Recorded, Try again), so keyboard focus stays
+ * on it through every state. Once sending or recorded it is aria-disabled and opens nothing.
+ */
+function BuyButton({ listing, href, p, onClick }: { listing: Listing; href: string; p: Purchase; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }) {
+  const busy = p.state === "sending";
+  const done = p.state === "recorded";
+  const failed = p.state === "error";
   return (
     <>
       <span role="status" className="sr-only">
         {done ? `Recorded for the lead mechanic: ${listing.title}` : busy ? "Recording the purchase…" : ""}
       </span>
-      <button
-        type="button"
-        onClick={onBuy}
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={onClick}
         aria-disabled={busy || done || undefined}
         aria-label={
           done
             ? `Recorded for the lead mechanic: ${listing.title}`
             : busy
               ? `Recording: ${listing.title}`
-              : `Buy on ${listing.site}: ${listing.title} (opens the ad in a new tab and records it for the lead mechanic)`
+              : failed
+                ? `Try again: record ${listing.title} for the lead mechanic`
+                : `Buy on ${listing.site}: ${listing.title} (opens the ad in a new tab and records it for the lead mechanic)`
         }
         className={cn(
-          "inline-flex min-h-7 items-center gap-1 rounded-md border px-2 font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:min-h-11 max-sm:px-3",
+          "inline-flex min-h-7 items-center gap-1 rounded-md border px-2 font-semibold no-underline outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:min-h-11 max-sm:px-3",
           done
             ? "cursor-default border-emerald-700/25 bg-emerald-50 text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-500/10 dark:text-emerald-300"
             : busy
               ? "cursor-progress border-sky-700/25 bg-sky-50 text-sky-900 dark:border-sky-400/25 dark:bg-sky-500/10 dark:text-sky-200"
-              : "border-sky-700/40 bg-sky-50 text-sky-900 hover:bg-sky-100 dark:border-sky-400/35 dark:bg-sky-500/10 dark:text-sky-200 dark:hover:bg-sky-500/20",
+              : failed
+                ? "border-red-700/30 text-red-800 hover:bg-red-50 dark:border-red-400/30 dark:text-red-300 dark:hover:bg-red-500/10"
+                : "border-sky-700/40 bg-sky-50 text-sky-900 hover:bg-sky-100 dark:border-sky-400/35 dark:bg-sky-500/10 dark:text-sky-200 dark:hover:bg-sky-500/20",
         )}
       >
         {done ? (
           <CircleCheck className="size-3.5 shrink-0" aria-hidden />
         ) : busy ? (
           <Loader2 className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
+        ) : failed ? (
+          <RotateCw className="size-3.5 shrink-0" aria-hidden />
         ) : (
           <ShoppingCart className="size-3.5 shrink-0" aria-hidden />
         )}
-        {done ? "Recorded for the lead mechanic" : busy ? "Recording…" : `Buy on ${listing.site}`}
-      </button>
+        {done ? "Recorded for the lead mechanic" : busy ? "Recording…" : failed ? "Try again" : `Buy on ${listing.site}`}
+      </a>
     </>
   );
 }
@@ -252,7 +274,7 @@ function BuyButton({ listing, state, onBuy }: { listing: Listing; state: "idle" 
 function ListingRow({ listing, jobId }: { listing: Listing; jobId?: string }) {
   const href = safeUrl(listing.url);
   const adHref = partAdHref(listing.url);
-  const { p, buy, retry } = usePurchase(listing, adHref, jobId);
+  const { p, onClick } = usePurchase(listing, adHref, jobId);
   return (
     <li className="py-1.5">
       <p className="line-clamp-2 leading-snug font-medium text-pretty" title={listing.title}>
@@ -281,7 +303,7 @@ function ListingRow({ listing, jobId }: { listing: Listing; jobId?: string }) {
                 <ExternalLink className="size-3.5" aria-hidden />
               </a>
             )}
-            {adHref && p.state !== "error" && <BuyButton listing={listing} state={p.state} onBuy={buy} />}
+            {adHref && <BuyButton listing={listing} href={adHref} p={p} onClick={onClick} />}
           </span>
         )}
       </div>
@@ -289,14 +311,6 @@ function ListingRow({ listing, jobId }: { listing: Listing; jobId?: string }) {
         <p role="alert" className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-red-700 dark:text-red-400">
           <CircleAlert className="size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">Not recorded: {p.message.replace(/[.\s]+$/, "")}.</span>
-          <button
-            type="button"
-            onClick={retry}
-            className="inline-flex min-h-7 items-center gap-1 rounded-md border border-red-700/30 px-2 font-semibold text-red-800 outline-none hover:bg-red-50 focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:min-h-11 max-sm:px-3 dark:border-red-400/30 dark:text-red-300 dark:hover:bg-red-500/10"
-          >
-            <RotateCw className="size-3.5" aria-hidden />
-            Try again
-          </button>
         </p>
       )}
     </li>

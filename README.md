@@ -60,7 +60,7 @@ Small independent workshops often have no front desk. The phone is answered by a
 
 ## Capability mapping
 
-Who may do what: 18 capabilities. The agent is **allowed** 2, **needs approval** for 6 and may **never** do 10. **Own only** = only their own car, booking or job. **Needs approval** = the agent may only propose; a human confirms.
+Who may do what: 18 capabilities. The agent is **allowed** 2, **needs approval** for 5 and may **never** do 11. **Own only** = only their own car, booking or job. **Needs approval** = the agent may only propose; a human confirms.
 
 | Capability | Customer | Mechanic | Lead mechanic | Agent |
 | --- | --- | --- | --- | --- |
