@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { customerBookings, customerMessages } from "@/lib/mycar";
+import { bookingActions, customerBookings, customerMessages } from "@/lib/mycar";
 import { currentUser } from "@/lib/session";
 
 // The signed-in customer's own cars, bookings and messages. Nothing else.
@@ -29,6 +29,7 @@ export async function GET() {
         status: b.status,
         estimateRon: b.estimateRon,
         estimateAccepted: b.estimateAccepted,
+        ...bookingActions(b.status),
       })),
       messages,
     });
