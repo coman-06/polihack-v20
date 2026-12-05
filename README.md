@@ -123,12 +123,12 @@ There are two agents. Each is built per request from the signed session cookie, 
 | `my_bookings` | Server | The customer's upcoming bookings and the workshop's latest messages to them. |
 | `find_new_times` | Server | Free times to move one of the customer's own bookings. |
 | `confirm_move` | Browser | A card with those times. The customer's click moves the booking through `/api/bookings/[id]/move`. |
-| `car_status` | Server | The customer's upcoming bookings with their progress and the latest message, drawn as a status card with **Ask for another time** and **Cancel**. |
+| `car_status` | Server | The customer's upcoming bookings with their progress and the latest message, drawn as a status card with **Ask for another time** and **Cancel booking**. |
 | `open_my_car` | Browser | Opens My car, at one booking if asked. |
 
 The front desk has no tool that books, moves, cancels, prices outside the catalog or diagnoses.
 
-Both chats also offer **suggestions** (CopilotKit's suggestion chips), such as `Lift 2 is down until Thursday` for staff and `What's the status of my car?` for customers ([`src/components/agent-tools/`](src/components/agent-tools/)).
+Both chats also offer **suggestions** (CopilotKit's suggestion chips), such as `Lift 2 is down until Thursday` for the lead mechanic and `What's the status of my car?` for customers ([`src/components/agent-tools/`](src/components/agent-tools/)).
 
 **What needs a human:**
 - Every re-plan: the lead mechanic's click goes straight to `/api/proposals/[id]/decision` and never passes through the model.

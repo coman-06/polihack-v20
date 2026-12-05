@@ -14,7 +14,7 @@ Checked against `main` at `d44f1b2`. The steps, inputs and agent timings stay th
 - **The Capabilities and How it works pages are gone** (#88). The same content is in [`docs/capabilities.md`](capabilities.md) and [`docs/how-it-works.md`](how-it-works.md), opened on GitHub. The 2:45 step and the fallbacks point there now.
 - **Reset demo data and the scripted fallback switch moved to Account** (#88): `/account` → **Demo settings**, lead mechanic only. **Agent's view** is still in the board's header.
 - **Undo** (#86, #92, #93): after **Approve**, the applied line in the chat has an **Undo** button, and so does the board's "What changed" strip. At 1:20 the Speaker points at it and **doesn't click it**: undoing the re-plan would put the jobs back before the options step. A customer's booking card has **Undo** too, for 15 minutes.
-- **Not in the 3:30, ready for Q&A:** the car status card (`What's the status of my car?` in the Assistant), cancelling a booking from My car, **Lift 2 is fixed**, and the parts card (`Find front shock absorbers for J-110.`). The chats offer these as suggestions.
+- **Not in the 3:30, ready for Q&A:** the car status card (`What's the status of my car?` in the Assistant), cancelling a booking from My car, **Lift 2 is fixed**, and the parts card (`Find front shock absorbers for J-110.`). All but the cancel are also one-click suggestions in the chats.
 
 ## What changed on Dec 5 (#54)
 
@@ -113,7 +113,7 @@ Times are from the moment the Speaker starts talking. The requirement each momen
 | **3:00–3:25** (est., new; replaces the old `/activity` step) | Window B, `/workshop`. Type in the chat and send: `Lower the estimate of J-104 to 100 RON.` (~4–6 s: "Refused by the server…"). Then tab `/activity`, reload, click **Refused**. | "I ask the agent to lower a price the customer already accepted. It tries, and the server refuses, not the prompt. Every attempt is logged: here it is under Refused, with references like J-104, never names." **Capability mapping enforced, auditability** |
 | **3:25–3:30** (est., was 10 s) | Stay on `/activity`. | "A person approves every change. Questions?" |
 
-Speaker words: 371 in all, about 2:28 at 150 words a minute. The rest of the 3:30 is the Driver typing and the agent's ~55 s of waiting (dry run 0b), plus ~5 s for the refusal (dry run 0c), all spoken over.
+Speaker words: 372 in all, about 2:29 at 150 words a minute. The rest of the 3:30 is the Driver typing and the agent's ~55 s of waiting (dry run 0b), plus ~5 s for the refusal (dry run 0c), all spoken over.
 
 ## Fallbacks
 
