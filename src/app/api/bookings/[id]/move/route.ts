@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { customerBooking, placementOf } from "@/lib/mycar";
 import { currentUser } from "@/lib/session";
 import { slotAt } from "@/lib/slots";
+import { timelineFor } from "@/lib/timeline";
 import { createUndoToken } from "@/lib/undo-token";
 import { logActivity } from "@/lib/workshop";
 
@@ -32,6 +33,9 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   }
   if (booking.status !== "scheduled" && booking.status !== "waiting_parts") {
     return NextResponse.json({ error: "This job has already started; ask a mechanic" }, { status: 409 });
+  }
+  if ((await timelineFor(id)).started) {
+    return NextResponse.json({ error: "Work on this car has already started, so it can't be moved here. Talk to the mechanic." }, { status: 409 });
   }
 
   const slot = await slotAt(

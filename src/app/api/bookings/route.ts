@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { check } from "@/lib/capabilities";
 import { catalogEntry, DIAGNOSTIC_ID } from "@/lib/catalog";
@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { clashesWith, customerBookings } from "@/lib/mycar";
 import { currentUser } from "@/lib/session";
 import { slotAt } from "@/lib/slots";
+import { mechanicBrief } from "@/lib/brief";
 import { createUndoToken } from "@/lib/undo-token";
 import { containsPersonalData, logActivity } from "@/lib/workshop";
 
@@ -80,5 +81,7 @@ export async function POST(request: Request) {
     before: null,
     after: { day, start, liftId: slot.liftId, mechanicId: slot.mechanicId, status: "scheduled" },
   });
+  // The mechanic's suggestions are ready before anyone opens the job (staff only; never sent back here).
+  if (isDiag) after(() => mechanicBrief(jobId).then(() => undefined, (e) => console.error("brief failed", e)));
   return NextResponse.json({ booked: true, jobId, service: entry.name, day, start, end: slot.end, undoToken });
 }
