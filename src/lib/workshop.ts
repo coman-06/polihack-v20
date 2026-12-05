@@ -509,6 +509,18 @@ export interface EndOutage {
   jobsOnLift?: string[];
 }
 
+/** Statuses of a job that holds its lift: one of these put on a fixed lift blocks putting the outage back. */
+const ON_LIFT_STATUSES = ["scheduled", "waiting_parts", "in_progress"];
+
+/** The jobs on the lift, in any status, from today (or the outage's first day, if later) to its last day. */
+const jobsOnLiftDuring = (eo: EndOutage) =>
+  db()
+    .from("jobs")
+    .select("id")
+    .eq("lift_id", eo.liftId)
+    .gte("day", eo.fromDay > today() ? eo.fromDay : today())
+    .lte("day", eo.untilDay);
+
 type ProposalPayload = { outage?: OutageInput; endOutage?: EndOutage; undo?: UndoSnapshot } & Record<string, unknown>;
 
 type DbError = { message: string } | null;
@@ -560,6 +572,11 @@ export async function applyProposal(id: string): Promise<ApplyResult> {
 
   const payload = (p.payload ?? {}) as ProposalPayload;
   const outage = payload.outage;
+  if (payload.endOutage) {
+    const { data: still, error: e6 } = await db().from("lift_outages").select("id").eq("id", payload.endOutage.outageId).maybeSingle();
+    if (e6) return { ok: false, reason: "Could not read the board, so nothing changed. Try apply_proposal again." };
+    if (!still) return { ok: false, reason: `${payload.endOutage.liftId}'s outage was already ended, so there is nothing to apply. Check the board.` };
+  }
   const changes: ChangeInput[] = approved.map((r) => ({
     jobId: r.job_id, day: r.new_day, start: r.new_start.slice(0, 5), liftId: r.new_lift_id, mechanicId: r.new_mechanic_id,
   }));
@@ -606,14 +623,8 @@ export async function applyProposal(id: string): Promise<ApplyResult> {
     }
     if (payload.endOutage) {
       const eo = payload.endOutage;
-      const onLift = await must<{ id: string }[]>(
-        `read the jobs on ${eo.liftId}`,
-        db().from("jobs").select("id").eq("lift_id", eo.liftId).gte("day", today()).lte("day", eo.untilDay),
-      );
-      const ended = await must<unknown[]>(`end the ${eo.liftId} outage`, db().from("lift_outages").delete().eq("id", eo.outageId).select("id"));
-      if (!ended.length) throw new Error(`the ${eo.liftId} outage was already ended`);
+      const onLift = await must<{ id: string }[]>(`read the jobs on ${eo.liftId}`, jobsOnLiftDuring(eo));
       undo.endedOutage = { ...eo, jobsOnLift: onLift.map((j) => j.id) };
-      reverse.push(() => db().from("lift_outages").insert({ lift_id: eo.liftId, from_day: eo.fromDay, until_day: eo.untilDay, reason: eo.reason }));
     }
     for (const r of approved) {
       const was = undo.jobs.find((j) => j.jobId === r.job_id);
@@ -631,6 +642,13 @@ export async function applyProposal(id: string): Promise<ApplyResult> {
       }
     }
     await must("save the undo record", db().from("proposals").update({ payload: { ...payload, undo } }).eq("id", id));
+    // Last, so nothing after it can fail: a deleted outage can only come back under a new id,
+    // and a retry of this proposal looks it up by the old one.
+    if (payload.endOutage) {
+      const eo = payload.endOutage;
+      const ended = await must<unknown[]>(`end the ${eo.liftId} outage`, db().from("lift_outages").delete().eq("id", eo.outageId).select("id"));
+      if (!ended.length) throw new Error(`the ${eo.liftId} outage was already ended`);
+    }
   } catch (e) {
     await reverseAll(reverse, `apply ${id}`);
     await logActivity({ actor: "agent", action: "apply_proposal", target: id, allowed: false, detail: `Failed and rolled back: ${(e as Error).message}` });
@@ -745,13 +763,7 @@ export async function undoProposal(id: string, user: { role: Role }): Promise<Un
   // Putting an ended outage back: refuse if jobs were put on that lift since it was fixed.
   if (undo.endedOutage) {
     const eo = undo.endedOutage;
-    const { data: onLift, error: e6 } = await db()
-      .from("jobs")
-      .select("id")
-      .eq("lift_id", eo.liftId)
-      .gte("day", today())
-      .lte("day", eo.untilDay)
-      .in("status", UNDOABLE_STATUSES);
+    const { data: onLift, error: e6 } = await jobsOnLiftDuring(eo).in("status", ON_LIFT_STATUSES);
     if (e6) return refuse(500, "Could not check the lift, so nothing changed. Try again.");
     const added = (onLift ?? []).map((j) => j.id).filter((jid) => !(eo.jobsOnLift ?? []).includes(jid));
     if (added.length) {
