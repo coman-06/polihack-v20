@@ -1,4 +1,5 @@
 import { Bot, HardHat, ServerCog, UserRound, UserStar, type LucideIcon } from "lucide-react";
+import { partAdHref } from "./part-ad";
 
 export type Actor = "agent" | "lead" | "mechanic" | "customer" | "system";
 
@@ -44,6 +45,8 @@ export function actorMeta(actor: string): ActorMeta {
 
 /** A sentence after the actor's name: "moved" + J-107 + "". */
 export interface Sentence {
+  /** Who, when the row names the person ("Andrei P."); otherwise the actor's label is shown. */
+  who?: string;
   verb: string;
   ref?: string;
   tail?: string;
@@ -52,6 +55,8 @@ export interface Sentence {
    * null: nothing to add (the sentence already says it).
    */
   detail?: string | null;
+  /** A link at the end of the detail line, already checked as safe to open (e.g. the ad of a part bought). */
+  link?: { href: string; label: string };
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -154,6 +159,34 @@ const bookingDetail = (detail: string) =>
 
 const BOOKING_ACTIONS = ["book_job", "move_booking", "cancel_booking", "undo_book", "undo_move", "undo_cancel"];
 
+const textField = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+
+/**
+ * A part a mechanic chose to buy from an ad (POST /api/parts/purchases). The detail is JSON
+ * {title, priceText, site, url, by}; anything unreadable gives a plain sentence, never a crash.
+ */
+function partPurchase(ref: string | undefined, detail: string, allowed: boolean): Sentence {
+  const verb = `${allowed ? "bought a part" : "tried to record a part purchase"}${ref ? " for" : ""}`;
+  if (!allowed) return { verb, ref };
+  let d: Record<string, unknown> | null = null;
+  try {
+    const parsed: unknown = JSON.parse(detail);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) d = parsed as Record<string, unknown>;
+  } catch {
+    // Not JSON: the sentence alone.
+  }
+  const title = textField(d?.title, 200);
+  const site = textField(d?.site, 40);
+  const href = typeof d?.url === "string" ? partAdHref(d.url) : null;
+  return {
+    who: textField(d?.by, 60) ?? undefined,
+    verb,
+    ref,
+    detail: title ? [`“${title}”`, textField(d?.priceText, 40) ?? "price on the ad", site].filter(Boolean).join(" · ") : null,
+    link: href ? { href, label: "Open the ad" } : undefined,
+  };
+}
+
 export function describe(entry: ActivityEntry): Sentence {
   // Own keys only: an action named like an Object method ("toString") is unknown, not a function.
   const known = Object.hasOwn(SENTENCES, entry.action) ? SENTENCES[entry.action] : undefined;
@@ -194,6 +227,7 @@ export function describe(entry: ActivityEntry): Sentence {
     }
     return { verb: `${verb} a lift back in service${ref ? ":" : ""}`, ref };
   }
+  if (entry.action === "part_purchase") return partPurchase(ref, detail, allowed);
   if (entry.action === "find_part") {
     // Target is the job the part is for, when there is one; the detail says what was searched.
     return { verb: `${allowed ? "searched" : "tried to search"} for a part${ref ? " for" : ""}`, ref };

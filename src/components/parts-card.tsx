@@ -1,14 +1,29 @@
 "use client";
 
+import { useState, type MouseEvent } from "react";
 import { ToolCallStatus, useRenderTool } from "@copilotkit/react-core/v2";
 import { z } from "zod";
-import { CircleAlert, CircleCheck, CircleX, ExternalLink, Globe, Loader2, Package, SearchX, Warehouse } from "lucide-react";
+import {
+  CircleAlert,
+  CircleCheck,
+  CircleX,
+  ExternalLink,
+  Globe,
+  Loader2,
+  Package,
+  RotateCw,
+  SearchX,
+  ShoppingCart,
+  Warehouse,
+} from "lucide-react";
+import { partAdHref } from "@/components/activity-log/part-ad";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 // The workshop agent's find_part tool, drawn as a card in the staff chat: our own stock,
 // then second-hand listings the server found on OLX, Publi24 and Autovit. The server keeps
-// only links that came back from the search; we only link out, nothing is bought here.
+// only links that came back from the search. Nothing is bought here: "Buy on OLX" opens the
+// ad, the mechanic buys on the site, and the app records that choice for the lead mechanic.
 // Explicit colours: inside the chat sidebar CopilotKit redefines --destructive.
 
 const AGENT = "workshop";
@@ -145,14 +160,127 @@ function StockRow({ part }: { part: FindPartResult["inStock"][number] }) {
   );
 }
 
-function ListingRow({ listing }: { listing: FindPartResult["web"]["listings"][number] }) {
+type Listing = FindPartResult["web"]["listings"][number];
+
+type Purchase = { state: "idle" | "sending" | "recorded" } | { state: "error"; message: string };
+
+/** Records the mechanic's choice for the lead mechanic. Throws the server's own sentence on a refusal. */
+async function recordPurchase(listing: Listing, jobId: string | undefined) {
+  const res = await fetch("/api/parts/purchases", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jobId, title: listing.title, priceText: listing.priceText, site: listing.site, url: listing.url }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (res.ok) return;
+  const data = (await res.json().catch(() => null)) as { error?: unknown } | null;
+  throw new Error(typeof data?.error === "string" ? data.error : "Couldn't record it right now.");
+}
+
+// Purchases recorded from this tab. A card that mounts again (moving between the board and
+// Assistant, a restored chat) still shows "Recorded" instead of offering Buy a second time.
+const recordedHere = new Set<string>();
+const purchaseKey = (listing: Listing, jobId: string | undefined) => `${jobId ?? ""}|${listing.url}|${listing.title}`;
+
+/**
+ * Buy on OLX: a real link opens the ad (pop-up blockers leave links alone; the person buys there,
+ * nothing is bought in the app) and the same click records the choice in the activity log.
+ * Offered only for an https ad on OLX, Publi24 or Autovit, the links the server accepts.
+ * After an error the same control becomes Try again, which only records: the ad is already open.
+ */
+function usePurchase(listing: Listing, href: string | null, jobId: string | undefined) {
+  const key = purchaseKey(listing, jobId);
+  const [p, setP] = useState<Purchase>(() => (recordedHere.has(key) ? { state: "recorded" } : { state: "idle" }));
+
+  const record = async () => {
+    setP({ state: "sending" });
+    try {
+      await recordPurchase(listing, jobId);
+      recordedHere.add(key);
+      setP({ state: "recorded" });
+    } catch (e) {
+      const timedOut = e instanceof DOMException && (e.name === "TimeoutError" || e.name === "AbortError");
+      const message = e instanceof TypeError || timedOut ? "Couldn't reach the server." : (e as Error).message;
+      setP({ state: "error", message });
+    }
+  };
+
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (href && p.state === "idle") {
+      void record(); // the link itself opens the ad
+      return;
+    }
+    e.preventDefault();
+    if (p.state === "error") void record();
+  };
+
+  return { p, onClick };
+}
+
+/**
+ * One link from start to finish (Buy, Recording, Recorded, Try again), so keyboard focus stays
+ * on it through every state. Once sending or recorded it is aria-disabled and opens nothing.
+ */
+function BuyButton({ listing, href, p, onClick }: { listing: Listing; href: string; p: Purchase; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }) {
+  const busy = p.state === "sending";
+  const done = p.state === "recorded";
+  const failed = p.state === "error";
+  return (
+    <>
+      <span role="status" className="sr-only">
+        {done ? `Recorded for the lead mechanic: ${listing.title}` : busy ? "Recording the purchase…" : ""}
+      </span>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={onClick}
+        aria-disabled={busy || done || undefined}
+        aria-label={
+          done
+            ? `Recorded for the lead mechanic: ${listing.title}`
+            : busy
+              ? `Recording: ${listing.title}`
+              : failed
+                ? `Try again: record ${listing.title} for the lead mechanic`
+                : `Buy on ${listing.site}: ${listing.title} (opens the ad in a new tab and records it for the lead mechanic)`
+        }
+        className={cn(
+          "inline-flex min-h-7 items-center gap-1 rounded-md border px-2 font-semibold no-underline outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:min-h-11 max-sm:px-3",
+          done
+            ? "cursor-default border-emerald-700/25 bg-emerald-50 text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-500/10 dark:text-emerald-300"
+            : busy
+              ? "cursor-progress border-sky-700/25 bg-sky-50 text-sky-900 dark:border-sky-400/25 dark:bg-sky-500/10 dark:text-sky-200"
+              : failed
+                ? "border-red-700/30 text-red-800 hover:bg-red-50 dark:border-red-400/30 dark:text-red-300 dark:hover:bg-red-500/10"
+                : "border-sky-700/40 bg-sky-50 text-sky-900 hover:bg-sky-100 dark:border-sky-400/35 dark:bg-sky-500/10 dark:text-sky-200 dark:hover:bg-sky-500/20",
+        )}
+      >
+        {done ? (
+          <CircleCheck className="size-3.5 shrink-0" aria-hidden />
+        ) : busy ? (
+          <Loader2 className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
+        ) : failed ? (
+          <RotateCw className="size-3.5 shrink-0" aria-hidden />
+        ) : (
+          <ShoppingCart className="size-3.5 shrink-0" aria-hidden />
+        )}
+        {done ? "Recorded for the lead mechanic" : busy ? "Recording…" : failed ? "Try again" : `Buy on ${listing.site}`}
+      </a>
+    </>
+  );
+}
+
+function ListingRow({ listing, jobId }: { listing: Listing; jobId?: string }) {
   const href = safeUrl(listing.url);
+  const adHref = partAdHref(listing.url);
+  const { p, onClick } = usePurchase(listing, adHref, jobId);
   return (
     <li className="py-1.5">
       <p className="line-clamp-2 leading-snug font-medium text-pretty" title={listing.title}>
         {listing.title}
       </p>
-      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         <span className={cn("tabular-nums", listing.priceText ? "font-semibold" : "text-foreground/70")}>
           {listing.priceText ?? "Price on the ad"}
         </span>
@@ -160,19 +288,31 @@ function ListingRow({ listing }: { listing: FindPartResult["web"]["listings"][nu
           ·
         </span>
         <span className="text-foreground/70">{listing.site}</span>
-        {href && (
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Open on ${listing.site}: ${listing.title} (opens in a new tab)`}
-            className="ml-auto inline-flex min-h-6 items-center gap-1 rounded-sm font-medium text-sky-800 underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:min-h-9 dark:text-sky-300"
-          >
-            Open on {listing.site}
-            <ExternalLink className="size-3.5" aria-hidden />
-          </a>
+        {(href || adHref) && (
+          // On a phone the actions take their own row: Open on the left, Buy on the right.
+          <span className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1 max-sm:ml-0 max-sm:w-full max-sm:justify-between">
+            {href && (
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open on ${listing.site}: ${listing.title} (opens in a new tab)`}
+                className="inline-flex min-h-6 items-center gap-1 rounded-sm font-medium text-sky-800 underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:min-h-11 dark:text-sky-300"
+              >
+                Open on {listing.site}
+                <ExternalLink className="size-3.5" aria-hidden />
+              </a>
+            )}
+            {adHref && <BuyButton listing={listing} href={adHref} p={p} onClick={onClick} />}
+          </span>
         )}
       </div>
+      {p.state === "error" && (
+        <p role="alert" className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-red-700 dark:text-red-400">
+          <CircleAlert className="size-3.5 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1">Not recorded: {p.message.replace(/[.\s]+$/, "")}.</span>
+        </p>
+      )}
     </li>
   );
 }
@@ -230,7 +370,7 @@ function PartsCard({ r }: { r: FindPartResult }) {
             <ul className="divide-y">
               {listings.map((l, i) => (
                 // Several rows can share one link (a page of results), so the index is part of the key.
-                <ListingRow key={`${i}-${l.url}`} listing={l} />
+                <ListingRow key={`${i}-${l.url}`} listing={l} jobId={r.for?.jobId} />
               ))}
             </ul>
           ) : (

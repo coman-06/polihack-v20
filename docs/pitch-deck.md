@@ -110,7 +110,7 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 **On slide:**
 > **18 capabilities** in one table the server enforces, each **linked to its code**.
-> Agent: **10 never**, **6 need a person's approval**, **2 allowed**.
+> Agent: **11 never**, **5 need a person's approval**, **2 allowed**.
 > The model never sees **names, phones, emails or plates**: see it live in the **Agent's view**.
 
 **Speaker notes:**
