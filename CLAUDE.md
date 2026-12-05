@@ -29,7 +29,9 @@ Rules, enforced in code:
 - **Hosting:** Vercel, deployed from `main`.
 
 **Folder layout:**
-- `src/app/page.tsx`: the workshop board (main screen)
+- `src/app/page.tsx`: the home page; `src/app/workshop/`: the board (staff); `src/app/my-car/`: the customer's bookings
+- `src/app/assistant/`: the Assistant tab, the full-page chat (customer: `frontdesk` agent; staff: `workshop` agent)
+- `src/components/agent-tools/`: **the only place chat tools are registered.** It is mounted once at the root, by role, and calls every hook that registers a tool card, frontend tool, approval card or suggestion (those hooks may live in other component files, e.g. `car-status-card.tsx`). Never call `useFrontendTool`, `useRenderTool`, `useHumanInTheLoop`, `useConfigureSuggestions` or such a hook from a page view: a tool registered by a page disappears when the page unmounts.
 - `src/app/api/copilotkit/[[...slug]]/route.ts`: the agent runtime (team lead only)
 - `src/lib/ai.ts`: the shared AI module (team lead only)
 - `src/components/ui/`: shadcn components
