@@ -6,7 +6,8 @@ import { setJobStatus } from "@/lib/workshop";
 const Body = z.object({
   status: z.enum(["scheduled", "in_progress", "waiting_parts", "done"]),
   // Which part it waits for ("front shock absorbers"), shown in the customer's timeline.
-  note: z.string().max(120).optional(),
+  // Up to 80 characters; setJobStatus explains a longer one.
+  note: z.string().max(500).optional(),
 });
 
 // A mechanic moves their own job one step (scheduled <-> in_progress <-> done, or

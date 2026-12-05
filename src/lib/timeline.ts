@@ -113,8 +113,9 @@ function build(rows: Row[]): Timeline {
         if (reversal) {
           // A correction ("Not done yet", "Not started yet"): the steps it takes back disappear.
           if (from === "done") dropLast((e) => e.kind === "ready");
-          else if (from === "waiting_parts") dropLast((e) => e.kind === "waiting_parts");
+          else if (from === "waiting_parts" && !started) dropLast((e) => e.kind === "waiting_parts");
           else {
+            // Back to "not started", also from a pause after work began: every work step goes.
             for (let i = events.length - 1; i >= 0; i--) if (WORK.includes(events[i].kind)) events.splice(i, 1);
             started = false;
           }
@@ -129,12 +130,15 @@ function build(rows: Row[]): Timeline {
           started = true;
         } else if (to === "waiting_parts") {
           const what = note ? `: ${note}` : "";
+          // A pause after work began (also for a job with no logged start, e.g. older data).
+          if (from === "in_progress") started = true;
           push({
             at: r.at,
             kind: "waiting_parts",
-            text: from === "in_progress" ? `Paused, waiting for a part${what}` : `Waiting for a part before we start${what}`,
+            text: started ? `Paused, waiting for a part${what}` : `Waiting for a part before we start${what}`,
           });
         } else if (to === "done") {
+          started = true;
           push({ at: r.at, kind: "ready", text: "Ready for pickup" });
         }
         break;
@@ -148,6 +152,10 @@ function build(rows: Row[]): Timeline {
       case "undo_cancel":
         dropLast((e) => e.kind === "cancelled");
         push({ at: r.at, kind: "restored", text: "Booking brought back" });
+        break;
+      case "undo_book":
+        // The customer took a new booking back within 15 minutes: the job is cancelled.
+        push({ at: r.at, kind: "cancelled", text: "Booking cancelled" });
         break;
     }
   }

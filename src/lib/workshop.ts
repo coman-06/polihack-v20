@@ -995,7 +995,8 @@ export async function setJobStatus(
     return { ok: false, reason: `${jobId} is ${word(job.status)}: a job moves one step at a time, so it can't go straight to ${word(status)}.`, code: 409 };
   }
   // Which part it waits for, in a few words; it shows in the customer's timeline.
-  const part = status === "waiting_parts" && note ? note.trim().replace(/\s+/g, " ").slice(0, 80) : "";
+  const part = status === "waiting_parts" && note ? note.trim().replace(/\s+/g, " ") : "";
+  if (part.length > 80) return { ok: false, reason: "Name the part in 80 characters or fewer.", code: 400 };
   if (part && containsPersonalData(part)) {
     return { ok: false, reason: "Write only which part it's waiting for, without names or phone numbers.", code: 400 };
   }

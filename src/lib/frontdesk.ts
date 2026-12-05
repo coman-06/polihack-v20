@@ -207,6 +207,10 @@ export function createFrontDeskAgent(customerId: string) {
     execute: async ({ jobId }) => {
       const b = await customerBooking(customerId, jobId);
       if (!b) return { error: "That booking isn't on this customer's account." };
+      // Once work has started (also while it's paused for a part) the car is in the workshop: no move card.
+      if (!bookingActions(b.status, (await timelinesFor([jobId])).get(jobId)?.started).canMove) {
+        return { error: "Work on this car has already started, so it can't be moved. The customer can talk to the mechanic." };
+      }
       // The booking's own slot looks free when the job itself is excluded: never offer it as a new time.
       const [all, mine] = await Promise.all([
         findSlots({ skill: b.skill, needsLiftKind: b.needsLiftKind as "any", durationMin: b.durationMin }, 6, jobId),
