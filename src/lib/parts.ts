@@ -1,7 +1,9 @@
 import "server-only";
 import savedSearch from "@/data/parts-saved-search.json";
 import { searchSecondHandListings, stripContactDetails } from "./ai";
+import { CATALOG } from "./catalog";
 import { db } from "./db";
+import { logActivity } from "./workshop";
 
 // find_part: our stock, then second-hand listings found live on Romanian classifieds.
 // The web search receives only the part and the car's make, model and year, never a
@@ -151,6 +153,154 @@ export async function findPart(input: { query: string; jobId?: string }): Promis
   } catch (e) {
     // Never guess stock: say we couldn't read it.
     console.error("[find_part] failed:", e instanceof Error ? e.message : e);
+    return { error: "Couldn't read our parts stock right now." };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The parts report, for the mechanic a job is assigned to: the parts the job uses,
+// whether we have them for this car, and where to buy the missing ones. A catalog
+// job (an oil change) uses the parts the catalog lists; another job, the parts on
+// it. Missing parts are searched as NEW parts in online shops (nobody fits a used
+// oil filter), with plain search links that work even when the live search doesn't.
+// Written right after the customer books and stored in the activity log (action
+// "parts_report"), so it's ready before the mechanic opens the job. Only the part
+// and the car's make, model and year leave the server.
+
+const NEW_SHOPS = ["emag.ro", "pieseauto.ro"];
+const NEW_SHOP_NAMES: Record<string, string> = { "emag.ro": "eMAG", "pieseauto.ro": "PieseAuto" };
+
+export type PartsReport = {
+  jobId: string;
+  vehicle: string;
+  service: string;
+  generatedAt: string;
+  allReady: boolean;
+  parts: {
+    need: string;
+    ready: boolean;
+    inStock: FindPartResult["inStock"];
+    buy: null | {
+      status: "ok" | "unavailable";
+      searchedAt: string;
+      listings: FindPartResult["web"]["listings"];
+      searchLinks: { site: string; url: string }[];
+    };
+  }[];
+};
+
+function shopOf(url: string): string {
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  const d = NEW_SHOPS.find((s) => host === s || host.endsWith(`.${s}`));
+  return d ? NEW_SHOP_NAMES[d] : host;
+}
+
+const shopSearchLinks = (q: string) => [
+  { site: "eMAG", url: `https://www.emag.ro/search/${encodeURIComponent(q)}` },
+  { site: "PieseAuto", url: `https://www.pieseauto.ro/cauta/?q=${encodeURIComponent(q).replace(/%20/g, "+")}` },
+];
+
+async function newPartOffers(what: string, searchWords: string): Promise<NonNullable<PartsReport["parts"][number]["buy"]>> {
+  const searchLinks = shopSearchLinks(searchWords);
+  const started = Date.now();
+  try {
+    const found = await searchSecondHandListings({ what, domains: NEW_SHOPS, maxSearches: 2, timeoutMs: SEARCH_TIMEOUT_MS, condition: "new" });
+    const listings = await withoutDeadLinks(found, Math.min(3000, SEARCH_TIMEOUT_MS - (Date.now() - started)));
+    return { status: "ok", searchedAt: new Date().toISOString(), listings: listings.map((l) => ({ ...l, site: shopOf(l.url) })), searchLinks };
+  } catch (e) {
+    console.error("[parts_report] shop search failed:", e instanceof Error ? e.message : e);
+    return { status: "unavailable", searchedAt: new Date().toISOString(), listings: [], searchLinks };
+  }
+}
+
+type ReportJob = {
+  id: string;
+  work: string;
+  part_ids: string[] | null;
+  vehicle: { make: string; model: string; year: number } | null;
+};
+
+async function savedReport(jobId: string): Promise<PartsReport | null> {
+  const { data } = await db()
+    .from("activity_log")
+    .select("detail")
+    .eq("action", "parts_report")
+    .eq("target", jobId)
+    .order("id", { ascending: false })
+    .limit(1);
+  try {
+    return data?.[0]?.detail ? (JSON.parse(data[0].detail) as PartsReport) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The parts report for a job: the saved one, or a new one (up to ~20 s with a shop search). Staff only; callers check. */
+export async function partsReport(jobId: string, opts: { fresh?: boolean } = {}): Promise<PartsReport | { error: string }> {
+  const id = jobId.trim().toUpperCase();
+  const { data, error } = await db().from("jobs").select("id, work, part_ids, vehicle:vehicles(make, model, year)").eq("id", id).maybeSingle();
+  if (error) {
+    console.error("[parts_report] job lookup failed:", error.message);
+    return { error: `Couldn't read job ${id} right now.` };
+  }
+  const job = data as unknown as ReportJob | null;
+  if (!job) return { error: `No job ${id}.` };
+  if (/^diagnostic:/i.test(job.work.trim())) return { error: `${id} is a diagnostic: the agent's suggestions list the parts to have ready.` };
+  if (!job.vehicle) return { error: `Job ${id} has no car on file.` };
+  if (!opts.fresh) {
+    const s = await savedReport(id);
+    if (s) return s;
+  }
+
+  const vehicle = `${job.vehicle.make} ${job.vehicle.model} ${job.vehicle.year}`;
+  const makeModel = `${job.vehicle.make} ${job.vehicle.model}`;
+  const entry = CATALOG.find((e) => e.name === job.work);
+  try {
+    let needs: { need: string; inStock: FindPartResult["inStock"]; search: { what: string; words: string } }[];
+    if (entry) {
+      needs = await Promise.all(
+        entry.parts.map(async (p) => ({
+          need: p.name,
+          inStock: await stockFor(p.name, [], makeModel),
+          search: p.anyCar ? { what: `${p.name} (${p.ro})`, words: p.ro } : { what: `${p.name} (${p.ro}), for a ${vehicle}`, words: `${p.ro} ${vehicle}` },
+        })),
+      );
+    } else {
+      // Not a catalog service (e.g. a clutch replacement the lead planned): the parts on the job.
+      const ids = job.part_ids ?? [];
+      const { data: rows, error: partsError } = ids.length
+        ? await db().from("parts").select("id, name, stock, price_ron").in("id", ids)
+        : { data: [], error: null };
+      if (partsError) throw new Error(partsError.message);
+      needs = ((rows ?? []) as { id: string; name: string; stock: number; price_ron: number }[]).map((r) => {
+        const name = r.name.split(",")[0].trim();
+        return {
+          need: name,
+          inStock: [{ partId: r.id, name: r.name, stock: r.stock, priceRon: r.price_ron }],
+          search: { what: `${name}, for a ${vehicle}`, words: `${name} ${vehicle}` },
+        };
+      });
+    }
+
+    const parts = await Promise.all(
+      needs.map(async (n) => {
+        const ready = n.inStock.some((p) => p.stock > 0);
+        return { need: n.need, ready, inStock: n.inStock, buy: ready ? null : await newPartOffers(n.search.what, n.search.words) };
+      }),
+    );
+    const report: PartsReport = {
+      jobId: id,
+      vehicle,
+      service: job.work,
+      generatedAt: new Date().toISOString(),
+      allReady: parts.every((p) => p.ready),
+      parts,
+    };
+    await logActivity({ actor: "agent", action: "parts_report", target: id, allowed: true, detail: JSON.stringify(report) });
+    return report;
+  } catch (e) {
+    // Never guess stock: say we couldn't read it.
+    console.error("[parts_report] failed:", e instanceof Error ? e.message : e);
     return { error: "Couldn't read our parts stock right now." };
   }
 }

@@ -61,7 +61,7 @@ function urlKey(raw: string): string | null {
 }
 
 /**
- * Second-hand listings for a part, from Anthropic's web search limited to `domains`.
+ * Listings for a part (second-hand by default, or new-part offers), from Anthropic's web search limited to `domains`.
  * The model only reads each result's title and price; the server keeps a listing only
  * if its link is one the search really returned, and on an allowed site. `what` must
  * hold only the part and the car's make, model and year. Throws on a timeout or when
@@ -72,8 +72,20 @@ export async function searchSecondHandListings(opts: {
   domains: string[];
   maxSearches: number;
   timeoutMs: number;
+  /** "new": offers of new parts in online shops (a used oil filter makes no sense). Default "used". */
+  condition?: "used" | "new";
 }): Promise<WebListing[]> {
   const { generateText } = await import("ai");
+  const lookFor =
+    opts.condition === "new"
+      ? `Find up to 6 offers of NEW parts for sale for this car part: ${opts.what}.
+Search Romanian online parts shops and write your search queries in Romanian (for example "filtru ulei Ford Focus 2015").`
+      : `Find up to 6 second-hand (used) listings for sale for this car part: ${opts.what}.
+Search Romanian classifieds and write your search queries in Romanian (for example "amortizoare fata Volkswagen Golf 2019").`;
+  const which =
+    opts.condition === "new"
+      ? "Include only offers for that part that the shop says fit that car and its generation (a 2019 car means parts for the generation sold in 2019)."
+      : "Include only ads for that part on that car and its generation (a 2019 car means parts for the generation sold in 2019; front means front, not rear).";
   const result = await generateText({
     model: anthropic(SEARCH_MODEL),
     abortSignal: AbortSignal.timeout(opts.timeoutMs),
@@ -86,11 +98,10 @@ export async function searchSecondHandListings(opts: {
         allowedDomains: opts.domains,
       }),
     },
-    prompt: `Find up to 6 second-hand (used) listings for sale for this car part: ${opts.what}.
-Search Romanian classifieds and write your search queries in Romanian (for example "amortizoare fata Volkswagen Golf 2019").
+    prompt: `${lookFor}
 Then answer with JSON only, no other text:
 {"listings":[{"url":"<the listing's URL exactly as your search returned it>","title":"<the listing's title>","price":"<the price as shown, e.g. 450 lei, or null>"}]}
-Use only URLs from your search results. A URL may be a page that lists several ads: then give each ad you can read on it (title and price) with that page's URL. Prefer single ads when the search returned them. Include only ads for that part on that car and its generation (a 2019 car means parts for the generation sold in 2019; front means front, not rear). Never include a seller's name or phone number. If nothing relevant was found, answer {"listings":[]}.`,
+Use only URLs from your search results. A URL may be a page that lists several ads: then give each ad you can read on it (title and price) with that page's URL. Prefer single ads when the search returned them. ${which} Never include a seller's name or phone number. If nothing relevant was found, answer {"listings":[]}.`,
   });
 
   // Every URL the search returned, keyed for comparison, with its title.
@@ -156,7 +167,13 @@ export interface BriefDraft {
   safety: string | null;
 }
 
-export async function briefFromSymptoms(input: { symptoms: string; vehicle: string; skills: string[] }): Promise<BriefDraft | null> {
+export async function briefFromSymptoms(input: {
+  symptoms: string;
+  /** The front desk's clarifying questions and the customer's answers, if it asked any. */
+  answers?: { question: string; answer: string }[];
+  vehicle: string;
+  skills: string[];
+}): Promise<BriefDraft | null> {
   const { generateText, Output } = await import("ai");
   const { z } = await import("zod");
   const schema = z.object({
@@ -186,7 +203,11 @@ export async function briefFromSymptoms(input: { symptoms: string; vehicle: stri
       output: Output.object({ schema }),
       system:
         "You help a mechanic in a car workshop in Romania prepare for a diagnostic appointment. Write for the mechanic, not the customer: short, concrete, workshop language. Order the causes from most to least likely for this make, model and year. Checks are what to do first, in order, with realistic minutes. Never invent facts about this specific car beyond the description.",
-      prompt: `Car: ${input.vehicle}\nThe customer's description: "${input.symptoms}"`,
+      prompt:
+        `Car: ${input.vehicle}\nThe customer's description: "${input.symptoms}"` +
+        (input.answers?.length
+          ? `\nThe front desk asked, and the customer answered:\n${input.answers.map((a) => `- Q: "${a.question}" A: "${a.answer}"`).join("\n")}`
+          : ""),
     });
     const skill = input.skills.includes(output.suggestedSkill) ? output.suggestedSkill : "diagnostics";
     if (!output.possibleCauses.length || !output.checks.length) return null;

@@ -100,6 +100,9 @@ const SENTENCES: Record<string, [Sentence, Sentence]> = {
     { verb: "wrote suggestions for the mechanic on" },
     { verb: "tried to write suggestions for the mechanic on" },
   ],
+  // Both are stored as JSON; GET /api/activity turns the detail into one line.
+  parts_report: [{ verb: "checked the parts for" }, { verb: "tried to check the parts for" }],
+  booking_request: [{ verb: "passed the customer's words to the mechanic for" }, { verb: "tried to pass the customer's words for" }],
   tester_read: [{ verb: "read the diagnostic tester on" }, { verb: "tried to read the diagnostic tester on" }],
   migration_check: [{ verb: "checked the database setup" }, { verb: "tried to check the database setup" }],
   register: [{ verb: "signed up as" }, { verb: "tried to sign up as" }],

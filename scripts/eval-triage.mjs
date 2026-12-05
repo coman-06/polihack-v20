@@ -72,6 +72,15 @@ const CONFIRM_BOOKING_TOOL = {
         type: "string",
         description: "For a diagnostic appointment: the same symptoms as redirect_to_mechanic, in the customer's own words",
       },
+      clarifications: {
+        type: "array",
+        description: "For a diagnostic appointment after clarifying questions: each question you asked and the customer's answer, both word for word",
+        items: {
+          type: "object",
+          properties: { question: { type: "string" }, answer: { type: "string" } },
+          required: ["question", "answer"],
+        },
+      },
     },
     required: ["catalogId", "vehicleId", "slots"],
   },
