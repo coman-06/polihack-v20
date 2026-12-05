@@ -143,6 +143,66 @@ Use only URLs from your search results. A URL may be a page that lists several a
   return listings;
 }
 
+// ---------------------------------------------------------------------------
+// Suggestions for the mechanic (job_brief). Only the customer's description and
+// the car's make, model and year are sent. The result goes to staff only, never
+// to the front-desk agent or a customer: the customer still gets no diagnosis.
+
+export interface BriefDraft {
+  possibleCauses: { cause: string; why: string; likelihood: "common" | "possible" | "less likely" }[];
+  checks: { step: string; minutes: number }[];
+  partHints: string[];
+  suggestedSkill: string;
+  safety: string | null;
+}
+
+export async function briefFromSymptoms(input: { symptoms: string; vehicle: string; skills: string[] }): Promise<BriefDraft | null> {
+  const { generateText, Output } = await import("ai");
+  const { z } = await import("zod");
+  const schema = z.object({
+    possibleCauses: z
+      .array(
+        z.object({
+          cause: z.string().describe("A component and what's wrong with it, e.g. 'Front wheel out of balance'"),
+          why: z.string().describe("One short sentence linking it to the description"),
+          likelihood: z.enum(["common", "possible", "less likely"]),
+        }),
+      )
+      .describe("Two to four causes, most likely first"),
+    checks: z
+      .array(z.object({ step: z.string().describe("A concrete check, in the order to do them"), minutes: z.number().int().describe("Realistic minutes, 5 to 60") }))
+      .describe("Three to five checks, in order"),
+    // No length limits in the schema: the model doesn't always respect them and one
+    // extra item would throw the whole answer away. The lists are trimmed below.
+    partHints: z.array(z.string()).describe("Up to five parts worth having ready, as short generic names, e.g. 'wheel balancing weights', 'front brake pads'"),
+    suggestedSkill: z.string().describe(`One of: ${input.skills.join(", ")}`),
+    safety: z.string().nullable().describe("One sentence if the car may be unsafe to drive until checked, else null"),
+  });
+  try {
+    const { output } = await generateText({
+      model: agentModel(),
+      maxOutputTokens: 1200,
+      providerOptions: { anthropic: { thinking: { type: "disabled" } } },
+      output: Output.object({ schema }),
+      system:
+        "You help a mechanic in a car workshop in Romania prepare for a diagnostic appointment. Write for the mechanic, not the customer: short, concrete, workshop language. Order the causes from most to least likely for this make, model and year. Checks are what to do first, in order, with realistic minutes. Never invent facts about this specific car beyond the description.",
+      prompt: `Car: ${input.vehicle}\nThe customer's description: "${input.symptoms}"`,
+    });
+    const skill = input.skills.includes(output.suggestedSkill) ? output.suggestedSkill : "diagnostics";
+    if (!output.possibleCauses.length || !output.checks.length) return null;
+    return {
+      possibleCauses: output.possibleCauses.slice(0, 4),
+      checks: output.checks.slice(0, 5).map((c) => ({ ...c, minutes: Math.min(120, Math.max(1, Math.round(c.minutes))) })),
+      partHints: output.partHints.slice(0, 5),
+      suggestedSkill: skill,
+      safety: output.safety,
+    };
+  } catch (e) {
+    console.error("briefFromSymptoms failed", e);
+    return null;
+  }
+}
+
 /** One prediction from a diagnostic tester's readings, for the mechanic. */
 export interface TesterFinding {
   part: string;
