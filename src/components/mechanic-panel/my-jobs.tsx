@@ -11,6 +11,7 @@ import {
   Lightbulb,
   Loader2,
   MessageSquareText,
+  Package,
   PackageOpen,
   PackageSearch,
   Play,
@@ -26,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { statusLabel, type BoardJob } from "@/components/board/model";
 import { JobBriefBlock, isDiagnostic } from "./job-brief";
+import { JobPartsBlock } from "./job-parts";
 import { NOTE_MAX, PART_MAX, STEP_BACK, sendJobNote, type JobStatus } from "./use-my-jobs";
 
 const STATUS_TONE: Record<string, string> = {
@@ -127,6 +129,7 @@ function JobRow({
 
   /** One small form open at a time under the job: which part, or a word for the customer. */
   const [panel, setPanel] = useState<null | "parts" | "note">(null);
+  /** The info block under the job: the agent's suggestions for a diagnostic, the parts report for any other job. */
   const [briefOpen, setBriefOpen] = useState(false);
   const briefRef = useInView<HTMLDivElement>(briefOpen);
   const ids = useId();
@@ -178,7 +181,9 @@ function JobRow({
     setStepping(true);
     setRefusal(null);
     const reason = await onStatus(job.id, back.to);
-    focusTo.current = [backRef, actionRef];
+    // The main action first: the back button may now step back once more (Not started yet), so a
+    // second Enter on it would undo too far.
+    focusTo.current = [actionRef, backRef];
     setStepping(false);
     setRefusal(reason);
     if (reason) toast.error(`${job.id} didn't change`, { description: reason });
@@ -252,7 +257,7 @@ function JobRow({
             variant="ghost"
             onClick={stepBack}
             disabled={busy}
-            aria-label={`${back.label}: put ${job.id} back to ${statusLabel(back.to).toLowerCase()}`}
+            aria-label={`Undo: put ${job.id} back to ${statusLabel(back.to).toLowerCase()}`}
             title={`${back.label}: back to ${statusLabel(back.to)}`}
             className="shrink-0 text-muted-foreground max-sm:h-11 max-sm:px-3 max-sm:text-sm @max-sm:order-last"
           >
@@ -287,69 +292,66 @@ function JobRow({
         </p>
       )}
 
-      {(active || diagnostic) && (
-        <div className="mt-0.5 -ml-2 flex flex-wrap items-center gap-x-1 @xl:ml-30 @max-sm:grid @max-sm:grid-cols-2">
-          {job.status === "in_progress" && (
-            <Button
-              ref={partsRef}
-              size="xs"
-              variant="ghost"
-              className={cn(SUB_ACTION, panel === "parts" && "bg-muted text-foreground")}
-              aria-expanded={panel === "parts"}
-              aria-controls={`${ids}-parts`}
-              // One per job in the list: the job id keeps the names apart.
-              aria-label={`Waiting for parts: ${job.id}`}
-              onClick={() => toggle("parts")}
-              disabled={busy}
-            >
-              <PackageSearch data-icon="inline-start" aria-hidden />
-              Waiting for parts
-            </Button>
-          )}
-          {active && (
-            <Button
-              ref={noteRef}
-              size="xs"
-              variant="ghost"
-              className={cn(SUB_ACTION, panel === "note" && "bg-muted text-foreground")}
-              aria-expanded={panel === "note"}
-              aria-controls={`${ids}-note`}
-              aria-label={`Update the customer about ${job.id}`}
-              onClick={() => toggle("note")}
-            >
-              <MessageSquareText data-icon="inline-start" aria-hidden />
-              Update the customer
-            </Button>
-          )}
-          {diagnostic && (
-            <Button
-              size="xs"
-              variant="ghost"
-              className={cn(SUB_ACTION, briefOpen && "bg-muted text-foreground")}
-              aria-expanded={briefOpen}
-              aria-controls={`${ids}-brief`}
-              aria-label={`Agent's suggestions for ${job.id}`}
-              onClick={() => setBriefOpen((o) => !o)}
-            >
-              <Lightbulb data-icon="inline-start" aria-hidden />
-              Agent&apos;s suggestions
-              <ChevronDown
-                data-icon="inline-end"
-                aria-hidden
-                className={cn("transition-transform motion-reduce:transition-none", briefOpen && "rotate-180")}
-              />
-            </Button>
-          )}
-        </div>
-      )}
+      {/* Every job has its info toggle (suggestions or parts), so this row always shows. */}
+      <div className="mt-0.5 -ml-2 flex flex-wrap items-center gap-x-1 @xl:ml-30 @max-sm:grid @max-sm:grid-cols-2">
+        {job.status === "in_progress" && (
+          <Button
+            ref={partsRef}
+            size="xs"
+            variant="ghost"
+            className={cn(SUB_ACTION, panel === "parts" && "bg-muted text-foreground")}
+            aria-expanded={panel === "parts"}
+            aria-controls={`${ids}-parts`}
+            // One per job in the list: the job id keeps the names apart.
+            aria-label={`Waiting for parts: ${job.id}`}
+            onClick={() => toggle("parts")}
+            disabled={busy}
+          >
+            <PackageSearch data-icon="inline-start" aria-hidden />
+            Waiting for parts
+          </Button>
+        )}
+        {active && (
+          <Button
+            ref={noteRef}
+            size="xs"
+            variant="ghost"
+            className={cn(SUB_ACTION, panel === "note" && "bg-muted text-foreground")}
+            aria-expanded={panel === "note"}
+            aria-controls={`${ids}-note`}
+            aria-label={`Update the customer about ${job.id}`}
+            onClick={() => toggle("note")}
+          >
+            <MessageSquareText data-icon="inline-start" aria-hidden />
+            Update the customer
+          </Button>
+        )}
+        <Button
+          size="xs"
+          variant="ghost"
+          className={cn(SUB_ACTION, briefOpen && "bg-muted text-foreground")}
+          aria-expanded={briefOpen}
+          aria-controls={`${ids}-brief`}
+          aria-label={diagnostic ? `Agent's suggestions for ${job.id}` : `Parts for ${job.id}`}
+          onClick={() => setBriefOpen((o) => !o)}
+        >
+          {diagnostic ? <Lightbulb data-icon="inline-start" aria-hidden /> : <Package data-icon="inline-start" aria-hidden />}
+          {diagnostic ? <>Agent&apos;s suggestions</> : "Parts"}
+          <ChevronDown
+            data-icon="inline-end"
+            aria-hidden
+            className={cn("transition-transform motion-reduce:transition-none", briefOpen && "rotate-180")}
+          />
+        </Button>
+      </div>
 
       {panel === "parts" && job.status === "in_progress" && (
         <PartsForm id={`${ids}-parts`} job={job} onStatus={onStatus} onClose={() => closePanel(partsRef)} />
       )}
       {panel === "note" && active && <NoteForm id={`${ids}-note`} job={job} onClose={() => closePanel(noteRef)} />}
-      {diagnostic && briefOpen && (
+      {briefOpen && (
         <div ref={briefRef} id={`${ids}-brief`} className="mt-2 rounded-lg border bg-muted/30 px-3 py-2.5 @xl:ml-32">
-          <JobBriefBlock jobId={job.id} />
+          {diagnostic ? <JobBriefBlock jobId={job.id} /> : <JobPartsBlock jobId={job.id} />}
         </div>
       )}
     </li>
