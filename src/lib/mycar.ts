@@ -171,13 +171,13 @@ export async function ownedJob(
  * decides who). `started` comes from the timeline: a job paused for a part after
  * work began is "waiting_parts" too, but the car is already in the workshop.
  */
-export function bookingActions(status: string, started = false, paid = false) {
+export function bookingActions(status: string, started = false, paid = false, estimateRon = 1) {
   const open = !started && (status === "scheduled" || status === "waiting_parts");
   return {
     canMove: open && check("customer", "booking.move_own", { own: true }).ok,
     canCancel: open && check("customer", "job.cancel", { own: true }).ok,
     // A car that is ready can be paid online once (demo: no money moves).
-    canPay: status === "done" && !paid && check("customer", "job.pay", { own: true }).ok,
+    canPay: status === "done" && !paid && estimateRon > 0 && check("customer", "job.pay", { own: true }).ok,
     paid,
   };
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { check } from "@/lib/capabilities";
+import { db } from "@/lib/db";
 import { customerBooking, ownedJob } from "@/lib/mycar";
 import { currentUser } from "@/lib/session";
 import { logActivity } from "@/lib/workshop";
@@ -40,19 +41,17 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     if (booking.paid) return NextResponse.json({ error: "This booking is already paid." }, { status: 409 });
 
     const method = body.data.method === "card" ? "card" : "Apple Pay / Google Pay";
-    await logActivity({
+    const receipt = `R-${id.replace(/^J-/, "")}-${Date.now().toString(36).slice(-4).toUpperCase()}`;
+    // The payment is this row, so it must be saved before we say "paid" (logActivity only logs a failure).
+    const { error } = await db().from("activity_log").insert({
       actor: "customer",
       action: "pay_online",
       target: id,
       allowed: true,
-      detail: `${booking.estimateRon} RON by ${method} (demo: no money moved)`,
+      detail: `${booking.estimateRon} RON by ${method}, receipt ${receipt} (demo: no money moved)`,
     });
-    return NextResponse.json({
-      ok: true,
-      receipt: `R-${id.replace(/^J-/, "")}-${Date.now().toString(36).slice(-4).toUpperCase()}`,
-      amountRon: booking.estimateRon,
-      paidAt: new Date().toISOString(),
-    });
+    if (error) throw new Error(error.message);
+    return NextResponse.json({ ok: true, receipt, amountRon: booking.estimateRon, paidAt: new Date().toISOString() });
   } catch (e) {
     console.error(`pay ${id}:`, (e as Error).message);
     return NextResponse.json({ error: "The payment couldn't start. Nothing was charged; try again." }, { status: 500 });

@@ -49,9 +49,11 @@ export function PayOnline({
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<string | null>(null);
   const paidLine = useRef<HTMLParagraphElement>(null);
+  const openRef = useRef(false);
 
   function onOpenChange(next: boolean) {
     setOpen(next);
+    openRef.current = next;
     if (next) {
       setStep("choose");
       setError(null);
@@ -77,6 +79,8 @@ export function PayOnline({
       }
       setReceipt(json.receipt ?? null);
       setStep("paid");
+      // Closed while it was paying: refresh the booking now (the dialog's close won't).
+      if (!openRef.current) onPaid?.();
     } catch {
       setError("We couldn't reach the workshop. Nothing was charged; check your connection and try again.");
       setStep("choose");
@@ -96,7 +100,7 @@ export function PayOnline({
         <p ref={paidLine} tabIndex={-1} className="flex items-center gap-1.5 text-sm outline-none">
           <CheckCircle2 className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden />
           <span>
-            <span className="font-medium">Paid online</span>
+            <span className="font-medium">Paid online (demo)</span>
             <span className="text-muted-foreground">
               {receipt ? ` · Receipt ${receipt}` : ""} · Just collect the keys.
             </span>
@@ -170,7 +174,7 @@ export function PayOnline({
                       value={id}
                       checked={method === id}
                       onChange={() => setMethod(id)}
-                      className="size-4 accent-foreground"
+                      className="size-4 accent-foreground dark:scheme-dark"
                     />
                     <Icon className="size-4 text-muted-foreground" aria-hidden />
                     <span className="flex flex-col">
@@ -183,8 +187,8 @@ export function PayOnline({
 
               <p className="flex gap-2 text-xs text-pretty text-muted-foreground">
                 <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                You&apos;ll enter your card on the payment provider&apos;s secure page. Card details never reach the workshop,
-                its records or its assistant.
+                In the live version you enter your card on the payment provider&apos;s secure page, so card details never
+                reach the workshop, its records or its assistant.
               </p>
               <p className="rounded-md bg-amber-500/12 px-3 py-2 text-xs text-pretty text-amber-950 dark:text-amber-200">
                 <span className="font-medium">Demo: no money moves.</span> Pay marks this booking as paid so you can see

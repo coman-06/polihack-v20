@@ -248,7 +248,7 @@ export function createFrontDeskAgent(customerId: string, questionsAsked = 0) {
                   stage: STAGE[b.status],
                   priceRon: Number.isFinite(b.estimateRon) && b.estimateRon > 0 ? b.estimateRon : null,
                   priceAccepted: b.estimateAccepted,
-                  ...bookingActions(b.status, timelines.get(b.jobId)?.started, b.paid),
+                  ...bookingActions(b.status, timelines.get(b.jobId)?.started, b.paid, b.estimateRon),
                   // The newest five steps, oldest first; the card keeps itself up to date from the timeline route.
                   timeline: (timelines.get(b.jobId)?.events ?? []).slice(-5),
                   updatedAt: timelines.get(b.jobId)?.updatedAt ?? null,
