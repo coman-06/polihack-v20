@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowRight, Bot, Car, CircleAlert, Eye, RotateCcw, Settings2 } from "lucide-react";
+import { ArrowRight, Bot, Car, CircleAlert, Eye, MessageCircle, RotateCcw, Settings2 } from "lucide-react";
 import { AgentModeToggle } from "@/components/agent-mode-toggle";
 import { DemoResetButton } from "@/components/demo-reset-button";
 import { SignOutButton } from "@/components/sign-out-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { WhatsAppAddonStatus, WhatsAppLine, WhatsAppProvider, WhatsAppToggle } from "@/components/whatsapp-toggle";
 import { db } from "@/lib/db";
 import { currentUser, type SessionUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -81,6 +82,7 @@ export default async function AccountPage() {
           <CarsSection customerId={user.customerId} />
         </Suspense>
       )}
+      {user.role === "customer" && <WhatsAppSection />}
       {user.role === "mechanic" && <NextStep href="/workshop" label="Open the workshop board" />}
       {user.role === "lead" && <DemoSettings />}
     </main>
@@ -184,7 +186,7 @@ function SettingRow({
 }: {
   icon: typeof Bot;
   title: string;
-  line: string;
+  line: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -193,11 +195,35 @@ function SettingRow({
         <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
         <div className="flex flex-col gap-0.5">
           <p className="font-medium">{title}</p>
-          <p className="text-sm text-pretty text-muted-foreground">{line}</p>
+          <div className="text-sm text-pretty text-muted-foreground">{line}</div>
         </div>
       </div>
       <div className={cn("shrink-0 pl-8 sm:pl-0", TOUCH)}>{children}</div>
     </li>
+  );
+}
+
+// Only when the workshop has bought the add-on: otherwise nothing about WhatsApp shows.
+function WhatsAppSection() {
+  return (
+    <WhatsAppProvider hideWhenDisabled>
+      <section id="whatsapp" aria-labelledby="whatsapp-title" className="flex scroll-mt-20 flex-col gap-3">
+        <header className="flex flex-col gap-0.5">
+          <h2 id="whatsapp-title" className="text-lg font-semibold tracking-tight">
+            WhatsApp updates
+          </h2>
+          <p className="text-sm text-pretty text-muted-foreground">
+            The assistant never sees names, emails or plates. It sees your phone number only for WhatsApp updates you
+            confirmed twice, and you can stop them at any time.
+          </p>
+        </header>
+        <ul className="flex flex-col divide-y rounded-xl border bg-card">
+          <SettingRow icon={MessageCircle} title="Repair updates on WhatsApp" line={<WhatsAppLine />}>
+            <WhatsAppToggle />
+          </SettingRow>
+        </ul>
+      </section>
+    </WhatsAppProvider>
   );
 }
 
@@ -231,6 +257,15 @@ function DemoSettings() {
         >
           <AgentModeToggle />
         </SettingRow>
+        <WhatsAppProvider>
+          <SettingRow
+            icon={MessageCircle}
+            title="WhatsApp updates (paid add-on)"
+            line="Repair updates sent by the agent through Infobip, only to customers who confirmed twice. Read-only here."
+          >
+            <WhatsAppAddonStatus />
+          </SettingRow>
+        </WhatsAppProvider>
         <SettingRow
           icon={RotateCcw}
           title="Demo data"

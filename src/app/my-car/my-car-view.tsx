@@ -12,6 +12,7 @@ import { CancelBooking } from "@/components/car-status-card";
 import { FRONTDESK, fmtDay } from "@/components/frontdesk-tools";
 import { CHAT_INPUT, CHAT_MESSAGE_VIEW } from "@/app/assistant/chat-slots";
 import { CHAT_TOUCH } from "@/app/assistant/customer-assistant";
+import { SentOnWhatsApp, WhatsAppCardLine, type WhatsAppState } from "@/components/whatsapp-toggle";
 
 interface Booking {
   jobId: string;
@@ -30,7 +31,15 @@ interface MyCar {
   firstName: string;
   cars: { vehicleId: string; car: string; plate: string }[];
   bookings: Booking[];
-  messages: { id: string; jobId: string | null; body: string; at: string }[];
+  messages: {
+    id: string;
+    jobId: string | null;
+    body: string;
+    at: string;
+    whatsappState?: "sent" | "failed" | "skipped" | null;
+  }[];
+  // From #185. `enabled: false`: the workshop hasn't bought the add-on, so nothing about WhatsApp shows.
+  whatsapp?: { enabled: boolean; state: WhatsAppState };
 }
 
 const STATUS: Record<string, string> = {
@@ -276,7 +285,7 @@ export function MyCarView() {
             >
               <div
                 className={cn(
-                  "flex items-center gap-2 border-b px-4 py-3",
+                  "flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-4 py-3",
                   fresh.length > 0 ? "bg-amber-500/10" : "bg-muted/40",
                 )}
               >
@@ -292,6 +301,7 @@ export function MyCarView() {
                     {fresh.length} new
                   </span>
                 )}
+                <WhatsAppCardLine whatsapp={data.whatsapp} onChange={load} />
               </div>
               <ul className="divide-y">
                 {data.messages.map((m) => (
@@ -302,10 +312,13 @@ export function MyCarView() {
                     />
                     <div className="min-w-0">
                       <p className={cn("text-pretty", isFresh(m) && "font-medium")}>{m.body}</p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {new Date(m.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
-                        {m.jobId && <> · Ref. {m.jobId}</>}
-                        {isFresh(m) && <span className="sr-only"> (new)</span>}
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                        <span>
+                          {new Date(m.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+                          {m.jobId && <> · Ref. {m.jobId}</>}
+                          {isFresh(m) && <span className="sr-only"> (new)</span>}
+                        </span>
+                        {data.whatsapp?.enabled && m.whatsappState === "sent" && <SentOnWhatsApp />}
                       </p>
                     </div>
                   </li>

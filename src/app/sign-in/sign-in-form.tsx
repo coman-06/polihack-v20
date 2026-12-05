@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { ArrowRight, CircleAlert, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { whatsapp, type WhatsAppStatus } from "@/components/whatsapp-toggle";
 import { cn } from "@/lib/utils";
 
 type As = "demo_customer" | "lead" | "mechanic" | "mechanic_radu";
@@ -109,10 +112,20 @@ export function SignInForm({ next }: { next: string }) {
   const [errors, setErrors] = useState<Errors>({});
   const formRef = useRef<HTMLFormElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
+  const termsRef = useRef<HTMLSpanElement>(null);
+  const [terms, setTerms] = useState(false);
+  const [termsError, setTermsError] = useState(false);
+  // The WhatsApp box shows only when the workshop has bought the add-on; until we know, or if we can't ask, it stays hidden.
+  const [wa, setWa] = useState<WhatsAppStatus | null>(null);
+  const [wantsWa, setWantsWa] = useState(false);
 
   useEffect(() => {
     if (error) alertRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [error]);
+
+  useEffect(() => {
+    whatsapp().then(setWa, () => setWa(null));
+  }, []);
 
   async function signIn(body: Record<string, unknown>, fallback: string) {
     const where = body.as === "new_customer" ? "form" : "demo";
@@ -160,9 +173,14 @@ export function SignInForm({ next }: { next: string }) {
       if (msg) found[name] = msg;
     }
     setErrors(found);
+    setTermsError(!terms);
     const firstBad = FIELDS.find(({ name }) => found[name]);
     if (firstBad) {
       formRef.current?.querySelector<HTMLInputElement>(`[name="${firstBad.name}"]`)?.focus();
+      return;
+    }
+    if (!terms) {
+      termsRef.current?.focus();
       return;
     }
     signIn(
@@ -175,12 +193,14 @@ export function SignInForm({ next }: { next: string }) {
         model: f.get("model"),
         year: Number(f.get("year")),
         plate: f.get("plate"),
+        acceptTerms: terms,
+        whatsapp: Boolean(wa?.enabled && wantsWa),
       },
       "/assistant",
     );
   }
 
-  const badCount = Object.values(errors).filter(Boolean).length;
+  const badCount = Object.values(errors).filter(Boolean).length + (termsError ? 1 : 0);
 
   return (
     <div className="flex flex-col gap-14">
@@ -246,7 +266,8 @@ export function SignInForm({ next }: { next: string }) {
           </h2>
           <p className="flex items-start gap-2 text-sm text-pretty text-muted-foreground">
             <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
-            Use made-up details: this is a demo. The AI assistant never sees your name, phone, email or plate.
+            Use made-up details: this is a demo. The AI assistant never sees your name, email or plate. It sees your
+            phone number only if you turn on WhatsApp updates and confirm them.
           </p>
         </header>
 
@@ -291,7 +312,65 @@ export function SignInForm({ next }: { next: string }) {
               );
             })}
 
-            <div className="flex flex-col gap-3 pt-1 sm:col-span-2">
+            <div className="flex flex-col gap-4 border-t pt-4 sm:col-span-2">
+              <div className="flex flex-col gap-1">
+                <label className="flex cursor-pointer items-start gap-3 text-sm max-sm:min-h-11 max-sm:py-1.5">
+                  <Checkbox
+                    ref={termsRef}
+                    name="acceptTerms"
+                    checked={terms}
+                    onCheckedChange={(v) => {
+                      setTerms(v);
+                      if (v) setTermsError(false);
+                    }}
+                    aria-invalid={termsError || undefined}
+                    aria-describedby={termsError ? "signup-terms-error" : undefined}
+                    className="mt-0.5"
+                  />
+                  <span className="text-pretty">
+                    I accept the{" "}
+                    <Link
+                      href="/terms"
+                      target="_blank"
+                      className="rounded-sm font-medium underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      terms and privacy notice
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </Link>
+                  </span>
+                </label>
+                {termsError && (
+                  <p id="signup-terms-error" className="flex items-start gap-1.5 pl-7 text-sm text-red-700 dark:text-red-300">
+                    <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                    Accept the terms to create an account.
+                  </p>
+                )}
+              </div>
+
+              {wa?.enabled && (
+                <div className="flex flex-col gap-1">
+                  <label className="flex cursor-pointer items-start gap-3 text-sm max-sm:min-h-11 max-sm:py-1.5">
+                    <Checkbox
+                      name="whatsapp"
+                      checked={wantsWa}
+                      onCheckedChange={setWantsWa}
+                      aria-describedby="signup-whatsapp-help"
+                      className="mt-0.5"
+                    />
+                    <span className="text-pretty">
+                      <span className="font-medium">Send me WhatsApp updates about my repair.</span>{" "}
+                      <span className="text-muted-foreground">Optional</span>
+                    </span>
+                  </label>
+                  <p id="signup-whatsapp-help" className="pl-7 text-sm text-pretty text-muted-foreground">
+                    We&apos;ll send a WhatsApp message to the number above asking you to confirm. After you confirm, our AI
+                    assistant uses that number to send your updates. You can stop any time from your account or from any
+                    message.
+                    {wa.trialOnly && " WhatsApp updates are in a trial: only the workshop's test phone receives them."}
+                  </p>
+                </div>
+              )}
+
               {error?.where === "form" && <Problem message={error.message} alertRef={alertRef} />}
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
                 <Button type="submit" size="lg" className="h-11 w-full gap-2 sm:h-10 sm:w-auto">
