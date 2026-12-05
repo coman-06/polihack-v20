@@ -2,7 +2,7 @@
 
 Issue #30. **5 minutes of pitch, then 2 minutes of questions.** This file is the deck's content, ready to paste: for each slide, the title, the on-slide text, the speaker notes and the visual. The slides themselves get built from it, with the screenshots listed at the end.
 
-**Timing: 13 slides, 4:45 planned (285 s), about 4:47 estimated read-aloud.** The estimate counts the speaker notes' words (717 since #164, without the source brackets) at 150 words a minute. Recounted for #95: the "Claude Code for the workshop" line on slides 3 and 6 and the parts update on slide 13 were paid for by shorter notes on those same slides. Slide 11 (the competition) was added on Dec 5 and paid for by shorter notes on slides 6, 9 and 12, so the total didn't grow. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
+**Timing: 15 slides (13, plus 2b and 9b from #169), 4:55 planned (295 s), about 4:53 estimated read-aloud.** The estimate counts the speaker notes' words (733 since #169, without the source brackets) at 150 words a minute. #169 added slides 2b (jobs to be done) and 9b (opportunity solution tree), 10 s each, mostly read off the slide; slides 2 and 9 gave up 5 s each to pay for them. Recounted for #95: the "Claude Code for the workshop" line on slides 3 and 6 and the parts update on slide 13 were paid for by shorter notes on those same slides. Slide 11 (the competition) was added on Dec 5 and paid for by shorter notes on slides 6, 9 and 12, so the total didn't grow. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
 
 Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`validation.md`](validation.md), [`triage-eval.md`](triage-eval.md), [`brief.md`](brief.md), [`demo-script.md`](demo-script.md), [`README.md`](../README.md), `src/lib/capabilities.ts`, [`how-it-works.md`](how-it-works.md), [`capabilities.md`](capabilities.md) and the live site. The source of each number is in brackets after it in the speaker notes; take the brackets out when you speak.
 
@@ -10,7 +10,7 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 **Our position in one line** (say it the same way everywhere): *Claude Code, but for the auto workshop: an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo. AI receptionists answer the phone for a shop that has staff behind it; we are the front desk for a workshop that has none, and we re-plan the day when it falls apart.* Three things no competitor we found has together: the diagnosis rule built in for every workshop and measured, the re-plan with the lead mechanic's approval, and a model that never receives a customer's name or number. Slide 11 and [`market.md`](market.md) §4 have the comparison.
 
-**Placeholders:** slide 9 has two lines marked _to fill_ for Saturday's workshop interviews and driver survey. Fill them from [`validation.md`](validation.md) section 3.4. If the numbers aren't in by Sunday 12:30, delete those lines; never put a made-up number on a slide.
+**Placeholders:** slides 2b and 9b have evidence cells marked _to fill_; never fill them with a guess. Slide 9 has two lines marked _to fill_ for Saturday's workshop interviews and driver survey. Fill them from [`validation.md`](validation.md) section 3.4. If the numbers aren't in by Sunday 12:30, delete those lines; never put a made-up number on a slide.
 
 ---
 
@@ -27,16 +27,34 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 ---
 
-## 2. Who has this problem (20 s)
+## 2. Who has this problem (15 s)
 
 **On slide:**
 > **20,848** repair businesses in Romania. **3 people** each, on average.
 > **8.8 million** cars, **15.6 years** old on average.
 
 **Speaker notes:**
-"In Romania it's worse: there are 20,848 repair businesses, three people each on average [Eurostat 2024; `market.md` §1]. Nobody's job is the front desk. They service 8.8 million cars [DGPCI, end of 2025; `market.md` §1] that are 15.6 years old on average, against 12.7 in the EU [ACEA; `market.md` §1]. Old cars, small teams, and a phone, a notebook and WhatsApp to run the day."
+"In Romania it's worse: there are 20,848 repair businesses, three people each on average [Eurostat 2024; `market.md` §1]. Nobody's job is the front desk. They service 8.8 million cars, 15.6 years old on average [DGPCI, end of 2025; ACEA; `market.md` §1]. Old cars, small teams, and a phone, a notebook and WhatsApp to run the day."
 
 **Visual:** Two big numbers side by side. Under them, a row of three small icons drawn as shapes: phone, notebook, chat bubble ("how it's done today").
+
+---
+
+## 2b. Four jobs to be done (10 s)
+
+**On slide:** four rows, one per person. The evidence is small print under each job.
+
+| Who | The job, in their words | Evidence we have |
+| --- | --- | --- |
+| Driver with a vague symptom | "Help me get my car looked at without being guessed at or overcharged." | Domain experts (the judges, Fri Dec 4): an AI can misdiagnose from a description [`validation.md` §2.1]. Drivers: _to fill_ (survey Q4, mechanic's check vs an AI guess) [`validation.md` §3.4]. |
+| Driver with a known job | "I need a price and a slot before I drive in." | BMW Group Romania's service network: 65+ online bookings a day (a dealer network, not independents) [`validation.md` §2.2]. |
+| Mechanic | "Help me keep my day running when a lift goes down, without phoning every customer." | 3 people per repair business on average, 66% with 0–1 persons: nobody's job is the front desk [`validation.md` §2.2]. Re-plans a week: _to fill_ [`validation.md` §3.4]. |
+| Lead mechanic | "Help me approve changes in one place and undo them if they're wrong." | _to fill_ (interviews: trust 1–5, main worry) [`validation.md` §3.4]. |
+
+**Speaker notes:**
+"Four jobs, in their own words. Under each, our evidence, or 'to fill' [`validation.md` §2]."
+
+**Visual:** The table above, the job in large type, the evidence in small type. A _to fill_ cell stays visible as "to test" on the slide if the interviews don't fill it by Sunday 12:30.
 
 ---
 
@@ -120,16 +138,38 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 ---
 
-## 9. Validated with experts, workshops and a test (30 s)
+## 9. Validated with experts, workshops and a test (25 s)
 
 **On slide:**
 > Live test, 30 messages: **28/30** routed right, **4/4** safety cases to a mechanic, **0** diagnoses.
 > Workshops: _to fill_. Drivers: _to fill_.
 
 **Speaker notes:**
-"The design, with experts: your Friday feedback made 'never diagnose' a rule in our capability table. The product, with a test: thirty labelled messages through the live site, 28 routed correctly, all 4 safety cases and 4 traps sent to a mechanic, no diagnosis [`triage-eval.md`]; both misses were the agent asking which car. The problem, with people: _to fill: N workshops in Cluj, X minutes a day on the phone; n drivers, A% prefer a mechanic to an AI guess_ [`validation.md` §3.4]."
+"The design, with experts: your Friday feedback made 'never diagnose' a rule in our capability table. The product, with a test: thirty labelled messages through the live site, 28 routed correctly, all 4 safety cases and 4 traps sent to a mechanic, no diagnosis [`triage-eval.md`]. The problem, with people: _to fill: N workshops in Cluj, X minutes a day on the phone; n drivers, A% prefer a mechanic to an AI guess_ [`validation.md` §3.4]."
 
 **Visual:** Three columns, one big number each: "28/30", "4/4", "0". Under them the workshop and driver numbers once filled. Optional small screenshot S9 of the eval table in `docs/triage-eval.md` on GitHub.
+
+---
+
+## 9b. One outcome, four bets: the opportunity solution tree (10 s)
+
+**On slide:** a tree, top to bottom.
+
+**Outcome:** bookings and job updates handled without a front-desk advisor.
+
+| Opportunity | Solution (built) | Riskiest assumption | Its test |
+| --- | --- | --- | --- |
+| Missed calls; risky guesses about faults | The triage agent, with the diagnostic redirect | It sends every vague or risky problem to a mechanic and never diagnoses | **Done:** 30 labelled messages on the live site, 28/30 routed right, 4/4 safety cases and 4/4 traps to a mechanic, 0 diagnoses [`triage-eval.md`] |
+| Customers phoning to ask "is my car ready?" | My car's live timeline, fed by the mechanics' job updates in the chat | Drivers look at a page instead of phoning | **To test:** _to fill_ (interviews, driver survey) [`validation.md` §3.4] |
+| A broken lift wrecks the day | The re-plan, approved by the lead mechanic, with undo | A lead mechanic trusts a plan they approve change by change | **To test:** _to fill_ (interviews: trust 1–5, re-plans a week) [`validation.md` §3.4] |
+| Hours lost finding parts (the judges' suggestion, Fri Dec 4) | The parts finder: our stock, then second-hand ads | Second-hand ads find a usable part faster than phoning scrapyards | **To test** [`validation.md` §2.1] |
+
+Small print: "Built on few interviews: _to fill: N workshops_ [`validation.md` §3.4]."
+
+**Speaker notes:**
+"One outcome, four bets. The riskiest, no diagnosis, is tested; the others rest on few interviews so far [`triage-eval.md`; `validation.md` §3.4]."
+
+**Visual:** The outcome as a box at the top, four branches, each ending in its test. The tested branch in green, the others marked "to test".
 
 ---
 

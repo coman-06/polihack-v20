@@ -21,7 +21,9 @@ Slides 2 and 4 serve two criteria each; the extra seconds in brackets are part o
 | Validation | 12.5% | **9 Validation**, plus the judges' feedback on 4 | 35 s (+10 s on 4) | 12–16% |
 | Market side | 12.5% | **10 Market and business model**, plus the market numbers on 2 | 35 s (+5 s on 2) | 12–14% |
 
-Validation and market each get a full slide, sized to their weight. Don't cut slides 9 and 10 to save time; cut words from slides 3 and 7 instead.
+Validation and market each get a full slide, sized to their weight. Don't cut slides 9 and 10 to save time; cut words from slides 3 and 7 instead. The deck's slides 2b (jobs to be done) and 9b (opportunity solution tree), added in #169, serve pitch and validation; they are in [`pitch-deck.md`](pitch-deck.md) and below.
+
+**The three checks, in one line:** desirability is the interviews (_to fill_, [`validation.md`](validation.md) §3.4); feasibility is the live demo and the eval (28/30 routed right, 0 diagnoses, [`triage-eval.md`](triage-eval.md)); viability is the pricing, 249, 499 or 899 RON a month with the AI at about 2% of it ([`market.md`](market.md) §3).
 
 ## The four mandatory requirements, and where they appear
 
@@ -60,6 +62,17 @@ Validation and market each get a full slide, sized to their weight. Don't cut sl
 **Speaker note:** "Old cars, small workshops, no receptionist: this is how it's done conventionally, a mechanic doing the front desk's job between repairs."
 
 **Covers:** Purpose (how it is solved conventionally); Market side (the size of the problem).
+
+### 2b. Jobs to be done (10 s, deck slide 2b)
+
+**Headline:** Four people, four jobs, in their own words, each with the evidence we have.
+
+- **Driver with a vague symptom:** "Help me get my car looked at without being guessed at or overcharged." Evidence: the judges' feedback, an AI can misdiagnose from a description ([`validation.md`](validation.md) §2.1); drivers: _to fill_ (survey Q4).
+- **Driver with a known job:** "I need a price and a slot before I drive in." Evidence: BMW Group Romania's network, 65+ online bookings a day, dealer data ([`validation.md`](validation.md) §2.2).
+- **Mechanic:** "Help me keep my day running when a lift goes down, without phoning every customer." Evidence: 3 people per repair business, 66% with 0–1 persons ([`validation.md`](validation.md) §2.2); re-plans a week: _to fill_.
+- **Lead mechanic:** "Help me approve changes in one place and undo them if they're wrong." Evidence: _to fill_ (interviews: trust, main worry).
+
+**Covers:** Pitch (the users); Validation (what we know and what we don't).
 
 ### 3. Our solution: the agent is the front desk (30 s)
 
@@ -115,7 +128,7 @@ Validation and market each get a full slide, sized to their weight. Don't cut sl
 
 - **AG-UI** (via CopilotKit): streams the agent's messages and tool calls to the browser, so you see each step, and pauses the run on the approval card until the lead mechanic decides.
 - **A2UI:** the agent composes UI from a catalog we control (a JobCard plus basic rows, text and buttons); a button press returns to the agent as the user's choice.
-- MCP Apps: only if we ship it by the deadline; otherwise not claimed. We don't use A2A, because there is one agent and nothing for it to talk to.
+- No A2A and no MCP Apps: our two agents (front desk and workshop) never talk to each other, and our cards are our own components or A2UI from our catalog, not UI served by an MCP server (qa-bank Q4). A2A is the route to a parts supplier's agent later.
 
 **Speaker note:** "AG-UI is the wire between agent and interface; A2UI is the agent's vocabulary of components, limited to the ones we allow."
 
@@ -144,7 +157,22 @@ Four columns, one number each (built from [`validation.md`](validation.md) secti
 - **Failsafe test (done):** 30 labelled messages through the live front desk on Claude Haiku 5.5: **28/30 routed correctly, 4/4 safety cases and 4/4 traps sent to a mechanic, 0 diagnoses.** Both misses were safe: the customer named a car that isn't on their account, and the agent asked which car before booking.
 - Bottom line: one quote from a workshop owner, with consent, attributed by role only.
 
-**Speaker note:** "We didn't just ask whether people like the idea: workshop owners told us how many minutes the phone costs them, and we tested the rule you gave us on thirty real messages; it never sent a safety case to a booking."
+**Speaker note (until the interviews are in, use only the failsafe sentence):** "We didn't just ask whether people like the idea: workshop owners told us how many minutes the phone costs them, and we tested the rule you gave us on thirty real messages; it never sent a safety case to a booking."
+
+**Covers:** Validation.
+
+### 9b. Opportunity solution tree (10 s, deck slide 9b)
+
+**Headline:** One outcome, four bets, each with its riskiest assumption and its test.
+
+- **Outcome:** bookings and job updates handled without a front-desk advisor.
+- **Opportunities:** missed calls; customers phoning to ask "is my car ready?"; a broken lift wrecks the day; risky guesses about faults.
+- **Solutions, with the riskiest assumption and its test:**
+  - The triage agent with the diagnostic redirect: "it never diagnoses and sends every risky problem to a mechanic". **Tested:** the 30-message eval, 28/30 routed right, 0 diagnoses, 0 dangerous misses ([`triage-eval.md`](triage-eval.md)).
+  - My car's live timeline, with the mechanics' job updates from the chat: "drivers look instead of phoning". **To test** (interviews, survey: _to fill_).
+  - The re-plan with approval and undo: "a lead mechanic trusts a plan they approve". **To test** (interviews: trust, re-plans a week: _to fill_).
+  - The parts finder: "second-hand ads beat phoning scrapyards". **To test.**
+- **Say it plainly:** the tree is built on few interviews (_to fill: N_; [`validation.md`](validation.md) §3.4 has none recorded yet), desk research and the judges' feedback.
 
 **Covers:** Validation.
 
@@ -204,7 +232,7 @@ The server checks every proposed change against mechanics' skills and shifts, li
 The workshop still works by hand: the lead mechanic has every capability the agent has, without needing approval. The app falls back to the demo data so no screen is ever blank.
 
 **10. Why AG-UI and A2UI and not A2A?**
-We have one agent serving people, so the protocols that matter are agent-to-interface ones: AG-UI for the live stream and the approval pause, A2UI for the cards the agent draws. A2A connects agents to other agents; we'd add it when the parts finder talks to a supplier's agent.
+Our two agents, the front desk and the workshop agent, serve different people and never talk to each other, so the protocols that matter are agent-to-interface ones: AG-UI for the live stream and the approval pause, A2UI for the cards the agent draws. A2A connects agents to other agents; we'd add it when the parts finder talks to a supplier's agent. MCP Apps serve UI from an MCP server in an iframe; our cards are our own components or A2UI from our catalog (qa-bank Q4).
 
 **11. What if the lead mechanic is the one who's absent?**
 Today the re-plan waits for their approval, which is the safe failure: nothing changes without a human. The fix is a named deputy approver, which is one row in the capability table.
@@ -238,7 +266,7 @@ Some claims depend on work that isn't on `main` yet. Before the deck is built, c
 - [ ] A mechanic reporting a disruption in the app (slide 5)
 - [ ] Ownership taken from the session, not from the agent's arguments (Q3); see the capability review in `docs/research.md`
 - [ ] Personal data typed into the problem description stripped before it reaches the model (slide 8, Q5); flagged as the biggest GDPR gap in `docs/research.md`
-- [ ] MCP Apps shipped or not (slide 7)
+- [x] MCP Apps shipped or not (slide 7): not used, and not claimed (qa-bank Q4)
 - [ ] The Supabase project's region is the EU (slide 8)
 - [ ] The fallback to demo data when the AI call fails (Q9)
 - [ ] Team names and contributions for the team slide (slide 13 of the deck; each member explains their own part, Art. 6.2)
