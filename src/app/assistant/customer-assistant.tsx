@@ -10,6 +10,13 @@ import { CHAT_MESSAGE_VIEW } from "./chat-slots";
 // The one-click starters are CopilotKit suggestions, registered once in
 // src/components/agent-tools/customer-frontend-tools.tsx; the chat shows them before the first message.
 
+/**
+ * CopilotKit draws the composer's send and attach buttons at 36 px and the suggestion pills at 28 px:
+ * 44 px on a phone. Also used by My car's chat panel.
+ */
+export const CHAT_TOUCH =
+  "max-sm:[&_button[aria-label='Send_message']]:size-11 max-sm:[&_button[aria-label='Add_attachments']]:size-11 max-sm:[&_button[aria-label='Stop_generating']]:size-11 max-sm:[&_[data-slot=suggestion-pill]]:min-h-11 max-sm:[&_[data-slot=suggestion-pill]]:px-3.5";
+
 const PROMISES = [
   { icon: Tag, text: "Jobs from our price list get a price and a slot" },
   { icon: Stethoscope, text: "Anything else goes to a mechanic, no guessing" },
@@ -40,7 +47,7 @@ export function CustomerAssistant({ firstName }: { firstName: string }) {
         </ul>
       </header>
 
-      <div ref={chatRef} className={CHAT_FRAME}>
+      <div ref={chatRef} className={cn(CHAT_FRAME, CHAT_TOUCH)}>
         <ConnectionNotice fallback="You can still see your bookings on My car; try again in a moment." />
         <CopilotChat
           agentId={FRONTDESK}

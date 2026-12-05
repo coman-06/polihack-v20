@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { ArrowRight, Bot, Car, CircleAlert, Eye, RotateCcw, Settings2 } from "lucide-react";
 import { AgentModeToggle } from "@/components/agent-mode-toggle";
 import { DemoResetButton } from "@/components/demo-reset-button";
 import { SignOutButton } from "@/components/sign-out-button";
 import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { db } from "@/lib/db";
 import { currentUser, type SessionUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -73,7 +75,12 @@ export default async function AccountPage() {
         </div>
       </section>
 
-      {user.role === "customer" && user.customerId && <CarsSection customerId={user.customerId} />}
+      {user.role === "customer" && user.customerId && (
+        // The cars come from the database: the rest of the page shows at once, the list when it's there.
+        <Suspense fallback={<CarsLoading />}>
+          <CarsSection customerId={user.customerId} />
+        </Suspense>
+      )}
       {user.role === "mechanic" && <NextStep href="/workshop" label="Open the workshop board" />}
       {user.role === "lead" && <DemoSettings />}
     </main>
@@ -145,6 +152,26 @@ async function CarsSection({ customerId }: { customerId: NonNullable<SessionUser
           <NextStep href="/my-car" label="See your bookings on My car" />
         </>
       )}
+    </section>
+  );
+}
+
+function CarsLoading() {
+  return (
+    <section aria-labelledby="cars-title" aria-busy="true" className="flex flex-col gap-3">
+      <header className="flex flex-col gap-0.5">
+        <h2 id="cars-title" className="text-lg font-semibold tracking-tight">
+          Your cars
+        </h2>
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading your cars…
+        </p>
+      </header>
+      <div aria-hidden className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3">
+        <Skeleton className="size-5 rounded" />
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="ml-auto h-6 w-24 rounded-md" />
+      </div>
     </section>
   );
 }

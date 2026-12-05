@@ -163,7 +163,7 @@ Where in the code: [`src/lib/scripted-agent.ts`](../src/lib/scripted-agent.ts) �
 
 Who may do what (customer, mechanic, lead mechanic, agent) lives in a single file. The API routes and the agent's write tools call its `check()`, so what judges read is what runs.
 
-**18 capabilities. For the agent:** 2 allowed · 5 need a person's approval · 11 never allowed. The full table is in [`capabilities.md`](capabilities.md).
+**18 capabilities. For the agent:** 2 allowed · 7 need a person's approval · 9 never allowed. The full table is in [`capabilities.md`](capabilities.md).
 
 **Every rule links to the code that enforces it.** [How each rule is enforced](capabilities.md#how-each-rule-is-enforced) says what stops people and what stops the agent for each capability, with links to the functions. Its Try it steps break one rule live: ask the workshop agent to lower an accepted estimate, and the server refuses and logs it under Refused.
 

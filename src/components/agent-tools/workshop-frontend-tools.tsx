@@ -130,6 +130,7 @@ const LEAD_SUGGESTIONS: Suggestion[] = [
 ];
 
 const MECHANIC_SUGGESTIONS: Suggestion[] = [
+  { title: "I started my next job", message: "I started my next job." },
   { title: "Lift 3 is out of service today", message: "Lift 3 is out of service today. Re-plan the jobs on it." },
   { title: "Read the tester for my current job", message: "Read the tester for my current job." },
   { title: "Find a second-hand part for my next job", message: "Find a second-hand part for my next job." },

@@ -40,7 +40,7 @@ export function LiveTimeline({ className }: { className?: string }) {
                 <span
                   className={cn(
                     "relative grid size-8 shrink-0 place-items-center rounded-full border bg-background",
-                    latest && "border-amber-600/40 bg-amber-50 text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300",
+                    latest && "border-brand-accent/40 bg-brand-tint text-brand-tint-ink",
                   )}
                 >
                   <Icon aria-hidden className="size-4" />
@@ -49,7 +49,7 @@ export function LiveTimeline({ className }: { className?: string }) {
                   <p className={cn("text-sm text-pretty", latest && "font-medium")}>
                     {text}
                     {latest && (
-                      <span className="ml-2 inline-flex items-center rounded-full bg-amber-400 px-1.5 py-px align-[0.1em] text-[0.6875rem] font-medium text-amber-950">
+                      <span className="ml-2 inline-flex items-center rounded-full bg-brand-accent px-1.5 py-px align-[0.1em] text-[0.6875rem] font-medium text-brand-accent-ink">
                         Latest
                       </span>
                     )}
