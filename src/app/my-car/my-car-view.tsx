@@ -122,8 +122,12 @@ export function MyCarView() {
       return () => clearTimeout(t);
     }
     if (!opener.current) return;
-    if (opener.current.isConnected) opener.current.focus();
+    const back = opener.current;
     opener.current = null;
+    // "Ask for another time" is disabled while the agent answers (or gone after a cancel) and can't take
+    // the focus: the chat's own button can.
+    if (back.isConnected && !back.matches(":disabled")) back.focus();
+    else sidebarRef.current?.querySelector<HTMLElement>("[data-slot=chat-toggle-button]")?.focus();
   }, [chatOpen]);
 
   // Never shows the raw error: a friendly message for each kind of failure.
