@@ -12,8 +12,9 @@ export const metadata: Metadata = {
 };
 
 // Text links on the white sections: dark ink, an amber underline that fills on hover.
+// min-h-11 gives a 44 px tap target; the negative margin keeps the layout unchanged.
 const inlineLink =
-  "inline-flex items-center gap-1.5 rounded-sm font-medium underline decoration-amber-500 decoration-2 underline-offset-[6px] outline-none transition-colors hover:decoration-foreground focus-visible:ring-3 focus-visible:ring-ring/50";
+  "-my-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-sm font-medium underline decoration-amber-500 decoration-2 underline-offset-[6px] outline-none transition-colors hover:decoration-foreground focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export default function Home() {
   return (
@@ -32,7 +33,7 @@ export default function Home() {
               <div className="flex flex-col items-start gap-4 pt-1 sm:flex-row sm:items-center sm:gap-6 lg:flex-col lg:items-start lg:gap-4 xl:flex-row xl:items-center xl:gap-6">
                 <Link
                   href="/assistant"
-                  className="group inline-flex h-14 items-center gap-2.5 rounded-full whitespace-nowrap bg-amber-950 pr-5 pl-6 text-base font-medium text-amber-50 shadow-[0_10px_24px_-10px_oklch(0.28_0.07_46/0.7)] outline-none transition-[background-color,box-shadow,translate] hover:bg-amber-900 hover:shadow-[0_14px_28px_-10px_oklch(0.28_0.07_46/0.75)] focus-visible:ring-4 focus-visible:ring-amber-950/35 active:translate-y-px"
+                  className="group inline-flex h-14 items-center gap-2.5 rounded-full whitespace-nowrap bg-amber-950 pr-5 pl-6 text-base font-medium text-amber-50 shadow-[0_10px_24px_-10px_oklch(0.28_0.07_46/0.7)] outline-none transition-[background-color,box-shadow,translate] hover:bg-amber-900 hover:shadow-[0_14px_28px_-10px_oklch(0.28_0.07_46/0.75)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-amber-950 focus-visible:outline-solid active:translate-y-px"
                 >
                   Describe your car problem
                   <ArrowRight
@@ -42,7 +43,7 @@ export default function Home() {
                 </Link>
                 <Link
                   href="/my-car"
-                  className="rounded-sm text-base font-medium whitespace-nowrap underline decoration-amber-950/35 decoration-2 underline-offset-[6px] outline-none transition-colors hover:decoration-amber-950 focus-visible:ring-3 focus-visible:ring-amber-950/35"
+                  className="-mx-1.5 -my-2.5 inline-flex min-h-11 items-center rounded-md px-1.5 text-base font-medium whitespace-nowrap underline decoration-amber-950/35 decoration-2 underline-offset-[6px] outline-none transition-colors hover:decoration-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-950 focus-visible:outline-solid"
                 >
                   Already booked? Follow your car
                 </Link>
@@ -94,7 +95,7 @@ export default function Home() {
             Workshop staff?{" "}
             <Link
               href="/workshop"
-              className="rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="-my-3 inline-flex min-h-11 items-center rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               Open the workshop board
             </Link>
