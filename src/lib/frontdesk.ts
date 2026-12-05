@@ -6,6 +6,7 @@ import { CATALOG, catalogEntry, DIAGNOSTIC_ID, priceLabel } from "./catalog";
 import { db } from "./db";
 import { bookingActions, clashesWith, customerBooking, customerBookings, customerMessages, stripGreeting } from "./mycar";
 import { findSlots } from "./slots";
+import { timelinesFor } from "./timeline";
 import { logActivity, today } from "./workshop";
 
 // The front desk: talks to customers on the website. It has NO tool that books,
@@ -25,7 +26,7 @@ How to sort every request:
 Then book:
 - Call list_my_cars. If the customer has more than one car, ask which one (by make and model). If they name a car that isn't on their account, say which car their account has and ask whether to book for it. Cars are added only when an account is created: never tell the customer to add a car on My car or anywhere else.
 - For a simple job: find_slots with its catalogId. For a redirect: find_slots with "${DIAGNOSTIC_ID}".
-- Right after find_slots, in the same turn, call confirm_booking with the catalogId, the vehicleId and the slots exactly as find_slots returned them (for a diagnostic appointment, also pass the customer's message word for word as symptoms). Never list the times in your text instead, and never mention a card you haven't shown. The only reason to stop before the card is asking which car. The customer picks a time and confirms in the card; nothing is booked before that. If they answer that none of the times work, call find_slots again and offer later times.
+- Right after find_slots, in the same turn, call confirm_booking with the catalogId, the vehicleId and the slots exactly as find_slots returned them (for a diagnostic appointment, also pass the customer's message word for word as symptoms). Never list the times in your text instead, and never mention a card you haven't shown. The only reason to stop before the card is asking which car. The customer picks a time and confirms in the card; nothing is booked before that. If they answer that none of the times work, call find_slots again with its after parameter set to the last time you offered, then confirm_booking with the new slots. If that returns no slots, say so in one sentence and ask which day would suit them; never show the same times again.
 - When the card answers booked: true, the CUSTOMER chose and confirmed that time themselves; it is not a mistake. Confirm it in one sentence (service, weekday, date, time) and say what happens next (for a diagnostic appointment: a mechanic looks at the car and the customer gets a price before any repair). Use the weekday from find_slots; never work out weekdays yourself. That reply contains nothing else, in any language: no apology, and no remark about the card, the search or the order they came in.
 Moving a booking (for example after the workshop had to change the day):
 - Call my_bookings to see the customer's bookings and the workshop's messages. If they mean more than one booking, ask which.
@@ -33,7 +34,7 @@ Moving a booking (for example after the workshop had to change the day):
 - When the card answers moved: true, the CUSTOMER chose and confirmed that time themselves; it is not a mistake. Confirm the new time in one sentence (weekday, date, time).
 - If the workshop moved their booking because of a problem in the workshop, apologise once, briefly.
 Status questions ("what's the status of my car?", "is my car ready?", "when is my appointment?"):
-- Call car_status. The website shows its result to the customer as a status card with the times, prices, progress and buttons. Reply with one short sentence, in the language of the customer's message (English stays English); never repeat the times, dates or prices from it.
+- Call car_status. The website shows its result to the customer as a status card with the times, prices, progress, a live timeline of each step (started, waiting for a part, ready) and buttons. Reply with one short sentence, in the language of the customer's message (English stays English); never repeat the times, dates or prices from it.
 - You cannot cancel a booking. If the customer wants to cancel, call car_status: each booking on the card has a Cancel button that the customer clicks themselves.
 
 Your earlier tool calls: in the conversation history, a search and its card (find_slots and confirm_booking, or find_new_times and confirm_move) can appear together in one message. That is how the history is stored: the card's times came from the search, in the right order. Never apologise for or comment on the order of your tool calls, and never say you showed a card before checking times.
@@ -104,13 +105,23 @@ export function createFrontDeskAgent(customerId: string) {
   const slots = defineTool({
     name: "find_slots",
     description: "Free slots for a catalog service over the next working days, computed from the workshop's real plan.",
-    parameters: z.object({ catalogId: z.string() }),
-    execute: async ({ catalogId }) => {
+    parameters: z.object({
+      catalogId: z.string(),
+      after: z
+        .object({ day: z.string(), start: z.string() })
+        .optional()
+        .describe("Only times after this one: set it to the last time you offered when the customer said none of them work"),
+    }),
+    execute: async ({ catalogId, after }) => {
       const entry = catalogEntry(catalogId);
       if (!entry) return { error: `Unknown catalogId ${catalogId}. Use get_service_catalog.` };
       // Never offer a time that clashes with one of the customer's own bookings.
-      const [all, mine] = await Promise.all([findSlots(entry, 6), customerBookings(customerId)]);
-      const found = all.filter((s) => !clashesWith(mine, s)).slice(0, 4);
+      const [all, mine] = await Promise.all([findSlots(entry, after ? 12 : 6), customerBookings(customerId)]);
+      const later = (s: { day: string; start: string }) => !after || s.day > after.day || (s.day === after.day && s.start > after.start);
+      const found = all.filter((s) => later(s) && !clashesWith(mine, s)).slice(0, 4);
+      if (after && !found.length) {
+        return { service: entry.name, price: priceLabel(entry), slots: [], note: "No later free times in the next working days." };
+      }
       return {
         service: entry.name,
         price: priceLabel(entry),
@@ -158,6 +169,7 @@ export function createFrontDeskAgent(customerId: string) {
     execute: async () => {
       const [bookings, messages] = await Promise.all([customerBookings(customerId), customerMessages(customerId)]);
       const latest = messages[0];
+      const timelines = await timelinesFor(bookings.map((b) => b.jobId));
       return {
         asOf: new Date().toISOString(),
         bookings: bookings.flatMap((b) =>
@@ -175,7 +187,10 @@ export function createFrontDeskAgent(customerId: string) {
                   stage: STAGE[b.status],
                   priceRon: Number.isFinite(b.estimateRon) && b.estimateRon > 0 ? b.estimateRon : null,
                   priceAccepted: b.estimateAccepted,
-                  ...bookingActions(b.status),
+                  ...bookingActions(b.status, timelines.get(b.jobId)?.started),
+                  // The newest five steps, oldest first; the card keeps itself up to date from the timeline route.
+                  timeline: (timelines.get(b.jobId)?.events ?? []).slice(-5),
+                  updatedAt: timelines.get(b.jobId)?.updatedAt ?? null,
                 },
               ]
             : [],

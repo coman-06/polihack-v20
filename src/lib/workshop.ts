@@ -843,10 +843,19 @@ async function queueMessage(jobId: string, draft: string): Promise<string | null
   return error || !row ? null : (row.id as string);
 }
 
-export type JobStatus = "scheduled" | "in_progress" | "done";
+export type JobStatus = "scheduled" | "in_progress" | "waiting_parts" | "done";
 
-/** A job's status moves one step at a time along this line, forward or back. */
-const STATUS_STEPS: readonly JobStatus[] = ["scheduled", "in_progress", "done"];
+/**
+ * The steps a job's status may take, forward or back, one at a time:
+ * scheduled <-> in_progress <-> done, and "waiting for parts" either before work
+ * starts (scheduled <-> waiting_parts) or as a pause (in_progress <-> waiting_parts).
+ */
+const STATUS_NEXT: Record<string, readonly JobStatus[]> = {
+  scheduled: ["in_progress", "waiting_parts"],
+  waiting_parts: ["in_progress", "scheduled"],
+  in_progress: ["scheduled", "waiting_parts", "done"],
+  done: ["in_progress"],
+};
 
 const STATUS_WORDS: Record<string, string> = {
   scheduled: "not started",
@@ -867,6 +876,7 @@ export async function setJobStatus(
   jobId: string,
   status: JobStatus,
   user: { role: Role; mechanicId?: string },
+  note?: string,
 ): Promise<{ ok: true } | { ok: false; reason: string; code: number }> {
   const { data: job, error } = await db()
     .from("jobs")
@@ -881,24 +891,33 @@ export async function setJobStatus(
     return { ok: false, reason: perm.reason, code: 403 };
   }
 
-  const from = STATUS_STEPS.indexOf(job.status as JobStatus);
-  const to = STATUS_STEPS.indexOf(status);
   const word = (s: string) => STATUS_WORDS[s] ?? s;
-  if (from === -1) return { ok: false, reason: `${jobId} is ${word(job.status)}, so its status can't be changed here.`, code: 409 };
-  if (from === to) return { ok: false, reason: `${jobId} is already ${word(status)}.`, code: 409 };
-  if (Math.abs(to - from) !== 1) {
+  const next = STATUS_NEXT[job.status];
+  if (!next) return { ok: false, reason: `${jobId} is ${word(job.status)}, so its status can't be changed here.`, code: 409 };
+  if (job.status === status) return { ok: false, reason: `${jobId} is already ${word(status)}.`, code: 409 };
+  if (!next.includes(status)) {
     return { ok: false, reason: `${jobId} is ${word(job.status)}: a job moves one step at a time, so it can't go straight to ${word(status)}.`, code: 409 };
+  }
+  // Which part it waits for, in a few words; it shows in the customer's timeline.
+  const part = status === "waiting_parts" && note ? note.trim().replace(/\s+/g, " ").slice(0, 80) : "";
+  if (part && containsPersonalData(part)) {
+    return { ok: false, reason: "Write only which part it's waiting for, without names or phone numbers.", code: 400 };
   }
 
   // Only from the status we checked: a second click a moment later gets a 409, not a double step.
   const { data: saved, error: e2 } = await db().from("jobs").update({ status }).eq("id", jobId).eq("status", job.status).select("id");
   if (e2) return { ok: false, reason: "Could not save the status.", code: 500 };
   if (!saved?.length) return { ok: false, reason: `${jobId} changed a moment ago. Refresh and try again.`, code: 409 };
-  await logActivity({ actor: user.role, action: "update_job_status", target: jobId, allowed: true, detail: `${job.status} -> ${status}` });
+  await logActivity({ actor: user.role, action: "update_job_status", target: jobId, allowed: true, detail: `${job.status} -> ${status}${part ? `: ${part}` : ""}` });
 
   const car = (job as unknown as { vehicle: { make: string; model: string } }).vehicle;
   if (status === "done") {
     await queueMessage(jobId, `Hello {{customer_name}}, your ${car.make} ${car.model} is ready for pickup.`);
+  } else if (status === "waiting_parts") {
+    await queueMessage(
+      jobId,
+      `Hello {{customer_name}}, your ${car.make} ${car.model} is waiting for a part${part ? ` (${part})` : ""}. We'll carry on as soon as it arrives; you can follow it on My car.`,
+    );
   } else if (job.status === "done") {
     const { data: withdrawn, error: e3 } = await db()
       .from("messages_outbox")
@@ -911,6 +930,40 @@ export async function setJobStatus(
       await queueMessage(jobId, `Hello {{customer_name}}, sorry, your ${car.make} ${car.model} is not ready yet after all. We'll message you as soon as it is.`);
     }
   }
+  return { ok: true };
+}
+
+/**
+ * The job's mechanic (or the lead mechanic) writes the customer a short update
+ * ("Found worn front pads, replacing them now"). It shows in the customer's live
+ * timeline and as a workshop message. People write these, never the agent.
+ */
+export async function addJobNote(
+  jobId: string,
+  text: string,
+  user: { role: Role; mechanicId?: string },
+): Promise<{ ok: true } | { ok: false; reason: string; code: number }> {
+  const clean = text.trim().replace(/\s+/g, " ");
+  if (!clean) return { ok: false, reason: "Write the update first.", code: 400 };
+  if (clean.length > 200) return { ok: false, reason: "Keep the update under 200 characters.", code: 400 };
+  const { data: job, error } = await db()
+    .from("jobs")
+    .select("id, mechanic_id, status, vehicle:vehicles(make, model)")
+    .eq("id", jobId)
+    .maybeSingle();
+  if (error || !job) return { ok: false, reason: `No job ${jobId}.`, code: 404 };
+  const perm = check(user.role, "job.note", { own: job.mechanic_id === user.mechanicId });
+  if (!perm.ok) {
+    await logActivity({ actor: user.role, action: "job_note", target: jobId, allowed: false, detail: perm.reason });
+    return { ok: false, reason: perm.reason, code: 403 };
+  }
+  if (job.status === "cancelled") return { ok: false, reason: `${jobId} is cancelled.`, code: 409 };
+  if (containsPersonalData(clean)) {
+    return { ok: false, reason: "Leave out names, phone numbers, emails and plates: the update is about the car.", code: 400 };
+  }
+  await logActivity({ actor: user.role, action: "job_note", target: jobId, allowed: true, detail: clean });
+  const car = (job as unknown as { vehicle: { make: string; model: string } }).vehicle;
+  await queueMessage(jobId, `Hello {{customer_name}}, an update about your ${car.make} ${car.model}: ${clean}`);
   return { ok: true };
 }
 

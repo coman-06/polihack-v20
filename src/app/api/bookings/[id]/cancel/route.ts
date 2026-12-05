@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { check } from "@/lib/capabilities";
 import { db } from "@/lib/db";
 import { ownedJob } from "@/lib/mycar";
+import { timelineFor } from "@/lib/timeline";
 import { currentUser } from "@/lib/session";
 import { createUndoToken } from "@/lib/undo-token";
 import { logActivity, today } from "@/lib/workshop";
@@ -31,6 +32,9 @@ export async function POST(_request: Request, ctx: { params: Promise<{ id: strin
     return NextResponse.json({ error: "Work on this car has already started, so it can't be cancelled here. Talk to the mechanic when you collect it." }, { status: 409 });
   }
   if (job.day < today()) return NextResponse.json({ error: "This booking is in the past." }, { status: 409 });
+  if ((await timelineFor(id)).started) {
+    return NextResponse.json({ error: "Work on this car has already started, so it can't be cancelled here. Talk to the mechanic." }, { status: 409 });
+  }
 
   // Only if nothing changed since we read it (a mechanic may have just started it).
   const { data: updated, error } = await db()
