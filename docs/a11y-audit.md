@@ -2,6 +2,8 @@
 
 Issue #36, Sat Dec 5, 2026. Pages: `/`, `/how-it-works`, `/capabilities`, `/activity` (signed in as Lead mechanic) and `/sign-in`. The chat pages (`/request`, `/my-car`, `/workshop`) are out of scope.
 
+> **Note, Sat Dec 5, 2026 (#88, #95):** `/how-it-works` and `/capabilities` were removed after this audit; their content is now in [`how-it-works.md`](how-it-works.md) and [`capabilities.md`](capabilities.md) on GitHub, so their rows below are history. `/request` became the Assistant tab, `/assistant`. The findings for `/`, `/activity` and `/sign-in` describe those pages as audited; changes made to them since were not re-audited.
+
 ## How we checked
 
 - **axe-core** (the copy already in `node_modules`, no new dependency) injected with Playwright, rules tagged `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `best-practice`, at **1280 px and 375 px**. First on the live site (before the fixes), then on this PR's Vercel preview (after).

@@ -47,6 +47,11 @@ export interface Sentence {
   verb: string;
   ref?: string;
   tail?: string;
+  /**
+   * The line under the sentence, in words. Left out: show the server's detail as it is.
+   * null: nothing to add (the sentence already says it).
+   */
+  detail?: string | null;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -73,6 +78,24 @@ const SENTENCES: Record<string, [Sentence, Sentence]> = {
   ],
   book_job: [{ verb: "booked" }, { verb: "tried to book" }],
   move_booking: [{ verb: "moved booking" }, { verb: "tried to move booking" }],
+  cancel_booking: [{ verb: "cancelled booking" }, { verb: "tried to cancel booking" }],
+  // A customer's undo, within 15 minutes of booking, moving or cancelling.
+  undo_book: [{ verb: "took back the booking" }, { verb: "tried to take back the booking" }],
+  undo_move: [{ verb: "undid the move of" }, { verb: "tried to undo the move of" }],
+  undo_cancel: [{ verb: "brought back booking" }, { verb: "tried to bring back booking" }],
+  end_outage: [
+    { verb: "put", tail: "back in service" },
+    { verb: "tried to put", tail: "back in service" },
+  ],
+  job_note: [
+    { verb: "sent the customer an update about" },
+    { verb: "tried to send the customer an update about" },
+  ],
+  mechanic_brief: [
+    { verb: "wrote suggestions for the mechanic on" },
+    { verb: "tried to write suggestions for the mechanic on" },
+  ],
+  tester_read: [{ verb: "read the diagnostic tester on" }, { verb: "tried to read the diagnostic tester on" }],
   migration_check: [{ verb: "checked the database setup" }, { verb: "tried to check the database setup" }],
   register: [{ verb: "signed up as" }, { verb: "tried to sign up as" }],
   report_outage: [{ verb: "reported an outage on" }, { verb: "tried to report an outage on" }],
@@ -86,18 +109,99 @@ const STEP_BACK: Record<string, string> = {
   "done -> in_progress": "not done yet",
 };
 
+const STATUS_WORDS: Record<string, string> = {
+  scheduled: "scheduled",
+  in_progress: "in progress",
+  waiting_parts: "waiting for parts",
+  done: "done",
+  cancelled: "cancelled",
+};
+const statusWord = (s: string) => STATUS_WORDS[s] ?? humanize(s);
+
+/** "scheduled -> in_progress", or "in_progress -> waiting_parts: front shock absorbers (pair)", as words. */
+function statusChange(ref: string | undefined, detail: string): Sentence | null {
+  const m = /^(\w+)\s*->\s*(\w+)\s*(?::\s*(.*))?$/.exec(detail);
+  if (!m) return null;
+  const [, from, to, why] = m;
+  const step = `${from} -> ${to}`;
+  if (STEP_BACK[step]) return { verb: "stepped back", ref, tail: `to “${STEP_BACK[step]}”`, detail: null };
+  if (to === "in_progress" && from === "scheduled") return { verb: "started", ref, detail: null };
+  if (to === "in_progress" && from === "waiting_parts") {
+    return { verb: "went back to work on", ref, tail: "(the part is in)", detail: null };
+  }
+  if (to === "done") return { verb: "marked", ref, tail: "done, ready for pickup", detail: null };
+  if (to === "waiting_parts") {
+    return { verb: "paused", ref, tail: why ? `to wait for a part: ${why}` : "to wait for a part", detail: null };
+  }
+  if (to === "scheduled") return { verb: "stepped back", ref, tail: "to scheduled", detail: null };
+  return { verb: "moved", ref, tail: `from “${statusWord(from)}” to “${statusWord(to)}”`, detail: why || null };
+}
+
+/** "2026-12-05" -> "Sat 5 Dec". Parsed at noon UTC so no time zone shifts the date. */
+const shortDay = (day: string) =>
+  new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
+    new Date(`${day}T12:00:00Z`),
+  );
+
+/** Server details in words: ISO days as "Sat 5 Dec", "->" as an arrow. */
+const readable = (s: string) => s.replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (d) => shortDay(d)).replace(/\s*->\s*/g, " → ");
+
+/** A customer's booking change: drop the server's bookkeeping ("(undo by the customer, link …)"). */
+const bookingDetail = (detail: string) =>
+  readable(
+    detail.replace(/\s*\((?:undo by the customer|cancelled by the customer|confirmed by the customer)[^)]*\)\s*$/i, ""),
+  ).trim() || null;
+
+const BOOKING_ACTIONS = ["book_job", "move_booking", "cancel_booking", "undo_book", "undo_move", "undo_cancel"];
+
 export function describe(entry: ActivityEntry): Sentence {
-  const known = SENTENCES[entry.action];
+  // Own keys only: an action named like an Object method ("toString") is unknown, not a function.
+  const known = Object.hasOwn(SENTENCES, entry.action) ? SENTENCES[entry.action] : undefined;
   const ref = entry.target ?? undefined;
   const detail = entry.detail?.trim() ?? "";
+  const allowed = entry.allowed;
   // A job the undo of a re-plan put back where it was: the server marks its row " (undo)".
-  if (entry.action === "reschedule_job" && entry.allowed && detail.endsWith("(undo)")) {
+  if (entry.action === "reschedule_job" && allowed && detail.endsWith("(undo)")) {
     return { verb: "moved back", ref, tail: "to its time before the re‑plan" };
   }
-  if (entry.action === "update_job_status" && entry.allowed && STEP_BACK[detail]) {
-    return { verb: "stepped back", ref, tail: `to “${STEP_BACK[detail]}”` };
+  if (entry.action === "update_job_status" && allowed) {
+    const s = statusChange(ref, detail);
+    if (s) return s;
   }
-  if (known) return { ...known[entry.allowed ? 0 : 1], ref };
+  if (known && allowed && BOOKING_ACTIONS.includes(entry.action)) {
+    return { ...known[0], ref, detail: bookingDetail(detail) };
+  }
+  if (known && entry.action === "end_outage" && allowed) {
+    return { ...known[0], ref, detail: /\(approved\)\s*$/.test(detail) ? "Approved by the lead mechanic" : undefined };
+  }
+  // Logged with the proposal as target; the lift is in the detail ("L2 back in service, awaiting approval").
+  if (entry.action === "propose_end_outage") {
+    const lift = /^(L\d+)\b/.exec(detail)?.[1];
+    const verb = allowed ? "proposed putting" : "tried to propose putting";
+    if (lift) {
+      return {
+        verb,
+        ref: lift,
+        tail: "back in service",
+        detail: allowed ? `Waiting for the lead mechanic's approval${ref ? ` (proposal ${shortRef(ref)})` : ""}` : undefined,
+      };
+    }
+    return { verb: `${verb} a lift back in service${ref ? ":" : ""}`, ref };
+  }
+  if (entry.action === "find_part") {
+    // Target is the job the part is for, when there is one; the detail says what was searched.
+    return { verb: `${allowed ? "searched" : "tried to search"} for a part${ref ? " for" : ""}`, ref };
+  }
+  // A pasted tester report may belong to no job: no target, so no dangling "on".
+  if (entry.action === "tester_read" && !ref) {
+    return { verb: allowed ? "read a diagnostic tester report" : "tried to read a diagnostic tester report" };
+  }
+  // GET /api/activity already words the stored brief ("Wrote suggestions for the mechanic: 2 likely causes, …");
+  // the sentence says the first half, so the line keeps only the rest.
+  if (known && entry.action === "mechanic_brief" && allowed) {
+    return { ...known[0], ref, detail: detail.replace(/^wrote suggestions for the mechanic\s*:?\s*/i, "") || null };
+  }
+  if (known) return { ...known[allowed ? 0 : 1], ref };
   // Unknown actions still read as text: "ran “send message” on J-107".
   const name = `“${humanize(entry.action) || "an action"}”`;
   return { verb: `${entry.allowed ? "ran" : "tried"} ${name}${ref ? " on" : ""}`, ref };
