@@ -16,6 +16,8 @@ if (!url || !key) {
 }
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 const seed = JSON.parse(await readFile(new URL("../supabase/seed.json", import.meta.url), "utf8"));
+// The saved suggestions for the mechanic on J-102, so the demo needs no model call for them.
+const demoBrief = JSON.parse(await readFile(new URL("../src/data/demo-brief-J-102.json", import.meta.url), "utf8"));
 const day = process.argv[2] ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Bucharest" }).format(new Date());
 
 // A believable history for the live timeline: each job was booked online a few
@@ -72,6 +74,11 @@ await run("jobs", db.from("jobs").insert(seed.jobs.map((j) => ({
   part_ids: j.partIds, estimate_ron: j.estimateRon, estimate_accepted: j.estimateAccepted, status: j.status,
 }))));
 await run("history", db.from("activity_log").insert(seedHistory(seed.jobs, seed.parts, day)));
+// mechanicBrief() returns the newest "mechanic_brief" row for a job, so J-102's answers instantly.
+await run("brief", db.from("activity_log").insert({
+  actor: "agent", action: "mechanic_brief", target: demoBrief.jobId, allowed: true,
+  detail: JSON.stringify({ ...demoBrief, generatedAt: new Date().toISOString() }),
+}));
 await run("log", db.from("activity_log").insert({ actor: "system", action: "seed", allowed: true, detail: `Demo day ${day} loaded` }));
 
 console.log(`Seeded ${seed.jobs.length} jobs on ${day}.`);
