@@ -59,14 +59,14 @@ export function ChangeStrip({
     // skip. The board announces changeSummary() from a region that is always there.
     <section
       aria-label="What changed"
-      className="@container border-b border-amber-500/30 bg-amber-50/70 px-4 py-1.5 dark:bg-amber-950/30"
+      className="@container border-b border-amber-500/30 bg-amber-50/70 px-4 py-1 dark:bg-amber-950/30"
     >
       <div className="flex items-start gap-3">
         <span className="mt-0.5 hidden size-7 shrink-0 place-items-center rounded-md bg-amber-500/20 text-amber-800 @2xl:grid dark:text-amber-300">
           <ArrowRightLeft className="size-4" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">
+          <p className="text-sm leading-[1.3] font-semibold">
             <span className="text-amber-900 dark:text-amber-300">What changed</span>{" "}
             <span className="font-medium">{headline.join(" · ")}</span>
           </p>
@@ -74,8 +74,9 @@ export function ChangeStrip({
           {(report.moved.length > 0 || report.added.length > 0 || report.leftToday.length > 0) && (
             // As many ~250 px columns as fit: two at the demo zoom with the chat open, so the
             // strip doesn't push the lifts off the screen. One column on a phone. Tight vertical
-            // spacing for the same reason: 5 moves on the 720 px demo screen still show the last lift.
-            <ul className="mt-0.5 grid grid-cols-[repeat(auto-fill,minmax(min(15.5rem,100%),1fr))] gap-x-4 text-sm">
+            // spacing for the same reason: 5 moves on the 720 px demo screen still show the last lift,
+            // with the Agent's view banner open too. 14 px text on an 18 px line: still one item per line.
+            <ul className="mt-0.5 grid grid-cols-[repeat(auto-fill,minmax(min(15.5rem,100%),1fr))] gap-x-4 text-sm leading-[1.3]">
               {report.moved.map(({ job, from }) => {
                 const otherDay = from.day !== job.day;
                 const before = slot(otherDay ? from.day : null, from.start, from.liftId);
@@ -115,14 +116,14 @@ export function ChangeStrip({
           )}
 
           {stuck.length > 0 && (
-            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-semibold text-red-700 dark:text-red-400">
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm leading-[1.3] font-semibold text-red-700 dark:text-red-400">
               <CalendarX2 className="size-4 shrink-0" aria-hidden />
               {plural(stuck.length, "job needs", "jobs need")} a new time:
               <span className="font-medium">{stuck.map((j) => `${car(j)} (${j.id})`).join(", ")}</span>
             </p>
           )}
           {report.newOutages.length > 0 && stuck.length === 0 && (
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-foreground/70">
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm leading-[1.3] text-foreground/70">
               <Ban className="size-3.5 shrink-0" aria-hidden /> Every job on the broken lift has a new place.
             </p>
           )}

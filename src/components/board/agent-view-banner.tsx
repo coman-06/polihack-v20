@@ -13,7 +13,7 @@ export function AgentViewBanner({ plan }: { plan: ViewPlan }) {
   return (
     <section
       aria-label="Agent's view"
-      className="border-b border-emerald-600/20 bg-emerald-50/70 px-4 py-1.5 text-sm dark:border-emerald-400/20 dark:bg-emerald-950/30"
+      className="border-b border-emerald-600/20 bg-emerald-50/70 px-4 py-1 text-sm dark:border-emerald-400/20 dark:bg-emerald-950/30"
     >
       <details className="group">
         <summary className="flex cursor-pointer list-none items-start gap-2 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
