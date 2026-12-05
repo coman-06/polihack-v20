@@ -146,6 +146,8 @@ The front desk has no tool that books, moves, prices outside the catalog or diag
 
 **Why not A2A:** our two agents serve different people and never need to talk to each other, so an agent-to-agent protocol would add a network hop without changing anything a user sees.
 
+Both protocols are marked in the two diagrams under [Architecture](#architecture): where AG-UI and A2UI run, and the step where a re-plan pauses for approval.
+
 ## Architecture
 
 How the parts talk. Each arrow is labelled with its protocol: **AG-UI** is the agents' event stream, **A2UI** the cards the agent draws, **HTTP** a person's click or a page loading data. The "references only" arrow is where personal data stops: agent tools read the day through `agentDayPlan`, which returns references (`C-1042`, `J-107`) and make, model and year, never names, phones, emails or plates.
