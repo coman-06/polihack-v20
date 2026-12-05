@@ -74,6 +74,7 @@ export async function POST(request: Request) {
   await logActivity({ actor: "customer", action: "book_job", target: jobId, allowed: true, detail: `${entry.id} on ${day} ${start} (confirmed by the customer)` });
   // Undoing a booking cancels it, as long as it still looks like this.
   const undoToken = createUndoToken({
+    customerId: user.customerId,
     jobId,
     kind: "book",
     before: null,

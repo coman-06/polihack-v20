@@ -51,6 +51,12 @@ export async function POST(_request: Request, ctx: { params: Promise<{ id: strin
   });
 
   const before = { day: job.day, start: job.start, liftId: job.liftId, mechanicId: job.mechanicId, status: job.status };
-  const undoToken = createUndoToken({ jobId: id, kind: "cancel", before, after: { ...before, status: "cancelled" } });
+  const undoToken = createUndoToken({
+    customerId: user.customerId,
+    jobId: id,
+    kind: "cancel",
+    before,
+    after: { ...before, status: "cancelled" },
+  });
   return NextResponse.json({ ok: true, undoToken });
 }

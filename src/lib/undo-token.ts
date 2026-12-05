@@ -1,11 +1,13 @@
 import "server-only";
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 
 // Undo for a customer's own book, move and cancel. The route that made the
 // change hands the browser a signed token saying what the job looked like
 // before and after; the undo route checks the signature, that the token is
-// under 15 minutes old, and that the job still looks exactly like `after`.
+// under 15 minutes old, that it was issued to the signed-in customer, that it
+// hasn't been used yet (its id goes into the undo's activity log row), and
+// that the job still looks exactly like `after`.
 // The token carries references and times only, never personal data.
 
 export const UNDO_WINDOW_MS = 15 * 60 * 1000;
@@ -22,6 +24,10 @@ export interface JobPlacement {
 }
 
 export interface UndoToken {
+  /** Random id, written to the activity log when the undo is used, so a token works once. */
+  id: string;
+  /** The customer the token was issued to (a reference, like C-1006). */
+  customerId: string;
   jobId: string;
   kind: UndoKind;
   /** null for "book": undoing a booking cancels it. */
@@ -40,6 +46,8 @@ const Placement = z.object({
 });
 
 const Token = z.object({
+  id: z.string().regex(/^[0-9a-f]{12}$/),
+  customerId: z.string().min(1),
   jobId: z.string(),
   kind: z.enum(["book", "move", "cancel"]),
   before: Placement.nullable(),
@@ -59,8 +67,9 @@ function secret(): string {
 
 const sign = (payload: string) => createHmac("sha256", secret()).update(`undo:${payload}`).digest("base64url");
 
-export function createUndoToken(t: Omit<UndoToken, "exp">): string {
-  const payload = Buffer.from(JSON.stringify({ ...t, exp: Date.now() + UNDO_WINDOW_MS })).toString("base64url");
+export function createUndoToken(t: Omit<UndoToken, "id" | "exp">): string {
+  const token: UndoToken = { ...t, id: randomBytes(6).toString("hex"), exp: Date.now() + UNDO_WINDOW_MS };
+  const payload = Buffer.from(JSON.stringify(token)).toString("base64url");
   return `${payload}.${sign(payload)}`;
 }
 

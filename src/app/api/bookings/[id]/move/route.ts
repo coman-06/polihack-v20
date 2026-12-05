@@ -56,6 +56,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     detail: `${booking.day} ${booking.start} -> ${slot.day} ${slot.start} (confirmed by the customer)`,
   });
   const undoToken = createUndoToken({
+    customerId: user.customerId,
     jobId: id,
     kind: "move",
     before: placementOf(booking),

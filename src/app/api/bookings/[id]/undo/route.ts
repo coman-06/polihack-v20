@@ -14,9 +14,13 @@ const when = (p: JobPlacement) =>
 
 const at = (p: JobPlacement) => `${p.day}${p.start ? ` ${p.start}` : ""}`;
 
+// Written into the undo's activity log row; finding it there means the token was used.
+const usedMark = (tokenId: string) => `link ${tokenId}`;
+
 // Undo a customer's own book, move or cancel, within 15 minutes, with the
-// token the change returned. Refused if the job changed since (a mechanic
-// started it, or it moved again) or if the old time is no longer free.
+// token the change returned. Refused if the token was issued to another
+// customer or was already used, if the job changed since (a mechanic started
+// it, or it moved again), or if the old time is no longer free.
 export async function POST(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const user = await currentUser();
@@ -43,6 +47,23 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     await logActivity({ actor: "customer", action: `undo_${t.kind}`, target: id, allowed: false, detail: "Refused: not the customer's booking" });
     return NextResponse.json({ error: "That booking isn't yours" }, { status: 403 });
   }
+  if (t.customerId !== user.customerId) {
+    await logActivity({ actor: "customer", action: `undo_${t.kind}`, target: id, allowed: false, detail: "Refused: undo link issued to another customer" });
+    return NextResponse.json({ error: "This undo link isn't yours." }, { status: 403 });
+  }
+
+  // A token works once: a used one's id is in the activity log row of its undo.
+  const { data: used, error: usedError } = await db()
+    .from("activity_log")
+    .select("id")
+    .eq("target", id)
+    .eq("action", `undo_${t.kind}`)
+    .eq("allowed", true)
+    .like("detail", `%${usedMark(t.id)}%`)
+    .limit(1);
+  if (usedError) return NextResponse.json({ error: "Could not undo, try again" }, { status: 500 });
+  if (used?.length) return NextResponse.json({ error: "This change has already been undone." }, { status: 409 });
+
   const job = owned.job;
   if (!samePlacement(placementOf(job), t.after)) {
     return NextResponse.json({ error: "This booking has changed since, so it can't be undone." }, { status: 409 });
@@ -84,11 +105,13 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     return NextResponse.json({ error: "This booking has changed since, so it can't be undone." }, { status: 409 });
   }
 
-  const detail = {
-    book: `${at(t.after)} booking withdrawn (undo by the customer)`,
-    move: `${at(t.after)} -> ${t.before ? at(t.before) : ""} (undo by the customer)`,
-    cancel: `${t.before ? at(t.before) : ""} brought back (undo by the customer)`,
-  }[t.kind];
+  const detail = `${
+    {
+      book: `${at(t.after)} booking withdrawn`,
+      move: `${at(t.after)} -> ${t.before ? at(t.before) : ""}`,
+      cancel: `${t.before ? at(t.before) : ""} brought back`,
+    }[t.kind]
+  } (undo by the customer, ${usedMark(t.id)})`;
   await logActivity({ actor: "customer", action: `undo_${t.kind}`, target: id, allowed: true, detail });
   return NextResponse.json({ ok: true, undone: t.kind });
 }
