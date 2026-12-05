@@ -46,7 +46,7 @@ Small independent workshops often have no front desk. The phone is answered by a
 1. The customer describes the problem. The agent reads the service catalog.
 2. **Simple** (exactly one catalog service, such as an oil change or a bulb, and no other symptom): the agent shows the price range and real free slots.
 3. **Complex, vague or safety-related** (a noise, a smell, a warning light, several problems at once): the agent gives **no diagnosis and no price**. It calls `redirect_to_mechanic` and offers a diagnostic appointment. If brakes, steering, smoke, fuel smell, overheating or red warning lights are mentioned, the app shows fixed safety advice that the model doesn't write.
-4. The customer picks a time, then clicks **Confirm** (the button names the time, such as "Confirm Mon 7 Dec at 10:00"). Only that click books the job; the agent has no booking tool. If the booking fails, the card says so and offers **Try again**. If none of the times work, the agent looks for later ones.
+4. The customer picks a time, then clicks **Confirm** (the button names the chosen day and time). Only that click books the job; the agent has no booking tool. If the booking fails, the card says so and offers **Try again**. If none of the times work, the agent looks for later ones.
 
 #### Workflow 2: a disruption, a re-plan, an approval, the customer told
 
@@ -203,7 +203,7 @@ Both misses were simple jobs where the customer named a car that isn't on the de
 | Agents | CopilotKit 1.91.0 (`react-core`, `runtime`, `a2ui-renderer`), AG-UI, A2UI |
 | Model | Claude through the AI SDK's Anthropic provider (`@ai-sdk/anthropic` 3), set by `AI_MODEL` |
 | Data | Supabase Postgres (`@supabase/supabase-js` 2.120.0), zod 3.25.76 |
-| Hosting | Vercel (functions in Dublin, `dub1`), deployed from `main` only: feature branches don't deploy (`vercel.json`), to stay within the free plan's daily deployment limit |
+| Hosting | Vercel (functions in Dublin, `dub1`), deployed from `main`; branches named `feat/`, `fix/`, `docs/`, `chore/`, `wip/` or `worktree-` don't deploy (`vercel.json`), to stay within the free plan's daily deployment limit |
 
 ## Run locally
 
