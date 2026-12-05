@@ -102,6 +102,10 @@ function ApprovalCard({
       decision: approve ? "approved" : "rejected",
       proposalId,
       leftOutJobs: proposal?.changes.filter((c) => excluded.has(c.id)).map((c) => c.jobId) ?? [],
+      // Spelled out for the model: an approval is only half the job until apply_proposal runs.
+      nextStep: approve
+        ? `Call apply_proposal with proposalId ${proposalId} now, then report what it returns.`
+        : "Nothing changed. Ask the lead mechanic what to change.",
     });
   }
 
