@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AgentViewBanner } from "@/components/board/agent-view-banner";
-import { ChangeStrip, changeSummary } from "@/components/board/change-strip";
+import { ChangeStrip, RestoredChangeStrip, changeSummary } from "@/components/board/change-strip";
 import { JobBlock } from "@/components/board/job-block";
 import { BoardDayError, BoardError, BoardSignedOut, BoardSkeleton, SIGN_IN_HREF } from "@/components/board/states";
 import { type BoardFocus, boardView, useBoardView } from "@/components/board/board-view-store";
@@ -64,6 +64,8 @@ export function Board() {
   const lastChangeAt = useRef(0);
   const [changes, setChanges] = useState<Map<string, "moved" | "new">>(new Map());
   const [report, setReport] = useState<ChangeReport | null>(null);
+  // After a reload: the last re-plan's strip and Undo, until dismissed or a live change replaces it.
+  const [restored, setRestored] = useState(true);
 
   // Runs right before a new plan renders: remember where every block is, and what changed.
   const beforeChange = useCallback((prev: ViewPlan | null, next: ViewPlan) => {
@@ -223,9 +225,20 @@ export function Board() {
         ) : (
           <>
             {current && error && !sample && <StaleNotice since={staleSince} signedOut={signedOut} onRetry={retry} />}
-            {current && report && (
-              <ChangeStrip report={report} plan={plan} stuck={needsNewTime(plan)} onDismiss={() => setReport(null)} />
-            )}
+            {current &&
+              (report ? (
+                <ChangeStrip
+                  report={report}
+                  plan={plan}
+                  stuck={needsNewTime(plan)}
+                  onDismiss={() => {
+                    setReport(null);
+                    setRestored(false);
+                  }}
+                />
+              ) : (
+                restored && <RestoredChangeStrip onDismiss={() => setRestored(false)} />
+              ))}
             {agentView && <AgentViewBanner plan={plan} />}
             {/* Another day is loading: the last day stays, dimmed, so the board never goes blank. */}
             <div aria-busy={!current} className={cn("transition-opacity duration-200", !current && "pointer-events-none opacity-45")}>

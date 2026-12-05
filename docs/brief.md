@@ -40,7 +40,7 @@ Applications designed from the ground up so that one or more AI agents can inter
 | Sun Dec 6, 17:00 | Hacking ends: code on GitHub |
 | Sun Dec 6, 17:30 | Pitch (5 minutes + 2 minutes Q&A) |
 
-Our internal milestones: Gate 1 Fri 23:30 (first approved agent write, live), Gate 2 Sat 14:00 (demo path on the deployed URL), feature freeze Sat 22:00, demo freeze Sun 12:30, final push Sun 16:00.
+Our internal milestones: Gate 1 Fri 23:30 (first approved agent write, live), Gate 2 Sat 14:00 (demo path on the deployed URL), no feature freeze on Saturday night (team lead's call, Sat 18:00: keep building, `main` stays demo-ready), demo freeze Sun 12:30, final push Sun 16:00.
 
 ## Decisions
 
