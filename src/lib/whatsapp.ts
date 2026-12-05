@@ -284,6 +284,8 @@ export async function requestConfirmation(customerId: string, origin: string): P
     if (recent?.length) return { sent: false, reason: "wait" };
     if (!deliverable(c.phone, c.id)) {
       await logActivity({ actor: "system", action: "whatsapp_update_skipped", target: customerId, allowed: false, detail: "Confirmation not sent: the number isn't on the trial list" });
+      // Nothing can arrive, so don't leave them "waiting for confirmation" (e.g. ticked at sign-up).
+      if (c.whatsapp_state === "pending") await setState(customerId, "off", {});
       return { sent: false, reason: "trial" };
     }
     const car = (await carOf(customerId)) ?? "car";
@@ -369,6 +371,8 @@ export async function enableFromAccount(customerId: string, origin: string): Pro
   const c = await customerRow(customerId);
   if (!c) return { sent: false, reason: "failed" };
   if (c.whatsapp_state === "confirmed") return { sent: true };
+  // A number off the trial list (or a seeded demo customer) can't receive anything: say so, change nothing.
+  if (!deliverable(c.phone, c.id)) return { sent: false, reason: "trial" };
   if (c.whatsapp_state !== "pending") {
     await setState(customerId, "pending", { whatsapp_consent_at: new Date().toISOString(), whatsapp_consent_version: CONSENT_VERSION });
     await logActivity({ actor: "customer", action: "whatsapp_consent", target: customerId, allowed: true, detail: "Turned on WhatsApp updates in the account (step 1 of 2)" });
@@ -480,7 +484,8 @@ async function deliverOne(row: OutboxRow, opts: { origin: string; scripted: bool
       return { outcome: await callSend(send, normalizePhone(c.phone), serverText), via: opts.scripted ? "the scripted fallback, through Infobip's MCP server" : "the server directly (agent unavailable), through Infobip's MCP server" };
     };
 
-    const { outcome, via } = dryRun() ? await run({}) : await withInfobip(run);
+    // Dry run still lists Infobip's real tool (callSend stops before sending), so the agent sees its real schema.
+    const { outcome, via } = dryRun() ? await withInfobip(run).catch(() => run({})) : await withInfobip(run);
     if (outcome.ok) {
       await finish(row, { status: "sent", whatsapp_state: "sent", whatsapp_message_id: outcome.messageId, whatsapp_sent_at: new Date().toISOString() });
       await logActivity({ actor: via.startsWith("the notifier") ? "agent" : "system", action: "whatsapp_update_sent", target, allowed: true, detail: `Sent the workshop's update on WhatsApp via ${via}` });
