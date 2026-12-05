@@ -6,6 +6,7 @@ import { db } from "./db";
 import { notifierTools, NOTIFIER_SYSTEM, notifierPrompt } from "./notifier";
 import { runNotifier } from "./ai";
 import { containsPersonalData, logActivity } from "./workshop";
+import seed from "../../supabase/seed.json";
 
 // WhatsApp status updates, a paid add-on the workshop pays for (customers get it free).
 //
@@ -61,14 +62,24 @@ function allowList(): string[] | null {
   const raw = process.env.WHATSAPP_TEST_TO?.trim();
   return raw ? raw.split(",").map(normalizePhone).filter(Boolean) : null;
 }
-export const trialOnly = () => allowList() !== null;
+// Fails closed: with no list, nobody gets a message unless WHATSAPP_ALLOW_ALL=1 says so on purpose.
+const allowAll = () => process.env.WHATSAPP_ALLOW_ALL === "1";
+export const trialOnly = () => !allowAll();
 
-/** May this number receive a message? Never a seeded number: only the trial list, when there is one. */
-export function deliverable(phone: string) {
+// The seeded demo customers have made-up numbers that could belong to strangers: never theirs.
+const SEEDED = new Set<string>((seed as { customers: { id: string }[] }).customers.map((c) => c.id));
+
+/** May this customer's number receive a message? Never a seeded customer; only the trial list unless allow-all is set. */
+export function deliverable(phone: string, customerId: string) {
+  if (SEEDED.has(customerId)) return false;
   const p = normalizePhone(phone);
-  const list = allowList();
-  return p.length >= 8 && (!list || list.includes(p));
+  if (p.length < 8) return false;
+  if (allowAll()) return true;
+  return allowList()?.includes(p) ?? false;
 }
+
+/** Infobip's error text may echo a number: no digit runs in logs or the activity log. */
+const scrub = (s: string) => s.replace(/\+?\d[\d\s.-]{4,}\d/g, "[number]");
 
 // The new columns come from supabase/migrations/002-whatsapp.sql. Until it has been run,
 // everything WhatsApp stays off instead of breaking sign-up or My car.
@@ -140,9 +151,13 @@ type McpTool = { execute?: (args: unknown, options: { toolCallId: string; messag
 /** Opens the MCP client, hands over Infobip's send tool only, and always closes it. */
 async function withInfobip<T>(fn: (send: McpTool) => Promise<T>): Promise<T> {
   const { createMCPClient } = await import("@ai-sdk/mcp");
-  const client = await createMCPClient({
-    transport: { type: "http", url: INFOBIP_MCP_URL, headers: { Authorization: `App ${process.env.INFOBIP_API_KEY}` } },
-  });
+  // A connect that hangs would leave the claimed row in "sending" until the next sweep: give up after 10 s.
+  const client = await Promise.race([
+    createMCPClient({
+      transport: { type: "http", url: INFOBIP_MCP_URL, headers: { Authorization: `App ${process.env.INFOBIP_API_KEY}` } },
+    }),
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Infobip MCP didn't answer in 10 s")), 10_000)),
+  ]);
   try {
     const tools = (await client.tools()) as unknown as Record<string, McpTool>;
     const send = tools[SEND_TOOL];
@@ -237,13 +252,11 @@ export async function recordSignUpConsent(customerId: string, opts: { acceptTerm
   try {
     if (!(await schemaReady())) return;
     const now = new Date().toISOString();
-    await db()
-      .from("customers")
-      .update({
-        ...(opts.acceptTerms && { terms_accepted_at: now, terms_version: TERMS_VERSION }),
-        ...(opts.whatsapp && whatsappEnabled() && { whatsapp_state: "pending", whatsapp_consent_at: now, whatsapp_consent_version: CONSENT_VERSION }),
-      })
-      .eq("id", customerId);
+    const patch = {
+      ...(opts.acceptTerms && { terms_accepted_at: now, terms_version: TERMS_VERSION }),
+      ...(opts.whatsapp && whatsappEnabled() && { whatsapp_state: "pending", whatsapp_consent_at: now, whatsapp_consent_version: CONSENT_VERSION }),
+    };
+    if (Object.keys(patch).length) await db().from("customers").update(patch).eq("id", customerId);
     if (opts.whatsapp && whatsappEnabled()) {
       await logActivity({ actor: "customer", action: "whatsapp_consent", target: customerId, allowed: true, detail: "Ticked the WhatsApp box at sign-up (step 1 of 2)" });
     }
@@ -269,7 +282,7 @@ export async function requestConfirmation(customerId: string, origin: string): P
       .gte("at", since)
       .limit(1);
     if (recent?.length) return { sent: false, reason: "wait" };
-    if (!deliverable(c.phone)) {
+    if (!deliverable(c.phone, c.id)) {
       await logActivity({ actor: "system", action: "whatsapp_update_skipped", target: customerId, allowed: false, detail: "Confirmation not sent: the number isn't on the trial list" });
       return { sent: false, reason: "trial" };
     }
@@ -285,7 +298,7 @@ export async function requestConfirmation(customerId: string, origin: string): P
       action: r.ok ? "whatsapp_confirm_sent" : "whatsapp_update_failed",
       target: customerId,
       allowed: r.ok,
-      detail: r.ok ? "Sent the WhatsApp confirmation link (step 2 of 2)" : `Confirmation not sent: ${r.error}`,
+      detail: r.ok ? "Sent the WhatsApp confirmation link (step 2 of 2)" : `Confirmation not sent: ${scrub(r.error)}`,
     });
     return r.ok ? { sent: true } : { sent: false, reason: "failed" };
   } catch (e) {
@@ -325,7 +338,7 @@ export async function confirmFromLink(token: string, origin: string): Promise<Li
   await setState(c.id, "confirmed", { whatsapp_confirmed_at: new Date().toISOString() });
   await logActivity({ actor: "customer", action: "whatsapp_confirm", target: c.id, allowed: true, detail: "Confirmed WhatsApp updates from the link (consent complete)" });
   const car = (await carOf(c.id)) ?? "car";
-  if (deliverable(c.phone)) {
+  if (deliverable(c.phone, c.id)) {
     await sendFixedText(
       normalizePhone(c.phone),
       `You're all set: updates about your ${car} will come here.\n\nTo stop them at any time, tap: ${stopLink(origin, c.id)}`,
@@ -398,21 +411,23 @@ export async function deliverPendingWhatsApp(opts: { origin: string; scripted: b
   try {
     if (!(await whatsappAvailable())) return;
     const since = new Date(Date.now() - SWEEP_WINDOW_MS).toISOString();
+    // A run that was killed mid-send leaves rows in "sending": older ones go back as failed (never re-sent).
+    await db().from("messages_outbox").update({ status: "queued", whatsapp_state: "failed" }).eq("status", "sending").lt("created_at", since);
+    // Confirmed customers first, so other customers' fresh rows can't crowd theirs out of the batch.
+    const { data: confirmed } = await db().from("customers").select("id").eq("whatsapp_state", "confirmed");
+    const ids = (confirmed ?? []).map((c) => c.id as string).filter((id) => !SEEDED.has(id));
+    if (!ids.length) return;
     const { data: rows, error } = await db()
       .from("messages_outbox")
       .select("id, job_id, customer_id, body")
       .eq("status", "queued")
       .is("whatsapp_state", null)
+      .in("customer_id", ids)
       .gte("created_at", since)
       .order("created_at")
       .limit(SWEEP_MAX);
     if (error || !rows?.length) return;
-    const ids = [...new Set(rows.map((r) => r.customer_id).filter(Boolean))];
-    const { data: confirmed } = await db().from("customers").select("id").in("id", ids).eq("whatsapp_state", "confirmed");
-    const ok = new Set((confirmed ?? []).map((c) => c.id as string));
-    for (const row of rows as OutboxRow[]) {
-      if (ok.has(row.customer_id)) await deliverOne(row, opts);
-    }
+    for (const row of rows as OutboxRow[]) await deliverOne(row, opts);
   } catch (e) {
     console.error("[whatsapp] sweep failed:", e instanceof Error ? e.message : e);
   }
@@ -424,13 +439,13 @@ async function finish(row: OutboxRow, patch: Record<string, unknown>) {
 
 async function deliverOne(row: OutboxRow, opts: { origin: string; scripted: boolean }) {
   // Claim it, so two sweeps never send the same message. Still withdrawable until claimed.
-  const { data: claimed } = await db().from("messages_outbox").update({ status: "sending" }).eq("id", row.id).eq("status", "queued").select("id");
+  const { data: claimed } = await db().from("messages_outbox").update({ status: "sending" }).eq("id", row.id).eq("status", "queued").is("whatsapp_state", null).select("id");
   if (!claimed?.length) return;
   const target = row.job_id ?? row.customer_id;
   try {
     const c = await customerRow(row.customer_id);
     if (!c || c.whatsapp_state !== "confirmed") return void (await finish(row, { status: "queued" }));
-    if (!deliverable(c.phone)) {
+    if (!deliverable(c.phone, c.id)) {
       await finish(row, { status: "queued", whatsapp_state: "skipped" });
       await logActivity({ actor: "system", action: "whatsapp_update_skipped", target, allowed: false, detail: "Not sent: the number isn't on the trial list" });
       return;
@@ -443,7 +458,7 @@ async function deliverOne(row: OutboxRow, opts: { origin: string; scripted: bool
 
     const run = async (send: McpTool): Promise<{ outcome: SendOutcome; via: string }> => {
       if (!opts.scripted) {
-        const sent: { outcome: SendOutcome | null } = { outcome: null };
+        const sent: { started: boolean; outcome: SendOutcome | null } = { started: false, outcome: null };
         const tools = notifierTools({
           jobRef: target,
           // The number is released to the agent only here, after the consent check above.
@@ -454,12 +469,10 @@ async function deliverOne(row: OutboxRow, opts: { origin: string; scripted: bool
           },
           send: guardedSend(send, { to: normalizePhone(c.phone), customerId: c.id, first, serverText, footer, sent }),
         });
-        const results = await runNotifier({ system: NOTIFIER_SYSTEM, prompt: notifierPrompt(target, draft), tools: tools as ToolSet, timeoutMs: 25_000 });
+        await runNotifier({ system: NOTIFIER_SYSTEM, prompt: notifierPrompt(target, draft), tools: tools as ToolSet, timeoutMs: 25_000 });
         if (sent.outcome) return { outcome: sent.outcome, via: "the notifier agent, through Infobip's MCP server" };
-        // The agent declined to send (consent changed) — respect that.
-        if (results && results.some((r) => r.toolName === "get_whatsapp_recipient" && (r.output as { allowed?: boolean })?.allowed === false)) {
-          return { outcome: { ok: false, error: "consent withdrawn" }, via: "the notifier agent" };
-        }
+        // Nothing sent by the agent (a typo in the reference, a timeout, consent changed): the
+        // fallback below reads consent again before sending the server's own text.
       }
       // Scripted fallback, or the model didn't answer: the same MCP tool with the server's text.
       const fresh = await customerRow(c.id);
@@ -473,7 +486,7 @@ async function deliverOne(row: OutboxRow, opts: { origin: string; scripted: bool
       await logActivity({ actor: via.startsWith("the notifier") ? "agent" : "system", action: "whatsapp_update_sent", target, allowed: true, detail: `Sent the workshop's update on WhatsApp via ${via}` });
     } else {
       await finish(row, { status: "queued", whatsapp_state: outcome.error === "consent withdrawn" ? "skipped" : "failed" });
-      await logActivity({ actor: "system", action: "whatsapp_update_failed", target, allowed: false, detail: `Not sent on WhatsApp: ${outcome.error}` });
+      await logActivity({ actor: "system", action: "whatsapp_update_failed", target, allowed: false, detail: `Not sent on WhatsApp: ${scrub(outcome.error)}` });
     }
   } catch (e) {
     await finish(row, { status: "queued", whatsapp_state: "failed" }).catch(() => {});
@@ -489,19 +502,21 @@ async function deliverOne(row: OutboxRow, opts: { origin: string; scripted: bool
  */
 function guardedSend(
   send: McpTool,
-  g: { to: string; customerId: string; first: string; serverText: string; footer: string; sent: { outcome: SendOutcome | null } },
+  g: { to: string; customerId: string; first: string; serverText: string; footer: string; sent: { started: boolean; outcome: SendOutcome | null } },
 ) {
   return {
     ...send,
     execute: async (args: { from?: string; to?: string; content?: { text?: string } }) => {
-      if (g.sent.outcome) return { sent: false, reason: "Already sent: one message per update." };
+      if (g.sent.started) return { sent: false, reason: "Already sent: one message per update." };
       if (normalizePhone(args?.to ?? "") !== g.to || normalizePhone(args?.from ?? "") !== sender()) {
         return { sent: false, reason: "Use exactly the 'to' and 'from' that get_whatsapp_recipient returned." };
       }
+      // Claimed before any await: parallel tool calls in one step can't both send.
+      g.sent.started = true;
       const fresh = await customerRow(g.customerId);
       if (fresh?.whatsapp_state !== "confirmed") return { sent: false, reason: "The customer turned WhatsApp updates off. Send nothing." };
       const written = (args?.content?.text ?? "").trim();
-      const usable = written.length >= 10 && written.length <= 1000 && written.includes("{{customer_name}}") && !containsPersonalData(written) && !/https?:\/\/|www\./i.test(written);
+      const usable = written.length >= 10 && written.length <= 1000 && written.includes("{{customer_name}}") && !containsPersonalData(written) && !/https?:\/\/|www\./i.test(written) && !/\d[\d\s.-]{5,}\d/.test(written);
       const text = usable ? written.replaceAll("{{customer_name}}", g.first) + g.footer : g.serverText;
       g.sent.outcome = await callSend(send, g.to, text);
       return g.sent.outcome.ok

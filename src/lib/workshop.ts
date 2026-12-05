@@ -841,7 +841,7 @@ export async function undoProposal(id: string, user: { role: Role }): Promise<Un
     if (undo.messageIds.length) {
       const withdrawn = await must<Record<string, unknown>[]>(
         "withdraw the messages",
-        db().from("messages_outbox").delete().in("id", undo.messageIds).eq("status", "queued").select("id, job_id, customer_id, body, status, created_at"),
+        db().from("messages_outbox").delete().in("id", undo.messageIds).eq("status", "queued").select("*"),
       );
       messagesWithdrawn = withdrawn.length;
       if (withdrawn.length) reverse.push(() => db().from("messages_outbox").insert(withdrawn));

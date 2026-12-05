@@ -26,7 +26,10 @@ export async function POST(request: Request) {
   if (!id) return NextResponse.json({ error: "Sign in as a customer" }, { status: 401 });
   const body = Body.safeParse(await request.json().catch(() => null));
   if (!body.success) return NextResponse.json({ error: "Send { action: enable | disable | resend }" }, { status: 400 });
-  if (!(await whatsappAvailable())) return NextResponse.json({ error: "WhatsApp updates aren't available at this workshop." }, { status: 409 });
+  // Turning updates off must always work, even when the add-on is unavailable.
+  if (body.data.action !== "disable" && !(await whatsappAvailable())) {
+    return NextResponse.json({ error: "WhatsApp updates aren't available at this workshop." }, { status: 409 });
+  }
 
   try {
     if (body.data.action === "disable") {
