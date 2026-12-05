@@ -36,9 +36,9 @@ const OUTCOME = {
 
 export function ExampleRequests() {
   return (
-    <figure className="rounded-[1.5rem] bg-background p-4 text-foreground shadow-[0_28px_56px_-24px_oklch(0.28_0.07_46/0.55)] ring-1 ring-amber-950/10 selection:bg-amber-200 selection:text-foreground sm:p-5 dark:bg-card dark:ring-white/10 dark:selection:bg-amber-500/40">
+    <figure className="rounded-[1.5rem] bg-background p-4 text-foreground shadow-[0_28px_56px_-24px_oklch(0_0_0/0.45)] ring-1 ring-black/10 selection:bg-brand-tint selection:text-foreground sm:p-5 dark:bg-card dark:ring-white/10">
       <figcaption className="flex items-center gap-3 border-b pb-3.5">
-        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-amber-400 text-amber-950">
+        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-brand-ink">
           <Wrench className="size-4.5" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
