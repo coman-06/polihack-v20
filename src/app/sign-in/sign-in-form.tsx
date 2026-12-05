@@ -130,7 +130,7 @@ export function SignInForm({ next }: { next: string }) {
         year: Number(f.get("year")),
         plate: f.get("plate"),
       },
-      "/request",
+      "/assistant",
     );
   }
 
@@ -198,7 +198,7 @@ export function SignInForm({ next }: { next: string }) {
             "Demo customer",
             "Dorin",
             "Owns a Ford Focus. Describes a problem, books a slot and sees it on My car.",
-            "/request",
+            "/assistant",
           )}
 
           <div className="flex flex-col gap-5 rounded-xl border bg-card p-4 sm:p-5">
