@@ -144,9 +144,11 @@ function PartItem({ part }: { part: PartsReport["parts"][number] }) {
   const inStock = part.inStock.filter((p) => p.stock > 0);
   const empty = part.inStock.filter((p) => p.stock <= 0);
   const buy = part.buy;
-  // Older saved reports have no kind: their listings were all shop offers, so they count as new.
-  const offersNew = buy?.listings.filter((l) => l.kind !== "used") ?? [];
-  const offersUsed = buy?.listings.filter((l) => l.kind === "used") ?? [];
+  // Only offers the mechanic can open, before the 3-per-group cut. Older saved reports have no
+  // kind: their listings were all shop offers, so they count as new.
+  const openable = buy?.listings.filter((l) => safeUrl(l.url)) ?? [];
+  const offersNew = openable.filter((l) => l.kind !== "used");
+  const offersUsed = openable.filter((l) => l.kind === "used");
   const missed = buy?.missed ?? [];
   const links = (buy?.searchLinks ?? []).map((l) => ({ ...l, href: safeUrl(l.url) })).filter((l) => l.href);
 
@@ -235,8 +237,15 @@ function PartItem({ part }: { part: PartsReport["parts"][number] }) {
   );
 }
 
-/** The report itself: a one-line summary, then each part. */
-export function PartsReportView({ report }: { report: PartsReport }) {
+/** True when a missing part's shop search didn't answer: the saved report keeps saying so until searched again. */
+const searchFailed = (report: PartsReport) =>
+  report.parts.some((p) => !p.ready && p.buy && (p.buy.status === "unavailable" || (p.buy.missed?.length ?? 0) > 0));
+
+/**
+ * The report itself: a one-line summary, then each part. With onSearchAgain, a report whose
+ * shop search failed offers to search again (a new live search, saved as a new report).
+ */
+export function PartsReportView({ report, onSearchAgain }: { report: PartsReport; onSearchAgain?: () => void }) {
   const checked = clock(report.generatedAt);
   if (report.parts.length === 0) {
     return (
@@ -265,10 +274,17 @@ export function PartsReportView({ report }: { report: PartsReport }) {
           : `${missing} of ${report.parts.length} ${report.parts.length === 1 ? "part" : "parts"} to order`}
       </p>
       <ul className="divide-y">
-        {report.parts.map((p) => (
-          <PartItem key={p.need} part={p} />
+        {report.parts.map((p, i) => (
+          // Two parts can share a name ("Brake pads, front" and "…, rear" both show as "Brake pads").
+          <PartItem key={`${i}-${p.need}`} part={p} />
         ))}
       </ul>
+      {onSearchAgain && searchFailed(report) && (
+        <Button size="xs" variant="outline" className="max-sm:h-11 max-sm:px-3" onClick={onSearchAgain}>
+          <RotateCw data-icon="inline-start" aria-hidden />
+          Search the shops again
+        </Button>
+      )}
       {checked && (
         <p className="border-t pt-2 text-xs text-foreground/70">
           Checked at {checked} for the {report.vehicle}. Nothing is bought here: the links open the shop or the ad.
@@ -278,10 +294,14 @@ export function PartsReportView({ report }: { report: PartsReport }) {
   );
 }
 
-function PartsSkeleton() {
+function PartsSkeleton({ searching }: { searching?: boolean }) {
   return (
     <div role="status" aria-busy="true" className="space-y-2">
-      <span className="sr-only">Checking the parts for this job…</span>
+      {searching ? (
+        <p className="text-xs text-foreground/70">Searching the shops again: this takes about 20 seconds…</p>
+      ) : (
+        <span className="sr-only">Checking the parts for this job…</span>
+      )}
       <Skeleton className="h-4 w-40" />
       <Skeleton className="h-3.5 w-full" />
       <Skeleton className="h-3.5 w-3/4" />
@@ -290,16 +310,21 @@ function PartsSkeleton() {
   );
 }
 
-type State = { kind: "loading" } | { kind: "ok"; report: PartsReport } | { kind: "error"; message: string };
+type State =
+  | { kind: "loading"; searching?: boolean }
+  | { kind: "ok"; report: PartsReport }
+  | { kind: "error"; message: string };
 
 /** The parts report for one job in My jobs, loaded when the block is opened. */
 export function JobPartsBlock({ jobId }: { jobId: string }) {
   const [state, setState] = useState<State>({ kind: "loading" });
-  const [attempt, setAttempt] = useState(0);
+  // Each load; fresh asks the server for a new live search instead of the saved report.
+  const [load, setLoad] = useState({ attempt: 0, fresh: false });
 
   useEffect(() => {
     let alive = true;
-    fetch(`/api/jobs/${encodeURIComponent(jobId)}/parts`, { cache: "no-store" })
+    const url = `/api/jobs/${encodeURIComponent(jobId)}/parts${load.fresh ? "?fresh=1" : ""}`;
+    fetch(url, { cache: "no-store" })
       .then(async (r) => {
         const body = parseReport(await r.json().catch(() => null));
         if (!alive) return;
@@ -327,9 +352,9 @@ export function JobPartsBlock({ jobId }: { jobId: string }) {
     return () => {
       alive = false;
     };
-  }, [jobId, attempt]);
+  }, [jobId, load]);
 
-  if (state.kind === "loading") return <PartsSkeleton />;
+  if (state.kind === "loading") return <PartsSkeleton searching={state.searching} />;
   if (state.kind === "error") {
     return (
       <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
@@ -342,8 +367,9 @@ export function JobPartsBlock({ jobId }: { jobId: string }) {
           variant="outline"
           className="max-sm:h-11 max-sm:px-3"
           onClick={() => {
+            // A plain retry: the saved report if there is one, no new search.
             setState({ kind: "loading" });
-            setAttempt((n) => n + 1);
+            setLoad((l) => ({ attempt: l.attempt + 1, fresh: false }));
           }}
         >
           <RotateCw data-icon="inline-start" aria-hidden />
@@ -352,5 +378,13 @@ export function JobPartsBlock({ jobId }: { jobId: string }) {
       </div>
     );
   }
-  return <PartsReportView report={state.report} />;
+  return (
+    <PartsReportView
+      report={state.report}
+      onSearchAgain={() => {
+        setState({ kind: "loading", searching: true });
+        setLoad((l) => ({ attempt: l.attempt + 1, fresh: true }));
+      }}
+    />
+  );
 }
