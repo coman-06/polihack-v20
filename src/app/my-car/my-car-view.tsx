@@ -7,6 +7,7 @@ import { ArrowRight, Bell, CalendarClock, CalendarPlus, Car, Clock, RotateCw, Tr
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { BookingTimeline } from "@/components/booking-timeline";
 import { CancelBooking } from "@/components/car-status-card";
 import { FRONTDESK, fmtDay } from "@/components/frontdesk-tools";
 
@@ -294,6 +295,15 @@ export function MyCarView() {
                         </span>
                       </div>
                     </div>
+                    <BookingTimeline
+                      jobId={b.jobId}
+                      limit={3}
+                      // A new status from the timeline: refresh the pill and the buttons now, not in 10 s.
+                      onChange={(l) => {
+                        if (l.status && l.status !== b.status) load();
+                      }}
+                      className="border-t px-4 py-3"
+                    />
                     {(b.canMove || b.canCancel) && (
                       <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/30 px-4 py-2.5">
                         <p className="text-xs text-muted-foreground">Doesn&apos;t suit you?</p>

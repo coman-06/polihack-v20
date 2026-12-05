@@ -9,10 +9,12 @@ import { AlertTriangle, ArrowRight, Bell, CalendarClock, CalendarPlus, Car, Chec
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FRONTDESK, fmtDay, post, undoChange } from "@/components/frontdesk-tools";
+import { BookingTimeline, type LiveStatus, type TimelineEvent } from "@/components/booking-timeline";
 
 // The front desk's car_status tool, drawn as a status card (generative UI): the
 // times, prices and progress come from the tool's result, never retyped by the
-// model. Also the Cancel button with its Undo, shared with /my-car.
+// model. Each booking keeps a live timeline (#110), so the tracker moves when the
+// mechanic starts the job. Also the Cancel button with its Undo, shared with /my-car.
 
 type StatusBooking = {
   jobId: string;
@@ -28,6 +30,9 @@ type StatusBooking = {
   priceAccepted: boolean;
   canMove: boolean;
   canCancel: boolean;
+  /** The newest steps, oldest first (#106). */
+  timeline?: TimelineEvent[];
+  updatedAt?: string | null;
 };
 
 type CarStatus = {
@@ -84,6 +89,8 @@ function StatusCard({ data }: { data: CarStatus }) {
   const running = useIsRunning(agent);
   const { copilotkit } = useCopilotKit();
   const [cancelled, setCancelled] = useState<Record<string, boolean>>({});
+  // The live status per booking, from its timeline: newer than the tool result.
+  const [live, setLive] = useState<Record<string, LiveStatus>>({});
 
   async function askForAnotherTime(jobId: string) {
     if (agent.isRunning) return;
@@ -111,7 +118,15 @@ function StatusCard({ data }: { data: CarStatus }) {
       <ul className="divide-y">
         {data.bookings.map((b) => {
           const message = data.latestMessage?.jobId === b.jobId ? data.latestMessage : null;
-          const isCancelled = cancelled[b.jobId];
+          const now = live[b.jobId];
+          // A click here (Cancel, Undo) is newest until the next poll agrees with it.
+          const isCancelled = b.jobId in cancelled ? cancelled[b.jobId] : now?.status === "cancelled";
+          const stage = now?.stage ?? b.stage;
+          // Move and Cancel were decided for the status the tool saw; once the job has
+          // moved on (started, ready), they no longer apply.
+          const movedOn = !!now?.status && now.status !== b.status && now.status !== "cancelled" && now.status !== "scheduled";
+          const canMove = b.canMove && !movedOn;
+          const canCancel = b.canCancel && !movedOn;
           return (
             <li key={b.jobId} className="flex flex-col gap-3 px-3.5 py-3">
               <div className="flex min-w-0 flex-col gap-0.5">
@@ -134,8 +149,25 @@ function StatusCard({ data }: { data: CarStatus }) {
               {isCancelled ? (
                 <p className="text-[0.8125rem] font-medium text-muted-foreground">Cancelled</p>
               ) : (
-                <StageTracker stage={b.stage} />
+                <StageTracker stage={stage} />
               )}
+
+              <BookingTimeline
+                jobId={b.jobId}
+                initial={{ events: b.timeline ?? [], updatedAt: b.updatedAt ?? null }}
+                limit={3}
+                onChange={(l) => {
+                  setLive((m) => ({ ...m, [b.jobId]: l }));
+                  // The server has caught up with the click: follow it from now on.
+                  setCancelled((c) => {
+                    if (!(b.jobId in c) || c[b.jobId] !== (l.status === "cancelled")) return c;
+                    const rest = { ...c };
+                    delete rest[b.jobId];
+                    return rest;
+                  });
+                }}
+                className="border-t pt-3"
+              />
 
               {message && !isCancelled && (
                 <p className="flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-[0.8125rem] text-pretty">
@@ -146,9 +178,9 @@ function StatusCard({ data }: { data: CarStatus }) {
                 </p>
               )}
 
-              {(b.canMove || b.canCancel) && (
+              {(canMove || canCancel) && (
                 <div className="flex flex-wrap items-center gap-2">
-                  {b.canMove && !isCancelled && (
+                  {canMove && !isCancelled && (
                     <Button
                       size="sm"
                       variant="outline"
@@ -159,7 +191,7 @@ function StatusCard({ data }: { data: CarStatus }) {
                       Ask for another time
                     </Button>
                   )}
-                  {b.canCancel && (
+                  {canCancel && (
                     <CancelBooking
                       jobId={b.jobId}
                       what={`${b.service}, ${b.car}`}
