@@ -28,7 +28,9 @@ function diagnosticTitle(symptoms: string | undefined) {
   if (!symptoms || containsPersonalData(symptoms)) return "Diagnostic: customer request (details withheld)";
   let text = symptoms.replace(/\s+/g, " ").trim();
   // A short question at the end, after a comma, dot or dash, adds nothing for the mechanic.
-  const parts = text.match(/^(.*\S)\s*[,.;:!?–—-]+\s*([^,.;:!?–—-]+\?+)\s*$/u);
+  // Punctuation must be followed by a space and a hyphen preceded by one, so "check-engine light?"
+  // and "2.5 thousand rpm?" are not cut at the hyphen or the decimal point.
+  const parts = text.match(/^(.*\S)\s*(?:[,.;:!?]+\s+|\s+[–—-]+\s*|[–—]+\s*)([^,.;:!?–—-]+\?+)\s*$/u);
   if (parts && parts[2].trim().split(/\s+/).length <= 6) text = parts[1];
   text = text.replace(/[\s,.;:–—-]+$/u, "");
   if (text.length > 110) text = `${text.slice(0, 110).replace(/\s+\S*$/u, "")}…`;
