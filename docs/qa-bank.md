@@ -48,7 +48,7 @@ For a broken lift, it proposes the server's plan, pauses for approval and draws 
 Off the shelf: Next.js, shadcn, CopilotKit, Claude, Supabase, Vercel [`demo-script.md` Q8]. We built the capability table and its enforcement, the planner, both agents' tools, the approval flow and the A2UI job card [same].
 
 **10. What if a customer types their phone number or plate into the chat?** (also in pitch-deck Q&A 3)
-It reaches the model as typed: our known GDPR limit [`README.md`, GDPR by design]. The agent never asks for personal data, runs are kept in memory only, and filtering it out first is our next step [`pitch-deck.md` Q&A 3].
+It reaches the model as typed: our known GDPR limit [`README.md`, GDPR by design]. The agent never asks for personal data, runs are kept in memory only, and filtering it out first is our next step [`pitch-deck.md` Q&A 3]. The one exception is WhatsApp: the server-side notifier gets the phone number from the account, one send at a time, after the customer confirmed twice; the chat agents never do.
 
 **11. What if the agent makes a mistake?**
 It can't change anything alone: every re-plan waits for the lead's approval, and an applied one can be undone with one click, which puts the board back, withdraws the messages not yet sent and sends a correction to customers already told [`src/lib/workshop.ts`, `undoProposal`]. What can't be undone: a message that already went out (it gets a correction instead), a re-plan whose jobs have moved again since (the server refuses and names them), and a customer's booking, move or cancel after 15 minutes [same; `src/lib/undo-token.ts`].
@@ -127,7 +127,7 @@ Only for WhatsApp updates the customer asked for, and only after two confirmatio
 For each update, to Anthropic's model for that one message, and to Infobip and WhatsApp (Meta), which deliver it; the model gets the draft with `{{customer_name}}`, never the name [`src/lib/whatsapp.ts`, `deliverOne`; `/terms`]. Nothing writes the number to a log, the activity log or the console, the seeded demo customers are never sent to, and with no trial list nobody is [`src/lib/whatsapp.ts`, `deliverable`].
 
 **30. What changes in production?**
-Three things: our own WhatsApp sender number instead of the trial sender, Meta-approved message templates (the trial only reaches a phone that wrote to the sender in the last 24 hours, WhatsApp's window), and no trial allow-list, so every confirmed customer gets updates [`.env.example`, `WHATSAPP_TEST_TO`]. The consent steps, the guard and the stop link stay as they are [`src/lib/whatsapp.ts`].
+Three things: our own WhatsApp sender number instead of the trial sender, Meta-approved message templates (the trial only reaches a phone that wrote to the sender in the last 24 hours, WhatsApp's window), and `WHATSAPP_ALLOW_ALL=1` instead of the trial allow-list, so every confirmed customer gets updates (with neither set, nobody does) [`.env.example`, `src/lib/whatsapp.ts`]. The consent steps, the guard and the stop link stay as they are [`src/lib/whatsapp.ts`].
 
 **31. Can customers pay online?**
 Yes, once their car is ready: My car shows **Pay N RON online**, and in the live version the customer pays on the payment provider's own page, so card details never reach us; the demo moves no money and records `pay_online` in the activity log [`src/app/api/bookings/[id]/pay/route.ts`]. The agent may never pay (`job.pay` is "never"): the front desk only points to the button [`src/lib/capabilities.ts`; `src/lib/frontdesk.ts`].

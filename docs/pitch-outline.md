@@ -144,7 +144,7 @@ Validation and market each get a full slide, sized to their weight. Don't cut sl
 - Customer messages are drafted as "Hello {{customer_name}}"; the server fills in the name only after the lead mechanic approves.
 - All demo data is fictional, and the database is hosted in the EU.
 
-**Speaker note:** "You can't leak what you never had: personal data stays on our server and never goes into the model."
+**Speaker note:** "You can't leak what you never had: personal data stays on our server and never goes into the chat agents. The one exception: a phone number, for WhatsApp updates the customer confirmed twice."
 
 **Covers:** GDPR (the organizers' Friday requirement), Capability Mapping (`customer.view_personal`: agent `never`).
 

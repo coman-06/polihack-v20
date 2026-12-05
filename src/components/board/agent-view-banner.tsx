@@ -22,8 +22,7 @@ export function AgentViewBanner({ plan }: { plan: ViewPlan }) {
             <span className="font-semibold text-emerald-900 dark:text-emerald-300">Agent&apos;s view:</span>{" "}
             <span className="text-foreground/85">
               what the agent&apos;s tools return. References, make, model, year. No names, phone numbers, emails or
-              plates. Only the WhatsApp notifier gets a phone number, for updates the customer confirmed twice and can
-              stop at any time.
+              plates.
             </span>
           </span>
           <span className="inline-flex shrink-0 items-center gap-0.5 font-medium text-emerald-900 underline-offset-2 group-hover:underline dark:text-emerald-300">
@@ -49,6 +48,12 @@ export function AgentViewBanner({ plan }: { plan: ViewPlan }) {
           ) : (
             <p className="text-xs text-foreground/70">No jobs today, so there is no job to show.</p>
           )}
+          {/* Here, not in the line above: at the demo size (1152x720, chat open) one more sentence there
+              costs two lines and pushes the last lift down. */}
+          <p className="mt-1.5 text-xs text-pretty text-foreground/70">
+            The one exception is the WhatsApp notifier, a separate agent with no chat: it gets a phone number, for updates
+            the customer confirmed twice and can stop at any time.
+          </p>
         </div>
       </details>
     </section>

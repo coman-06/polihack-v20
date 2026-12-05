@@ -14,7 +14,7 @@ import { CHAT_INPUT, CHAT_MESSAGE_VIEW, CHAT_TOUCH } from "./chat-slots";
 const PROMISES = [
   { icon: Tag, text: "Jobs from our price list get a price and a slot" },
   { icon: Stethoscope, text: "Anything else goes to a mechanic, no guessing" },
-  { icon: EyeOff, text: "No assistant sees your name, email or plate; your phone only for WhatsApp updates you confirm" },
+  { icon: EyeOff, text: "The chat assistant never sees your name, phone or plate" },
 ];
 
 /** The customer Assistant tab: the front desk, full page. The same conversation as the chat panel on My car. */

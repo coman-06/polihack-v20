@@ -14,7 +14,7 @@
 
 | Capability | Customer | Mechanic | Lead mechanic | Agent |
 | --- | --- | --- | --- | --- |
-| See customer personal data (name, phone, email, plate) | Own only | No | Yes | **Never**: sees references such as C-1042 only (GDPR) |
+| See customer personal data (name, phone, email, plate) | Own only | No | Yes | **Never**: sees references such as C-1042 only (GDPR); the one exception is notify.whatsapp |
 | Create or edit customer details | Own only | No | Yes | **Never** |
 | See jobs and the workshop board | Own only | Own only | Yes | **Allowed**: customers as references only |
 | Book a simple job from the service catalog | Own only | No | Yes | **Needs approval**: offers a price range and slots; the customer confirms |

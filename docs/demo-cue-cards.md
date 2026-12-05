@@ -10,8 +10,8 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 - [ ] **A** (private window): `/sign-in` → **Demo customer · Dorin** (opens `/assistant`). Tabs `/assistant`, `/my-car`, GitHub `docs/capabilities.md` (at **How each rule is enforced**; **The same 20 capabilities, with their tools** is just above it), GitHub `docs/how-it-works.md`.
 - [ ] **Parts warm-up** (after the last reset; ~20 s paid search each): **Parts** once on J-101, J-112 (**Andrei P.**) and J-107, J-113 (**Radu C.**), in C; sign out after.
 - [ ] **C** (another browser, e.g. Edge): `/sign-in`, sign-up form filled: `Maria Ionescu`, the demo phone's number, a fictional email, Dacia Logan 2018, a fictional plate, terms ticked. **WhatsApp box unticked. Don't reload.**
-- [ ] **WhatsApp:** build has the Infobip key, sender, `WHATSAPP_TEST_TO` (demo phone), `PUBLIC_SITE_URL` the phone can open, no dry run. **Sunday morning: re-send the activation message from the demo phone** (opens Infobip's 24-hour trial window).
-- [ ] Both maximised, **zoom 125%**: 4 lifts visible with the chat open.
+- [ ] **WhatsApp:** build has the Infobip key, sender, `WHATSAPP_TEST_TO` (demo phone), `PUBLIC_SITE_URL=https://polihack-v20.vercel.app` (the phone opens the links there, from any network), no dry run. **Sunday morning: re-send the activation message from the demo phone** (opens Infobip's 24-hour trial window).
+- [ ] All three maximised, **zoom 125%**: 4 lifts visible with the chat open.
 - [ ] **Build current:** the latest `main`; **Demo settings** on `/account`, **Agent's view** on `/workshop`, **Pick a time first** → **Confirm <day> at <time>** on a booking card (at rehearsal). Missing → team lead.
 - [ ] Hotspot on and joined once; notifications off; screenshots folder ready. Reload every tab, **send nothing**.
 
@@ -27,14 +27,14 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 9. **2:45** est. A GitHub `docs/capabilities.md` · open section **The same 20 capabilities, with their tools** (the judges' table: capability, human only, agent friendly, restrictions, tool type), then scroll to **How each rule is enforced**.
 10. **3:00** est., not timed · C `/my-car` · read the bulb booking's **Ref.** (J-…) → B `/workshop` chat · `Start J-…` → **Confirm** → `Mark J-… done` → **Confirm**. The Phone teammate does the rest.
 
-**If stuck:** 20 s, no answer → wait 10 s, then the fallback. Model on Opus → first approval card ~10–11 s, not a failure. Board stuck → reload `/workshop` (the "What changed" strip and its Undo come back, #157). Re-plan fails twice → B `/account` → **AI agent** (→ **Scripted fallback on**), back to `/workshop`, resend, approve both cards, then `/account` → **Scripted fallback on** (→ **AI agent** again; the 3:00 beat needs the model). No options → `Show the options for the jobs that didn't fit.` No Agent's view → A GitHub `docs/how-it-works.md`, section 7. No WhatsApp box at 0:00, or no confirmation on the phone by 0:30 → at 3:00 do the refusal (Ready for Q&A). Else → screenshots.
+**If stuck:** 20 s, no answer → wait 10 s, then the fallback. Model on Opus → first approval card ~10–11 s, not a failure. Board stuck → reload `/workshop` (the "What changed" strip and its Undo come back, #157). Re-plan fails twice → B `/account` → **AI agent** (→ **Scripted fallback on**), back to `/workshop`, resend, approve both cards, then `/account` → **Scripted fallback on** (→ **AI agent** again; staying on the scripted fallback is fine too: it handles `Start J-…` and `Mark J-… done` at 3:00). No options → `Show the options for the jobs that didn't fit.` No Agent's view → A GitHub `docs/how-it-works.md`, section 7. No WhatsApp box at 0:00, or no confirmation on the phone by 0:30 → at 3:00 do the refusal (Ready for Q&A). Else → screenshots.
 
 ## Phone card
 
 - **Setup:** WhatsApp open on the trial sender's chat (activation message re-sent Sunday morning), sound on, brightness up.
 - **0:10–0:30:** the confirmation arrives ("…Tap to confirm: …").
 - **0:30:** tap the link → **Confirm WhatsApp updates** ("You're all set").
-- **3:00:** the update arrives (~10 s after the Driver's second **Confirm**) → hold it up → tap the stop link → **Stop WhatsApp updates** → "WhatsApp updates are off" → hold it up.
+- **3:00:** two updates arrive. The first, "…work has started…", comes after the Driver's first **Confirm**: don't tap it (its stop link would stop the second). The second, "…ready for pickup…", comes ~10 s after the second **Confirm** → hold it up → tap **its** stop link → **Stop WhatsApp updates** → "WhatsApp updates are off" → hold it up.
 
 ## Speaker card
 

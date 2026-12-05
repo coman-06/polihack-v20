@@ -40,7 +40,7 @@ Small independent workshops often have no front desk. The phone is answered by a
 - **Everyone on staff** can read the **activity log** (`/activity`): every proposal, approval, change and refusal, by references only, with filters for All, Agent, People and Refused. Staff also get the workshop agent full-page on the **Assistant** tab.
 - **The lead mechanic's Account** (`/account` → **Demo settings**) has **Reset demo data** and the switch to a **scripted fallback** with no AI model, if the model API fails during the demo (see [Agent execution](#agent-execution)).
 - **Judges and visitors** can read [How it works](docs/how-it-works.md) (the agents, the protocols, the approval flow, GDPR) and [Who may do what](docs/capabilities.md) (the capability table and how each rule is enforced).
-- **The agent** does the front desk's work: it sorts requests, finds free slots, re-plans the day, drafts the customer messages and searches for parts. For mechanics it suggests what to check and reads the diagnostic tester. It never gives a customer a diagnosis, never orders, cancels or takes a payment, and never sees personal data.
+- **The agent** does the front desk's work: it sorts requests, finds free slots, re-plans the day, drafts the customer messages and searches for parts. For mechanics it suggests what to check and reads the diagnostic tester. It never gives a customer a diagnosis, never orders, cancels or takes a payment, and never sees personal data; the one exception is the WhatsApp notifier, which gets a phone number for updates the customer confirmed twice.
 - **The notifier agent** (server-side, never in a chat) turns each of the workshop's messages into a WhatsApp update for a customer who confirmed twice, and sends it through Infobip's WhatsApp MCP server. It is the only agent that ever gets a phone number, one send at a time.
 
 #### Workflow 1: a customer request, with the diagnosis failsafe
@@ -68,7 +68,7 @@ Who may do what: 20 capabilities. The agent is **allowed** 3, **needs approval**
 
 | Capability | Customer | Mechanic | Lead mechanic | Agent |
 | --- | --- | --- | --- | --- |
-| See customer personal data (name, phone, email, plate) | Own only | No | Yes | **Never** (sees references such as C-1042 only, GDPR) |
+| See customer personal data (name, phone, email, plate) | Own only | No | Yes | **Never** (sees references such as C-1042 only, GDPR; the one exception is notify.whatsapp) |
 | Create or edit customer details | Own only | No | Yes | **Never** |
 | See jobs and the workshop board | Own only | Own only | Yes | **Allowed** (customers as references only) |
 | Book a simple job from the service catalog | Own only | No | Yes | **Needs approval** (offers a price range and slots; the customer confirms) |
