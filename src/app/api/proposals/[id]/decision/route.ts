@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { currentUser } from "@/lib/session";
+import { deliverWhatsAppAfter } from "@/lib/whatsapp";
 import { decideProposal } from "@/lib/workshop";
+
+// "Your booking moved" messages go out on WhatsApp after the response, once the plan is applied.
+export const maxDuration = 60;
 
 const Body = z.object({
   approve: z.boolean(),
@@ -16,7 +20,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/proposals/[
   const body = Body.safeParse(await request.json().catch(() => null));
   if (!body.success) return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   try {
-    return NextResponse.json(await decideProposal(id, user.role, body.data));
+    const result = await decideProposal(id, user.role, body.data);
+    if (body.data.approve) deliverWhatsAppAfter(request);
+    return NextResponse.json(result);
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 403 });
   }

@@ -1,5 +1,6 @@
 import "server-only";
 import { createAnthropic } from "@ai-sdk/anthropic";
+import type { ToolSet } from "ai";
 
 // The shared AI module: the only place that knows about the model provider.
 //
@@ -16,6 +17,37 @@ export const AI_MODEL = process.env.AI_MODEL ?? "claude-haiku-5-5";
 
 export function agentModel() {
   return anthropic(AI_MODEL);
+}
+
+// ---------------------------------------------------------------------------
+// The notifier agent: a server-side agent, never in a chat, that sends one WhatsApp
+// update through Infobip's MCP tool. Its tools and their guards live in
+// src/lib/whatsapp.ts and src/lib/notifier.ts; this only runs the model with them.
+// Returns what the tools returned, or null when the model call failed.
+
+export async function runNotifier(input: {
+  system: string;
+  prompt: string;
+  tools: ToolSet;
+  timeoutMs: number;
+}): Promise<{ toolName: string; output: unknown }[] | null> {
+  const { generateText, stepCountIs } = await import("ai");
+  try {
+    const result = await generateText({
+      model: agentModel(),
+      system: input.system,
+      prompt: input.prompt,
+      tools: input.tools,
+      stopWhen: stepCountIs(4),
+      maxOutputTokens: 1500,
+      abortSignal: AbortSignal.timeout(input.timeoutMs),
+      providerOptions: { anthropic: { thinking: { type: "disabled" } } },
+    });
+    return result.steps.flatMap((s) => s.toolResults.map((r) => ({ toolName: String(r.toolName), output: r.output as unknown })));
+  } catch (e) {
+    console.error("runNotifier failed:", e instanceof Error ? e.message : e);
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------------------

@@ -103,6 +103,13 @@ const SENTENCES: Record<string, [Sentence, Sentence]> = {
   // Both are stored as JSON; GET /api/activity turns the detail into one line.
   parts_report: [{ verb: "checked the parts for" }, { verb: "tried to check the parts for" }],
   booking_request: [{ verb: "passed the customer's words to the mechanic for" }, { verb: "tried to pass the customer's words for" }],
+  whatsapp_consent: [{ verb: "asked for WhatsApp updates for" }, { verb: "tried to ask for WhatsApp updates for" }],
+  whatsapp_confirm_sent: [{ verb: "sent the WhatsApp confirmation link to" }, { verb: "tried to send the WhatsApp confirmation link to" }],
+  whatsapp_confirm: [{ verb: "confirmed WhatsApp updates for" }, { verb: "tried to confirm WhatsApp updates for" }],
+  whatsapp_opt_out: [{ verb: "stopped WhatsApp updates for" }, { verb: "tried to stop WhatsApp updates for" }],
+  whatsapp_update_sent: [{ verb: "sent a WhatsApp update about" }, { verb: "tried to send a WhatsApp update about" }],
+  whatsapp_update_failed: [{ verb: "couldn't send a WhatsApp update about" }, { verb: "couldn't send a WhatsApp update about" }],
+  whatsapp_update_skipped: [{ verb: "skipped a WhatsApp update about" }, { verb: "skipped a WhatsApp update about" }],
   tester_read: [{ verb: "read the diagnostic tester on" }, { verb: "tried to read the diagnostic tester on" }],
   migration_check: [{ verb: "checked the database setup" }, { verb: "tried to check the database setup" }],
   register: [{ verb: "signed up as" }, { verb: "tried to sign up as" }],

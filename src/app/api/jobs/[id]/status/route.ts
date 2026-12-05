@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { currentUser, isStaff } from "@/lib/session";
+import { deliverWhatsAppAfter } from "@/lib/whatsapp";
 import { setJobStatus } from "@/lib/workshop";
+
+// The WhatsApp update (if the customer confirmed them) goes out after the response.
+export const maxDuration = 60;
 
 const Body = z.object({
   status: z.enum(["scheduled", "in_progress", "waiting_parts", "done"]),
@@ -22,5 +26,6 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     return NextResponse.json({ error: "Status must be scheduled, in_progress, waiting_parts or done" }, { status: 400 });
   }
   const r = await setJobStatus(id, body.data.status, user, body.data.note);
+  if (r.ok) deliverWhatsAppAfter(request);
   return r.ok ? NextResponse.json({ ok: true, jobId: id, status: body.data.status }) : NextResponse.json({ error: r.reason }, { status: r.code });
 }
