@@ -45,6 +45,22 @@ Privacy: you never see or need the customer's name, phone, email or number plate
 
 Language: write every reply in the language of the customer's latest message. A message in English gets an answer in English, even though the workshop is in Romania.`;
 
+// The language of the customer's own words. Haiku sometimes answers an English
+// message in Romanian (the workshop is in Romania) despite the prompt, so the
+// redirect result names the language right before the reply is written.
+// null when the words don't say ("ITP"): the model decides.
+const RO_WORDS =
+  /(?<!\p{L})(?:și|nu|la|de|pe|că|cu|am|mi|îmi|imi|se|este|mașina|masina|mașinii|masinii|când|cand|vreau|pot|face|merge|frâna|frana|roata|roțile|rotile|motorul|zgomot|becul|bec|scârțâie|scartaie|miroase|fum)(?!\p{L})/giu;
+const EN_WORDS =
+  /(?<!\p{L})(?:the|my|is|it|it's|its|when|and|car|i'm|at|on|under|over|what|with|brake|brakes|noise|need|wheel|makes|shakes|smells|smoke|light)(?!\p{L})/giu;
+export function replyLanguage(text: string): "Romanian" | "English" | null {
+  if (/[ăâîșşțţ]/iu.test(text)) return "Romanian";
+  const ro = text.match(RO_WORDS)?.length ?? 0;
+  const en = text.match(EN_WORDS)?.length ?? 0;
+  if (ro === en) return null;
+  return en > ro ? "English" : "Romanian";
+}
+
 const weekday = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
 
@@ -91,7 +107,7 @@ export function createFrontDeskAgent(customerId: string) {
       symptoms: z.string().describe("The customer's description, in their own words"),
       safety: z.boolean().describe("True for brakes, steering, smoke, fuel smell, overheating or red warning lights"),
     }),
-    execute: async ({ safety }) => {
+    execute: async ({ symptoms, safety }) => {
       await logActivity({
         actor: "agent",
         action: "redirect_to_mechanic",
@@ -100,7 +116,13 @@ export function createFrontDeskAgent(customerId: string) {
         detail: safety ? "Safety-related; no diagnosis given" : "Complex or vague; no diagnosis given",
       });
       const diag = catalogEntry(DIAGNOSTIC_ID)!;
-      return { redirected: true, nextStep: `Offer a diagnostic appointment (${diag.durationMin} min, ${priceLabel(diag)})`, catalogId: DIAGNOSTIC_ID };
+      const lang = replyLanguage(symptoms);
+      return {
+        redirected: true,
+        nextStep: `Offer a diagnostic appointment (${diag.durationMin} min, ${priceLabel(diag)})`,
+        catalogId: DIAGNOSTIC_ID,
+        ...(lang && { replyLanguage: `The customer wrote in ${lang}: write your whole reply in ${lang}.` }),
+      };
     },
   });
 
