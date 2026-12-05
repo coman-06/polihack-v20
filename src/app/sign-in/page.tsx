@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { APP_NAME } from "@/lib/brand";
 import { SignInForm } from "./sign-in-form";
 
-export const metadata: Metadata = { title: `Sign in · ${APP_NAME}` };
+export const metadata: Metadata = { title: "Sign in" };
 
 export default async function SignInPage({
   searchParams,
