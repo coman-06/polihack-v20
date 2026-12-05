@@ -915,8 +915,32 @@ export interface LastApplied {
   undoneAt: string | null;
 }
 
-/** The most recently applied proposal (undone or not), for the staff's Undo buttons. */
-export async function lastAppliedProposal(): Promise<LastApplied | null> {
+/**
+ * For the staff's Undo buttons. latest: the newest applied (or applied-then-undone) proposal.
+ * undoable: the newest one that can still be undone. After the lead undoes the latest re-plan,
+ * this is the one before it, so a reloaded board can offer Undo again (the server still checks
+ * that nothing changed since).
+ */
+export async function lastAppliedProposal(): Promise<{ latest: LastApplied | null; undoable: LastApplied | null }> {
+  const all = await appliedProposals();
+  return { latest: all[0] ?? null, undoable: newestUndoable(all) };
+}
+
+/**
+ * Newest first: skips re-plans that were undone and stops at the first one that can still be
+ * undone. An undone "lift back in service" ends the search: its undo put the outage back as a
+ * new row, which the older proposals' undo records don't know, so their undo would be refused.
+ */
+function newestUndoable(all: LastApplied[]): LastApplied | null {
+  for (const p of all) {
+    if (p.undoable) return p;
+    if (p.undoneAt && p.kind === "end_outage") return null;
+  }
+  return null;
+}
+
+/** Applied proposals, and applied-then-undone ones, newest first. */
+async function appliedProposals(): Promise<LastApplied[]> {
   const { data, error } = await db()
     .from("proposals")
     .select("id, kind, summary, status, payload, decided_at, created_at")
@@ -939,7 +963,7 @@ export async function lastAppliedProposal(): Promise<LastApplied | null> {
     });
   }
   applied.sort((a, b) => Date.parse(b.appliedAt) - Date.parse(a.appliedAt));
-  return applied[0] ?? null;
+  return applied;
 }
 
 /** Renders a message draft server-side: the customer's name is filled in here, never by the model. Returns the message id. */

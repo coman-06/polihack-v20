@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Ban, CalendarSearch, CheckCircle2, Loader2, Route, ShieldAlert, Undo2, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { check, type Role } from "@/lib/capabilities";
+import { shortDay } from "@/components/board/model";
 
 // Compact, readable lines for the workshop agent's tool calls. Server refusals
 // are shown in red on purpose: they prove the permissions are enforced. 14 px and
@@ -13,6 +14,13 @@ import { check, type Role } from "@/lib/capabilities";
 // the chat sidebar CopilotKit redefines --destructive.
 
 const AGENT = "workshop";
+
+/** "1 job", "3 jobs". */
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** "2026-12-10" -> "Thu 10 Dec"; anything else (or a date that doesn't exist) as it came. */
+const dayLabel = (day: string | undefined) =>
+  day && /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(`${day}T12:00:00Z`)) ? shortDay(day) : (day ?? "");
 
 function parse<T>(result: string | undefined): T | null {
   if (!result) return null;
@@ -315,12 +323,13 @@ function AppliedLine({ r }: { r: ApplyResult }) {
       {ended ? (
         <Line icon={Wrench} tone="ok">
           {lift ?? "The lift"} back in service
-          {moved > 0 ? `, ${moved} ${moved === 1 ? "job" : "jobs"} moved` : ""}
-          {queued > 0 ? `, ${queued} customer message(s) queued` : ""}
+          {moved > 0 ? `, ${count(moved, "job", "jobs")} moved` : ""}
+          {queued > 0 ? `, ${count(queued, "customer message", "customer messages")} queued` : ""}
         </Line>
       ) : (
         <Line icon={CheckCircle2} tone="ok">
-          Applied: {moved} jobs moved{r.outageRecorded ? ", outage recorded" : ""}, {queued} customer message(s) queued
+          Applied: {count(moved, "job", "jobs")} moved{r.outageRecorded ? ", outage recorded" : ""},{" "}
+          {count(queued, "customer message", "customer messages")} queued
         </Line>
       )}
       {canUndo && r.undoable && r.proposalId && (
@@ -382,8 +391,8 @@ export function useWorkshopToolCards() {
       if (!r || r.error) return <Line icon={Ban} tone="refused">Couldn&apos;t plan: {r?.error ?? "unknown problem"}</Line>;
       return (
         <Line icon={Route} tone="ok">
-          Plan for {parameters.liftId} out until {parameters.untilDay}: {r.changes?.length ?? 0} of {r.affectedJobs?.length ?? 0} jobs
-          placed{r.checkedByServer ? ", every move passes the server's checks" : ""}
+          Plan for {parameters.liftId} out until {dayLabel(parameters.untilDay)}: {r.changes?.length ?? 0} of{" "}
+          {count(r.affectedJobs?.length ?? 0, "job", "jobs")} placed{r.checkedByServer ? ", every move passes the server's checks" : ""}
           {r.unplaced?.length ? `; ${r.unplaced.length} need another day` : ""}
         </Line>
       );
@@ -396,10 +405,10 @@ export function useWorkshopToolCards() {
     parameters: z.object({ summary: z.string(), changes: z.array(z.object({ jobId: z.string() })) }),
     render: ({ status, parameters, result }) => {
       if (status !== "complete") {
-        return <Line icon={Loader2}>Drafting a re-plan{parameters.changes ? ` (${parameters.changes.length} changes)` : ""}…</Line>;
+        return <Line icon={Loader2}>Drafting a re-plan{parameters.changes ? ` (${count(parameters.changes.length, "change", "changes")})` : ""}…</Line>;
       }
       const r = parse<ProposeResult>(result);
-      if (r?.ok) return <Line icon={CheckCircle2} tone="ok">Proposal saved: {parameters.changes.length} changes, waiting for approval</Line>;
+      if (r?.ok) return <Line icon={CheckCircle2} tone="ok">Proposal saved: {count(parameters.changes.length, "change", "changes")}, waiting for approval</Line>;
       return <Rejected problems={r?.problems} />;
     },
   });

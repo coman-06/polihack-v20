@@ -243,7 +243,10 @@ export function ChangeStrip({
  */
 const RESTORE_MS = 30 * 60_000;
 
-/** The last applied proposal, read once on load, if it can still be undone and is recent. */
+/**
+ * The newest proposal that can still be undone, read once on load, if it is recent. After the
+ * lead undid the latest re-plan, that is the one before it.
+ */
 function useRestorable(enabled: boolean) {
   const [last, setLast] = useState<LastApplied | null>(null);
   useEffect(() => {
@@ -251,8 +254,8 @@ function useRestorable(enabled: boolean) {
     let alive = true;
     fetch("/api/proposals/last-applied", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((body: { proposal?: LastApplied | null } | null) => {
-        const p = body?.proposal;
+      .then((body: { undoable?: LastApplied | null } | null) => {
+        const p = body?.undoable;
         // Clock skew of a minute or so between the server and this laptop is fine.
         const age = p ? Date.now() - Date.parse(p.appliedAt) : NaN;
         if (alive) setLast(p && age >= -60_000 && age <= RESTORE_MS ? p : null);
