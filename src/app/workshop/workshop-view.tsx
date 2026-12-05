@@ -36,11 +36,13 @@ export function WorkshopView({ user }: { user: MechanicPanelProps }) {
 
   return (
     // Compact: at the demo zoom (1152x720, chat open) the whole day must fit on screen.
+    // On short laptop screens the gaps tighten a little more, so the last lift still shows
+    // with the "What changed" strip and the Agent's view banner both open.
     // A darker --ring here: the default focus ring (light grey at 50%) is hard to see when
     // tabbing through the board; this makes it about 3:1 on white, light on dark in dark mode.
     <main
       className={cn(
-        "flex flex-1 flex-col gap-3 px-4 py-3 [--ring:oklch(0.269_0_0)] sm:px-5 dark:[--ring:oklch(0.922_0_0)]",
+        "flex flex-1 flex-col gap-3 px-4 py-3 [--ring:oklch(0.269_0_0)] sm:px-5 dark:[--ring:oklch(0.922_0_0)] [@media(max-height:820px)_and_(min-width:640px)]:gap-2 [@media(max-height:820px)_and_(min-width:640px)]:pt-2",
         !chatReady && "max-md:[&_[data-copilot-sidebar]]:hidden!",
       )}
     >
