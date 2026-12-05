@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { check } from "@/lib/capabilities";
 import { db } from "@/lib/db";
-import { customerBooking } from "@/lib/mycar";
+import { customerBooking, placementOf } from "@/lib/mycar";
 import { currentUser } from "@/lib/session";
 import { slotAt } from "@/lib/slots";
+import { createUndoToken } from "@/lib/undo-token";
 import { logActivity } from "@/lib/workshop";
 
 const Body = z.object({
@@ -54,5 +55,11 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     allowed: true,
     detail: `${booking.day} ${booking.start} -> ${slot.day} ${slot.start} (confirmed by the customer)`,
   });
-  return NextResponse.json({ moved: true, jobId: id, day: slot.day, start: slot.start, end: slot.end });
+  const undoToken = createUndoToken({
+    jobId: id,
+    kind: "move",
+    before: placementOf(booking),
+    after: { day: slot.day, start: slot.start, liftId: slot.liftId, mechanicId: slot.mechanicId, status: booking.status },
+  });
+  return NextResponse.json({ moved: true, jobId: id, day: slot.day, start: slot.start, end: slot.end, undoToken });
 }

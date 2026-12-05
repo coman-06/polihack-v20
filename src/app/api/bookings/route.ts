@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { clashesWith, customerBookings } from "@/lib/mycar";
 import { currentUser } from "@/lib/session";
 import { slotAt } from "@/lib/slots";
+import { createUndoToken } from "@/lib/undo-token";
 import { containsPersonalData, logActivity } from "@/lib/workshop";
 
 const Body = z.object({
@@ -71,5 +72,12 @@ export async function POST(request: Request) {
   if (error) return NextResponse.json({ error: "Could not save the booking, try again" }, { status: 500 });
 
   await logActivity({ actor: "customer", action: "book_job", target: jobId, allowed: true, detail: `${entry.id} on ${day} ${start} (confirmed by the customer)` });
-  return NextResponse.json({ booked: true, jobId, service: entry.name, day, start, end: slot.end });
+  // Undoing a booking cancels it, as long as it still looks like this.
+  const undoToken = createUndoToken({
+    jobId,
+    kind: "book",
+    before: null,
+    after: { day, start, liftId: slot.liftId, mechanicId: slot.mechanicId, status: "scheduled" },
+  });
+  return NextResponse.json({ booked: true, jobId, service: entry.name, day, start, end: slot.end, undoToken });
 }

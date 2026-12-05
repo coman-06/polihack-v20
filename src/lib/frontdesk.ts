@@ -4,7 +4,7 @@ import { z } from "zod";
 import { agentModel } from "./ai";
 import { CATALOG, catalogEntry, DIAGNOSTIC_ID, priceLabel } from "./catalog";
 import { db } from "./db";
-import { clashesWith, customerBooking, customerBookings, customerMessages } from "./mycar";
+import { bookingActions, clashesWith, customerBooking, customerBookings, customerMessages, stripGreeting } from "./mycar";
 import { findSlots } from "./slots";
 import { logActivity, today } from "./workshop";
 
@@ -32,12 +32,23 @@ Moving a booking (for example after the workshop had to change the day):
 - Call find_new_times with that jobId, then confirm_move with the jobId and the slots exactly as returned. The customer picks a time in the card; nothing changes before that.
 - When the card answers moved: true, the CUSTOMER chose and confirmed that time themselves; it is not a mistake. Confirm the new time in one sentence (weekday, date, time).
 - If the workshop moved their booking because of a problem in the workshop, apologise once, briefly.
+Status questions ("what's the status of my car?", "is my car ready?", "when is my appointment?"):
+- Call car_status. The website shows its result to the customer as a status card with the times, prices, progress and buttons. Reply with one short sentence; never repeat the times, dates or prices from it.
+- You cannot cancel a booking. If the customer wants to cancel, call car_status: each booking on the card has a Cancel button that the customer clicks themselves.
 
 Your earlier tool calls: in the conversation history, a search and its card (find_slots and confirm_booking, or find_new_times and confirm_move) can appear together in one message. That is how the history is stored: the card's times came from the search, in the right order. Never apologise for or comment on the order of your tool calls, and never say you showed a card before checking times.
 
 - There is no phone line or receptionist. Customers see and manage their bookings on the "My car" page of this website. Never tell them to call.
 
 Privacy: you never see or need the customer's name, phone, email or number plate. Never ask for them. Refer to cars by make, model and year.`;
+
+const weekday = (day: string) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+
+// car_status: the four steps of the status card.
+const STAGE = { scheduled: 1, in_progress: 2, waiting_parts: 3, done: 4 } as const;
+type CarStatus = keyof typeof STAGE;
+const isCarStatus = (s: string): s is CarStatus => Object.prototype.hasOwnProperty.call(STAGE, s);
 
 export function createFrontDeskAgent(customerId: string) {
   const listMyCars = defineTool({
@@ -105,7 +116,7 @@ export function createFrontDeskAgent(customerId: string) {
         price: priceLabel(entry),
         slots: found.map((s) => ({
           day: s.day,
-          weekday: new Date(`${s.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" }),
+          weekday: weekday(s.day),
           start: s.start,
           end: s.end,
         })),
@@ -115,7 +126,8 @@ export function createFrontDeskAgent(customerId: string) {
 
   const myBookings = defineTool({
     name: "my_bookings",
-    description: "The signed-in customer's upcoming bookings (job id, car, service, weekday, date, time, status) and the workshop's latest messages to them.",
+    description:
+      "The signed-in customer's upcoming bookings (job id, car, service, weekday, date, time, status) and the workshop's latest messages to them. Use it to move a booking; for status questions use car_status.",
     parameters: z.object({}),
     execute: async () => {
       const [bookings, messages] = await Promise.all([customerBookings(customerId), customerMessages(customerId)]);
@@ -124,13 +136,51 @@ export function createFrontDeskAgent(customerId: string) {
           jobId: b.jobId,
           car: b.car,
           service: b.service,
-          weekday: new Date(`${b.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" }),
+          weekday: weekday(b.day),
           day: b.day,
           start: b.start,
           end: b.end,
           status: b.status,
         })),
-        latestMessages: messages.slice(0, 5).map((m) => ({ jobId: m.jobId, text: m.body.replace(/^Hello \S+,\s*/, "") })),
+        latestMessages: messages.slice(0, 5).map((m) => ({ jobId: m.jobId, text: stripGreeting(m.body) })),
+      };
+    },
+  });
+
+  // The website renders this result as the status card (generative UI), so the
+  // model never has to retype times or prices. References only: no names,
+  // phones, emails or plates.
+  const carStatus = defineTool({
+    name: "car_status",
+    description:
+      "The status of the signed-in customer's upcoming bookings (progress, day, time, price, whether they can move or cancel) and the workshop's latest message. The website shows the result as a status card with the buttons.",
+    parameters: z.object({}),
+    execute: async () => {
+      const [bookings, messages] = await Promise.all([customerBookings(customerId), customerMessages(customerId)]);
+      const latest = messages[0];
+      return {
+        asOf: new Date().toISOString(),
+        bookings: bookings.flatMap((b) =>
+          isCarStatus(b.status)
+            ? [
+                {
+                  jobId: b.jobId,
+                  car: b.car,
+                  service: b.service,
+                  day: b.day,
+                  weekday: weekday(b.day),
+                  start: b.start,
+                  end: b.end,
+                  status: b.status,
+                  stage: STAGE[b.status],
+                  priceRon: Number.isFinite(b.estimateRon) && b.estimateRon > 0 ? b.estimateRon : null,
+                  priceAccepted: b.estimateAccepted,
+                  ...bookingActions(b.status),
+                },
+              ]
+            : [],
+        ),
+        latestMessage: latest ? { jobId: latest.jobId, text: stripGreeting(latest.body), at: latest.at } : null,
       };
     },
   });
@@ -155,7 +205,7 @@ export function createFrontDeskAgent(customerId: string) {
         current: { day: b.day, start: b.start },
         slots: found.map((s) => ({
           day: s.day,
-          weekday: new Date(`${s.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" }),
+          weekday: weekday(s.day),
           start: s.start,
           end: s.end,
         })),
@@ -168,7 +218,7 @@ export function createFrontDeskAgent(customerId: string) {
     model: agentModel(),
     maxSteps: 10,
     prompt: PROMPT.replace("{{today}}", today()),
-    tools: [listMyCars, getCatalog, redirect, slots, myBookings, newTimes],
+    tools: [listMyCars, getCatalog, redirect, slots, myBookings, newTimes, carStatus],
   });
 }
 
