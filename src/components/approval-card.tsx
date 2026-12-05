@@ -65,7 +65,7 @@ function ApprovalCard({
             decision: "needs_lead_mechanic",
             proposalId,
             nextStep:
-              "Nothing changed. Tell the mechanic in one short sentence that only the lead mechanic can approve a new plan, and to ask the lead mechanic to report the problem from their own chat. Do not call apply_proposal.",
+              "Nothing changed and nobody was notified: the lead mechanic has not seen this plan. Reply with one short sentence: only the lead mechanic can approve a new plan, so the mechanic should ask them to report the problem from their own chat. Never say you asked or told the lead mechanic, and never say you will apply it later. Do not call apply_proposal.",
           });
           return null;
         }
