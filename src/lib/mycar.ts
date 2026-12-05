@@ -37,6 +37,23 @@ type Row = {
 };
 
 /** Upcoming (today onward) bookings for this customer's cars. */
+/** True if a time overlaps one of these bookings: a customer can't bring a car to two jobs at once. */
+export function clashesWith(
+  bookings: Pick<CustomerBooking, "jobId" | "day" | "start" | "end">[],
+  slot: { day: string; start: string; end: string },
+  excludeJobId?: string,
+) {
+  return bookings.some(
+    (b) =>
+      b.jobId !== excludeJobId &&
+      b.day === slot.day &&
+      b.start !== null &&
+      b.end !== null &&
+      toMin(slot.start) < toMin(b.end) &&
+      toMin(b.start) < toMin(slot.end),
+  );
+}
+
 export async function customerBookings(customerId: string): Promise<CustomerBooking[]> {
   const { data, error } = await db()
     .from("jobs")

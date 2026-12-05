@@ -85,7 +85,7 @@ function SlotPicker({
             ref={doneRef}
             tabIndex={-1}
             role="status"
-            className="flex items-center gap-2 rounded font-medium text-emerald-700 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-emerald-300"
+            className="flex items-center gap-2 rounded font-medium text-emerald-800 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-emerald-300"
           >
             <CheckCircle2 className="size-4 shrink-0" aria-hidden />
             {doneLabel} {done}.
@@ -95,7 +95,7 @@ function SlotPicker({
             {slots.length ? (
               // Native radios: Tab reaches the group, arrow keys choose, and the choice is announced.
               <fieldset disabled={busy} className="flex flex-col gap-2">
-                <legend className="mb-2 text-xs font-medium text-muted-foreground">
+                <legend className="mb-2 text-[0.8125rem] font-medium text-muted-foreground">
                   Pick a time<span className="sr-only"> for {title}</span>
                 </legend>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -121,15 +121,15 @@ function SlotPicker({
                         <span
                           aria-hidden
                           className={cn(
-                            "text-xs",
+                            "text-[0.8125rem]",
                             // Muted grey is 4.3:1 on the selected tint; darken it there.
-                            selected === key ? "text-emerald-800 dark:text-emerald-200" : "text-muted-foreground",
+                            selected === key ? "text-emerald-900 dark:text-emerald-200" : "text-muted-foreground",
                           )}
                         >
                           {fmtDay(s.day)}
                         </span>
                         <span aria-hidden className="flex items-center gap-1.5 font-medium tabular-nums">
-                          {selected === key && <Check className="size-3.5 text-emerald-700 dark:text-emerald-300" />}
+                          {selected === key && <Check className="size-3.5 text-emerald-800 dark:text-emerald-300" />}
                           {s.start}
                         </span>
                         <span className="sr-only">
@@ -327,7 +327,7 @@ export function useFrontDeskTools() {
         {parameters?.safety && (
           <p
             role="alert"
-            className="flex items-start gap-3 border-t border-destructive/30 bg-destructive/10 px-3.5 py-3 font-medium text-pretty text-red-700 dark:text-red-300"
+            className="flex items-start gap-3 border-t border-destructive/30 bg-destructive/10 px-3.5 py-3 font-medium text-pretty text-red-800 dark:text-red-300"
           >
             <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
             For your safety, don&apos;t drive the car if braking, steering or visibility feel wrong, or if you notice smoke or a
@@ -341,8 +341,8 @@ export function useFrontDeskTools() {
   const quiet = (label: string) =>
     function QuietToolCall() {
       return (
-        <p className="flex items-center gap-2 py-0.5 text-xs text-muted-foreground">
-          <Search className="size-3 shrink-0" aria-hidden /> {label}
+        <p className="flex items-center gap-2 py-0.5 text-[0.8125rem] text-muted-foreground">
+          <Search className="size-3.5 shrink-0" aria-hidden /> {label}
         </p>
       );
     };

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { check } from "@/lib/capabilities";
 import { catalogEntry, DIAGNOSTIC_ID } from "@/lib/catalog";
 import { db } from "@/lib/db";
+import { clashesWith, customerBookings } from "@/lib/mycar";
 import { currentUser } from "@/lib/session";
 import { slotAt } from "@/lib/slots";
 import { containsPersonalData, logActivity } from "@/lib/workshop";
@@ -42,6 +43,10 @@ export async function POST(request: Request) {
   // Re-check the slot: the board may have changed since the agent offered it.
   const slot = await slotAt(entry, day, start);
   if (!slot) return NextResponse.json({ error: "That time was just taken. Ask for another slot." }, { status: 409 });
+
+  // The customer's own bookings: the car can't be at two jobs at once.
+  if (clashesWith(await customerBookings(user.customerId), { day, start, end: slot.end }))
+    return NextResponse.json({ error: "You already have a booking at that time. Pick another time." }, { status: 409 });
 
   const jobId = `J-${Math.floor(200 + Math.random() * 799)}${Math.floor(Math.random() * 10)}`;
   const { error } = await db().from("jobs").insert({
