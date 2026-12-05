@@ -73,6 +73,8 @@ A monthly subscription per workshop (SaaS), with no setup fee, no per-call fee a
 | **Workshop** (core) | 2–6 lifts | **499 RON/month** (≈€93, ≈$101) | Everything in Start, plus disruption re-planning with the lead mechanic's approval and automatic customer messages. Up to 800 conversations. |
 | **Pro** | 6–10 lifts or 2 sites | **899 RON/month** (≈€168, ≈$181) | Everything in Workshop, plus the parts finder (for each job: our stock, then new offers from parts shops and second-hand ads, with links), several sites, priority support. Up to 2,000 conversations. |
 
+**Add-on, any tier: WhatsApp status updates.** _price: team lead_ a month, paid by the workshop; customers get it free. The workshop's updates (ready for pickup, a mechanic's note, a moved booking) also reach the customer on WhatsApp, for customers who confirmed twice, each with a stop link. Why WhatsApp: in Romania the trade runs on WhatsApp and the phone ([`research.md`](research.md), "In Romania the trade runs on WhatsApp and the phone"). Sent through Infobip's WhatsApp service.
+
 Pilot offer: free for 60 days, then 50% off for the first 12 months for the first 10 workshops.
 
 ### What competitors charge (from their own pages, opened Dec 4, 2026; AutoLeap AIR and Allo checked again Dec 5)
@@ -144,7 +146,7 @@ BMW's "Digital Service Only" app, built in Romania, is the closest local product
 **Our moat, in three bullets:**
 - **Safe by construction.** "Never diagnose" is a row in the capability table, built in for every workshop: the agent has no diagnosis tool, prices come only from the catalog, and complex problems can only go to a mechanic's appointment. What it writes in its own words is held by its prompt and measured: on 30 labelled messages run through the live site it routed 28/30 correctly, sent 4/4 safety cases to a mechanic and gave 0 diagnoses ([`triage-eval.md`](triage-eval.md)). Allo has the rule only if the shop writes it into its setup.
 - **We run the day, not just the phone.** The re-plan with the lead mechanic's approval becomes part of the workshop's daily routine, which is harder to replace than a phone line. Every day also adds data on real job durations and disruptions, so the slots get more accurate over time.
-- **Local and private.** Romanian language, RON, the agent never sees personal data, and EU hosting. The phone receptionists hear the caller by design: AutoLeap AIR's page says it collects names, numbers and vehicle details, and Allo keeps a recording and transcript of each call; neither page mentions Romanian. We sell through the parts distributors that already visit these workshops every day (section 5); the US AI receptionists sell in the US.
+- **Local and private.** Romanian language, RON, the agent never sees names, emails or plates (a phone number only for WhatsApp updates the customer confirmed twice and can stop at any time), and EU hosting. The phone receptionists hear the caller by design: AutoLeap AIR's page says it collects names, numbers and vehicle details, and Allo keeps a recording and transcript of each call; neither page mentions Romanian. We sell through the parts distributors that already visit these workshops every day (section 5); the US AI receptionists sell in the US.
 
 ## 5. Go-to-market
 
@@ -181,7 +183,7 @@ The team is here, Cluj county has 344,550 cars and registered the second-most ca
 | Workshops don't adopt software (66% of repair businesses are one person) | We target the 2–19 person band, set the workshop up ourselves, keep the staff screen to one board, and sell through the distributors they already trust. |
 | Drivers still prefer to phone | The booking link goes everywhere they already look (Google, Facebook, WhatsApp); a pilot would measure phone vs online bookings; voice comes later. |
 | AI costs or prices change | Haiku on the customer side (≈2% of revenue); Opus only for re-plans; conversation caps per tier; caching not yet used. |
-| GDPR and liability | The model never receives personal data (references only), EU hosting, an audit log of every agent action, and terms that say a booking is not a diagnosis. |
+| GDPR and liability | The model never receives names, emails or plates (references only; a phone number only for WhatsApp updates the customer confirmed twice and can stop), EU hosting, an audit log of every agent action, and terms that say a booking is not a diagnosis. |
 
 ## Sources (all opened Dec 4, 2026)
 

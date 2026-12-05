@@ -2,9 +2,9 @@
 
 > For the judges, and the reference for the tech demo. It replaces the old How it works page. The full permissions table and how each rule is enforced are in [`capabilities.md`](capabilities.md).
 
-**Many small workshops have no front desk: the phone is answered by a mechanic between jobs, and when a lift breaks someone re-plans the day by hand.** Here two AI agents do the front desk's work, and a person confirms every change.
+**Many small workshops have no front desk: the phone is answered by a mechanic between jobs, and when a lift breaks someone re-plans the day by hand.** Here two AI agents do the front desk's work, and a person confirms every change. A third, with no chat, sends WhatsApp updates to customers who asked for them.
 
-**On this page:** [The two agents](#1-two-agents-one-for-each-side-of-the-counter) · [Architecture](#2-architecture) · [AG-UI and A2UI](#3-ag-ui-and-a2ui-and-what-each-one-does-here) · [Human approval](#4-the-agent-proposes-a-person-decides) · [Scripted fallback](#5-if-the-model-fails-a-scripted-fallback) · [Permissions](#6-one-permissions-table-enforced-by-the-server) · [GDPR](#7-gdpr-the-agents-never-see-customers-personal-data) · [Tested](#8-tested-on-the-live-site)
+**On this page:** [The two agents](#1-two-agents-one-for-each-side-of-the-counter) · [Architecture](#2-architecture) · [AG-UI, A2UI and MCP](#3-ag-ui-a2ui-and-mcp-and-what-each-one-does-here) · [Human approval](#4-the-agent-proposes-a-person-decides) · [Scripted fallback](#5-if-the-model-fails-a-scripted-fallback) · [Permissions](#6-one-permissions-table-enforced-by-the-server) · [GDPR](#7-gdpr-the-agents-never-see-names-emails-or-plates) · [Tested](#8-tested-on-the-live-site)
 
 ## 1. Two agents, one for each side of the counter
 
@@ -19,7 +19,8 @@ For customers, in the Assistant and on My car.
 - Too vague to sort: up to 2 short questions about what the customer notices, then it sorts again ([below](#clarifying-questions-for-a-vague-problem))
 - Complex, safety-related, or still vague after the questions: no diagnosis, no price, a diagnostic appointment with a mechanic
 - Finds new times when a customer wants to move a booking, never the time it already has
-- **Never:** diagnoses, prices outside the catalog, or books and moves by itself
+- Points a customer whose car is ready to the **Pay online** button on My car
+- **Never:** diagnoses, prices outside the catalog, books and moves by itself, or takes a payment
 
 Its tools: `get_service_catalog` · `list_my_cars` · `redirect_to_mechanic` · `find_slots` · `confirm_booking` · `my_bookings` · `find_new_times` · `confirm_move` · `car_status` · `open_my_car`
 
@@ -36,6 +37,25 @@ For mechanics and the lead mechanic, on the Workshop board.
 - **Never:** approves its own plan, changes an accepted estimate, cancels a job, or tells a customer what it suggested to the mechanic
 
 Its tools: `plan_around_outage` · `get_day_plan` · `propose_replan` · `request_approval` · `apply_proposal` · `propose_end_outage` · `change_estimate` · `find_part` · `job_brief` · `read_tester` · `confirm_job_update` · `show_on_board` · `set_agent_view` · `render_a2ui`
+
+### The notifier: WhatsApp updates, a third agent with no chat
+
+A paid add-on for the workshop, free for customers. It runs on the server after a change is saved (a job marked ready, a mechanic's update, an approved re-plan, an undo) and turns each fresh message for the customer into a short WhatsApp update.
+
+- **Two confirmations first.** An unticked box at sign-up (or **Turn on** in Account), then a tap on the link in the first WhatsApp message and **Confirm**. Until then nothing is sent.
+- **Two tools.** `get_whatsapp_recipient` (ours) reads consent again and only then returns the number; `send_whatsapp_text_message` is Infobip's, behind our guard ([section 3](#mcp-the-notifiers-connection-to-infobips-whatsapp-server)).
+- **The workshop's facts only.** It rewrites the draft as a friendly message, adding no price, diagnosis, cause or time; the draft carries `{{customer_name}}`, and the server fills in the first name.
+- **Every message ends with a stop link.** The link, or **Turn off** in Account, ends the updates at once. My car still shows every update.
+- **Never sent:** to the seeded demo customers (their numbers are made up and could be strangers'), or to anyone when `WHATSAPP_TEST_TO` is empty (the trial list fails closed).
+- **If the model doesn't answer** (or the scripted fallback is on), the server sends the workshop's own text through the same tool.
+
+Where in the code: [`src/lib/notifier.ts`](../src/lib/notifier.ts) · [`src/lib/whatsapp.ts`](../src/lib/whatsapp.ts) · [`src/app/terms/page.tsx`](../src/app/terms/page.tsx)
+
+### Pay online, for a car that is ready
+
+On My car, a booking that is **Ready** gets **Pay N RON online**. The dialog says that in the live version the customer pays on the payment provider's own page, so card details never reach the workshop. The demo moves no money: it marks the booking paid and records `pay_online` in the activity log. No agent can pay; the front desk only points to the button.
+
+Where in the code: [`src/components/pay-online.tsx`](../src/components/pay-online.tsx) · [`src/app/api/bookings/[id]/pay/route.ts`](../src/app/api/bookings/%5Bid%5D/pay/route.ts)
 
 ### Why suggestions and predictions are safe
 
@@ -57,7 +77,7 @@ Where in the code: [`src/lib/frontdesk.ts`](../src/lib/frontdesk.ts) · [`src/li
 - **May not:** name a possible cause, part or price in a question ("could it be the brakes?"), ask a third question, or ask anything about a safety problem. Brakes not working properly, steering, smoke, fire, a fuel smell, overheating or a red warning light go to a mechanic at once, with the fixed safety notice. After the second question, or an "I don't know", a problem that still isn't a clear catalog job goes to a mechanic: no diagnosis and no price.
 - **The limit is counted in code.** On every run the server counts the questions the front desk has already asked about the current problem (the count starts again after a tool call that sorts or books it) and tells it how many are left. The count errs safe (every reply with a "?" counts), so a miscount only sends the problem to a mechanic sooner. The rule itself is in the prompt: no tool can block a question.
 - **The mechanic sees the answers.** For a diagnostic appointment, the questions and the customer's answers are saved with the booking as the front desk relays them (its prompt says word for word), at most 2 pairs of 300 characters each. The mechanic's brief shows them after the safety note, under "What the customer told the agent". A question or answer with a phone number, email or plate in it is not saved. For a catalog job they aren't kept: the service says what to do.
-- **What leaves the server:** the conversation goes to the model as the customer typed it (our known limit, [section 7](#7-gdpr-the-agents-never-see-customers-personal-data)); the brief's model call gets the description, the answers and the car's make, model and year.
+- **What leaves the server:** the conversation goes to the model as the customer typed it (our known limit, [section 7](#7-gdpr-the-agents-never-see-names-emails-or-plates)); the brief's model call gets the description, the answers and the car's make, model and year.
 
 Where in the code: [`src/lib/frontdesk.ts`](../src/lib/frontdesk.ts) (`MAX_CLARIFYING_QUESTIONS`, `clarifyingQuestionsAsked`) · [`src/app/api/bookings/route.ts`](../src/app/api/bookings/route.ts) · [`src/lib/brief.ts`](../src/lib/brief.ts)
 
@@ -114,7 +134,7 @@ Only our server talks to Claude and to the database. The browser never holds a m
 
 Where in the code: [`src/app/api/copilotkit/[[...slug]]/route.ts`](../src/app/api/copilotkit/%5B%5B...slug%5D%5D/route.ts) · [`src/lib/ai.ts`](../src/lib/ai.ts) · [`src/lib/capabilities.ts`](../src/lib/capabilities.ts) · [`src/lib/workshop.ts`](../src/lib/workshop.ts) · [`src/lib/db.ts`](../src/lib/db.ts)
 
-## 3. AG-UI and A2UI, and what each one does here
+## 3. AG-UI, A2UI and MCP, and what each one does here
 
 ### AG-UI: the event stream between the agents and the website
 
@@ -130,7 +150,18 @@ When a job can't fit today, the workshop agent draws an options card: the job as
 
 The agent can only use components we registered in the `polihack-v20/workshop@1` catalog (`JobCard` plus A2UI's basic components such as `Column`, `Row`, `Text` and `Button`), so it can't invent screens.
 
-**Why not A2A:** our two agents serve different people and never need to talk to each other, so an agent-to-agent protocol would add a network hop without changing anything a user sees.
+### MCP: the notifier's connection to Infobip's WhatsApp server
+
+The notifier agent connects to **Infobip's hosted WhatsApp MCP server**, an external server run by the vendor. Of the tools it lists we keep one, `send_whatsapp_text_message`, and put a guard in front of it with the same name and input schema:
+
+- it sends only to the number `get_whatsapp_recipient` released, from the workshop's sender
+- it reads consent once more, and sends one message per update
+- a text with personal data, a link or a number is replaced by the workshop's own text
+- the server fills in the first name and always adds the stop link
+
+This is plain MCP tool use, not MCP Apps: the server sends no UI. AG-UI and A2UI already meet the brief's "at least 2" rule; MCP is the third.
+
+**Why not A2A:** our agents serve different people and never need to talk to each other, so an agent-to-agent protocol would add a network hop without changing anything a user sees.
 
 Where in the code: [`src/app/api/copilotkit/[[...slug]]/route.ts`](../src/app/api/copilotkit/%5B%5B...slug%5D%5D/route.ts) · [`src/components/approval-card.tsx`](../src/components/approval-card.tsx) · [`src/components/frontdesk-tools.tsx`](../src/components/frontdesk-tools.tsx) · [`src/components/a2ui-catalog.tsx`](../src/components/a2ui-catalog.tsx) · [`src/lib/agent.ts`](../src/lib/agent.ts)
 
@@ -192,7 +223,7 @@ Where in the code: [`src/lib/scripted-agent.ts`](../src/lib/scripted-agent.ts) �
 
 Who may do what (customer, mechanic, lead mechanic, agent) lives in a single file. The API routes and the agent's write tools call its `check()`, so what judges read is what runs.
 
-**18 capabilities. For the agent:** 2 allowed · 7 need a person's approval · 9 never allowed. The full table is in [`capabilities.md`](capabilities.md).
+**20 capabilities. For the agent:** 3 allowed · 7 need a person's approval · 10 never allowed. The full table is in [`capabilities.md`](capabilities.md).
 
 **Every rule links to the code that enforces it.** [How each rule is enforced](capabilities.md#how-each-rule-is-enforced) says what stops people and what stops the agent for each capability, with links to the functions. Its Try it steps break one rule live: ask the workshop agent to lower an accepted estimate, and the server refuses and logs it under Refused.
 
@@ -206,18 +237,20 @@ Who may do what (customer, mechanic, lead mechanic, agent) lives in a single fil
 
 Where in the code: [`src/lib/capabilities.ts`](../src/lib/capabilities.ts)
 
-## 7. GDPR: the agents never see customers' personal data
+## 7. GDPR: the agents never see names, emails or plates
 
-Agent tools return references and the car's make, model and year. No agent tool returns customer data. The server reads a customer's first name only to fill it into a message the lead mechanic approved.
+Agent tools return references and the car's make, model and year. The agents never see names, emails or plates. One sees a phone number, only for WhatsApp updates the customer confirmed twice and can stop at any time. The server reads a customer's first name only to fill it into a message the lead mechanic approved, or a WhatsApp update.
 
 | What the agent sees | What never reaches the model |
 | --- | --- |
 | `C-1042` (a customer reference) | Customer names |
-| `J-107` (a job reference) | Phone numbers |
+| `J-107` (a job reference) | Phone numbers (except the notifier, below) |
 | `Ford Focus 2015` (make, model, year) | Emails |
 | | Number plates |
 
 Proposal texts with phone numbers, emails or plates are refused. The database is in the EU, and all demo data is fictional.
+
+**The one exception: WhatsApp updates.** The notifier agent gets a customer's phone number for one send at a time, and only after they confirmed twice; it reads consent again before every send. The two chat agents never see a phone number. For each update, the number goes to Anthropic's model (for that one message), Infobip and WhatsApp (Meta); the model gets the draft with `{{customer_name}}`, never the name. The customer stops it from Account or the stop link in every message. `/terms` says the same.
 
 ### See it live: the Agent's view
 

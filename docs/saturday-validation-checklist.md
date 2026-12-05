@@ -1,5 +1,7 @@
 # Saturday validation checklist (Sat Dec 5, 09:00–12:00)
 
+> **Not run.** We did no interviews or survey (Sat Dec 5); this was the plan. What a pilot would measure is in [`validation.md`](validation.md) §3.4.
+
 Validation and market side are 25% of the score together. This morning turns the kit in [`validation.md`](validation.md) section 3 into real numbers for one pitch slide. Put a name in each owner field at Friday's last stand-up. Everything you need (workshop list, scripts, survey) is in `validation.md`.
 
 ## Owners

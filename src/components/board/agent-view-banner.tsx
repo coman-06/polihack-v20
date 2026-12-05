@@ -22,7 +22,8 @@ export function AgentViewBanner({ plan }: { plan: ViewPlan }) {
             <span className="font-semibold text-emerald-900 dark:text-emerald-300">Agent&apos;s view:</span>{" "}
             <span className="text-foreground/85">
               what the agent&apos;s tools return. References, make, model, year. No names, phone numbers, emails or
-              plates.
+              plates. Only the WhatsApp notifier gets a phone number, for updates the customer confirmed twice and can
+              stop at any time.
             </span>
           </span>
           <span className="inline-flex shrink-0 items-center gap-0.5 font-medium text-emerald-900 underline-offset-2 group-hover:underline dark:text-emerald-300">
