@@ -133,11 +133,32 @@ function JobRow({
   const active = job.status !== "done";
   const diagnostic = isDiagnostic(job.work);
 
+  // Keyboard focus. A button is disabled while it saves, which drops focus, and Done or a
+  // closed form removes the button that had it. So after each step focus goes to the button
+  // that was used, or to the row's next useful one: Start/Done/Resume, then Undo.
+  const actionRef = useRef<HTMLButtonElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const partsRef = useRef<HTMLButtonElement>(null);
+  const noteRef = useRef<HTMLButtonElement>(null);
+  const focusTo = useRef<React.RefObject<HTMLButtonElement | null>[] | null>(null);
+  useEffect(() => {
+    const el = focusTo.current?.map((r) => r.current).find((b) => b && !b.disabled);
+    if (!el) return;
+    focusTo.current = null;
+    el.focus();
+  });
+  /** Close the open form; Cancel and Esc go back to the button that opened it. */
+  const closePanel = (to: React.RefObject<HTMLButtonElement | null>) => {
+    focusTo.current = [to, actionRef, backRef];
+    setPanel(null);
+  };
+
   async function run() {
     if (!action) return;
     setPending(true);
     setRefusal(null);
     const reason = await onStatus(job.id, action.next);
+    focusTo.current = [actionRef, backRef];
     setPending(false);
     setRefusal(reason);
     if (!reason && action.label === "Resume") toast.success(`${job.id}: back at work`, { description: `${job.vehicle}: the part is in.` });
@@ -148,6 +169,7 @@ function JobRow({
     setStepping(true);
     setRefusal(null);
     const reason = await onStatus(job.id, back.to);
+    focusTo.current = [backRef, actionRef];
     setStepping(false);
     setRefusal(reason);
     if (reason) toast.error(`${job.id} didn't change`, { description: reason });
@@ -216,6 +238,7 @@ function JobRow({
         )}
         {back && (
           <Button
+            ref={backRef}
             size="xs"
             variant="ghost"
             onClick={stepBack}
@@ -233,6 +256,7 @@ function JobRow({
         <div className="ml-auto shrink-0 text-right @xl:w-24 @max-sm:order-last">
           {action && Icon && (
             <Button
+              ref={actionRef}
               size="sm"
               variant={action.next === "done" ? "default" : "outline"}
               onClick={run}
@@ -258,11 +282,14 @@ function JobRow({
         <div className="mt-0.5 -ml-2 flex flex-wrap items-center gap-x-1 @xl:ml-30 @max-sm:grid @max-sm:grid-cols-2">
           {job.status === "in_progress" && (
             <Button
+              ref={partsRef}
               size="xs"
               variant="ghost"
               className={cn(SUB_ACTION, panel === "parts" && "bg-muted text-foreground")}
               aria-expanded={panel === "parts"}
               aria-controls={`${ids}-parts`}
+              // One per job in the list: the job id keeps the names apart.
+              aria-label={`Waiting for parts: ${job.id}`}
               onClick={() => toggle("parts")}
               disabled={busy}
             >
@@ -272,11 +299,13 @@ function JobRow({
           )}
           {active && (
             <Button
+              ref={noteRef}
               size="xs"
               variant="ghost"
               className={cn(SUB_ACTION, panel === "note" && "bg-muted text-foreground")}
               aria-expanded={panel === "note"}
               aria-controls={`${ids}-note`}
+              aria-label={`Update the customer about ${job.id}`}
               onClick={() => toggle("note")}
             >
               <MessageSquareText data-icon="inline-start" aria-hidden />
@@ -290,6 +319,7 @@ function JobRow({
               className={cn(SUB_ACTION, briefOpen && "bg-muted text-foreground")}
               aria-expanded={briefOpen}
               aria-controls={`${ids}-brief`}
+              aria-label={`Agent's suggestions for ${job.id}`}
               onClick={() => setBriefOpen((o) => !o)}
             >
               <Lightbulb data-icon="inline-start" aria-hidden />
@@ -305,9 +335,9 @@ function JobRow({
       )}
 
       {panel === "parts" && job.status === "in_progress" && (
-        <PartsForm id={`${ids}-parts`} job={job} onStatus={onStatus} onClose={() => setPanel(null)} />
+        <PartsForm id={`${ids}-parts`} job={job} onStatus={onStatus} onClose={() => closePanel(partsRef)} />
       )}
-      {panel === "note" && active && <NoteForm id={`${ids}-note`} job={job} onClose={() => setPanel(null)} />}
+      {panel === "note" && active && <NoteForm id={`${ids}-note`} job={job} onClose={() => closePanel(noteRef)} />}
       {diagnostic && briefOpen && (
         <div ref={briefRef} id={`${ids}-brief`} className="mt-2 rounded-lg border bg-muted/30 px-3 py-2.5 @xl:ml-32">
           <JobBriefBlock jobId={job.id} />
@@ -316,6 +346,14 @@ function JobRow({
     </li>
   );
 }
+
+/** Esc closes a small form, like Cancel, unless it is saving. */
+const escapeCloses = (busy: boolean, onClose: () => void) => (e: React.KeyboardEvent) => {
+  if (e.key !== "Escape" || busy) return;
+  e.preventDefault();
+  e.stopPropagation();
+  onClose();
+};
 
 /** "Waiting for parts": which part, optional. The customer sees it in their timeline. */
 function PartsForm({ id, job, onStatus, onClose }: { id: string; job: BoardJob; onStatus: OnStatus; onClose: () => void }) {
@@ -339,7 +377,7 @@ function PartsForm({ id, job, onStatus, onClose }: { id: string; job: BoardJob; 
   }
 
   return (
-    <form ref={ref} id={id} onSubmit={submit} className="mt-2 space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5 @xl:ml-32">
+    <form ref={ref} id={id} onSubmit={submit} onKeyDown={escapeCloses(saving, onClose)} className="mt-2 space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5 @xl:ml-32">
       <label htmlFor={`${id}-input`} className="block text-xs font-medium">
         Which part are you waiting for? <span className="font-normal text-foreground/70">(optional)</span>
       </label>
@@ -398,14 +436,15 @@ function NoteForm({ id, job, onClose }: { id: string; job: BoardJob; onClose: ()
   }
 
   return (
-    <form ref={ref} id={id} onSubmit={submit} className="mt-2 space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5 @xl:ml-32">
+    <form ref={ref} id={id} onSubmit={submit} onKeyDown={escapeCloses(sending, onClose)} className="mt-2 space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5 @xl:ml-32">
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={`${id}-text`} className="text-xs font-medium">
           Update for the customer
         </label>
         <span
           id={`${id}-count`}
-          aria-live="polite"
+          // Read out only near the limit, not on every key.
+          aria-live={left <= 20 ? "polite" : "off"}
           className={cn("text-xs tabular-nums", left <= 20 ? "font-medium text-amber-800 dark:text-amber-300" : "text-foreground/70")}
         >
           {text.length}/{NOTE_MAX}

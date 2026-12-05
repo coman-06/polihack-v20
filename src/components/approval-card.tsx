@@ -136,6 +136,8 @@ function ApprovalCard({
 
   const total = proposal.changes.length;
   const included = total - excluded.size;
+  /** "Put L2 back in service?": no job moves, so the buttons name the lift, not a re-plan. */
+  const endOnly = Boolean(proposal.endOutage) && total === 0;
 
   return (
     <div
@@ -271,11 +273,31 @@ function ApprovalCard({
         {respond ? (
           <>
             {/* Full-width, thumb-sized buttons on phones; compact in the desktop sidebar. */}
-            <Button size="sm" onClick={() => decide(true)} disabled={busy} className="max-sm:h-11 max-sm:flex-1 max-sm:text-sm">
+            {/* Named for what they decide ("Approve re-plan"), not a bare "Approve": a chat can hold several cards. */}
+            <Button
+              size="sm"
+              onClick={() => decide(true)}
+              disabled={busy}
+              aria-label={
+                endOnly
+                  ? `Approve: put ${proposal.endOutage?.liftId} back in service`
+                  : excluded.size
+                    ? `Approve ${included} of ${total} changes of the re-plan`
+                    : "Approve re-plan"
+              }
+              className="max-sm:h-11 max-sm:flex-1 max-sm:text-sm"
+            >
               {busy ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Check data-icon="inline-start" />}
               Approve{excluded.size ? ` ${included} of ${total}` : ""}
             </Button>
-            <Button size="sm" variant="outline" onClick={() => decide(false)} disabled={busy} className="max-sm:h-11 max-sm:flex-1 max-sm:text-sm">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => decide(false)}
+              disabled={busy}
+              aria-label={endOnly ? `Reject: keep ${proposal.endOutage?.liftId} out of service` : "Reject re-plan"}
+              className="max-sm:h-11 max-sm:flex-1 max-sm:text-sm"
+            >
               Reject
             </Button>
             {excluded.size > 0 && (

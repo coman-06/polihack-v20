@@ -88,7 +88,8 @@ function Shell({ children, busy, title, sub }: { children: React.ReactNode; busy
   return (
     <section
       aria-busy={busy || undefined}
-      aria-label="Tester card"
+      // Named after its title ("Tester · J-110 · VW Golf 2019 · …"), so several cards in one chat differ.
+      aria-label={typeof title === "string" ? title : "Tester"}
       className="my-1.5 w-full max-w-md overflow-hidden rounded-lg border bg-card text-sm text-card-foreground shadow-xs"
     >
       <header className="flex items-start gap-2 border-b bg-muted/40 px-3 py-2">

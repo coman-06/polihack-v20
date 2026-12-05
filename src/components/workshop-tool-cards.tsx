@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRenderTool } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import { Ban, CalendarSearch, CheckCircle2, Loader2, Route, ShieldAlert, Undo2, Wrench } from "lucide-react";
@@ -133,17 +133,28 @@ export function UndoReplan({
   compact?: boolean;
 }) {
   const [state, setStateRaw] = useState<UndoState>({ step: "idle" });
-  const setState = (next: UndoState) => {
+  // Each step swaps the buttons, so keyboard focus is moved on by hand: Undo -> "Keep it"
+  // (the safe choice), "Keep it" or Esc -> back to Undo, a refusal -> OK (strip) or Undo (chat).
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const okRef = useRef<HTMLButtonElement>(null);
+  const focusNext = useRef<typeof triggerRef | null>(null);
+  const setState = (next: UndoState, focus?: typeof triggerRef) => {
+    focusNext.current = focus ?? null;
     setStateRaw(next);
     onActiveChange?.(next.step === "confirm" || next.step === "busy" || next.step === "refused");
   };
+  useEffect(() => {
+    focusNext.current?.current?.focus();
+    focusNext.current = null;
+  }, [state]);
   useUndoneVersion();
   const undoneHere = undone.get(proposalId);
 
   async function run() {
     setState({ step: "busy" });
     const next = await postUndo(proposalId);
-    setState(next);
+    setState(next, next.step === "refused" ? (compact ? okRef : triggerRef) : undefined);
     if (next.step === "done") {
       markUndone(proposalId, { corrections: next.corrections, outageRestored: next.outageRestored });
       onDone?.();
@@ -172,6 +183,12 @@ export function UndoReplan({
       <div
         role="group"
         aria-label={endOutage ? "Undo putting the lift back in service" : "Undo this re-plan"}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && !busy) {
+            e.stopPropagation();
+            setState({ step: "idle" }, triggerRef);
+          }
+        }}
         className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
       >
         <span className="font-medium">
@@ -184,12 +201,13 @@ export function UndoReplan({
             size="xs"
             onClick={run}
             disabled={busy}
+            aria-label={busy ? undefined : endOutage ? "Undo: take the lift out of service again" : undefined}
             className="bg-red-700 text-white hover:bg-red-700/90 max-sm:h-9 max-sm:px-3 dark:bg-red-600"
           >
             {busy ? <Loader2 data-icon="inline-start" className="animate-spin" aria-hidden /> : <Undo2 data-icon="inline-start" aria-hidden />}
             {busy ? "Undoing…" : endOutage ? "Undo" : "Undo re-plan"}
           </Button>
-          <Button size="xs" variant="ghost" onClick={() => setState({ step: "idle" })} disabled={busy} className="max-sm:h-9">
+          <Button ref={keepRef} size="xs" variant="ghost" onClick={() => setState({ step: "idle" }, triggerRef)} disabled={busy} className="max-sm:h-9">
             Keep it
           </Button>
         </span>
@@ -210,7 +228,7 @@ export function UndoReplan({
     return (
       <div className="flex basis-full items-start gap-2">
         <div className="min-w-0 flex-1">{refusal}</div>
-        <Button size="xs" variant="ghost" onClick={() => setState({ step: "idle" })} className="shrink-0 max-sm:h-9">
+        <Button ref={okRef} size="xs" variant="ghost" onClick={() => setState({ step: "idle" }, triggerRef)} className="shrink-0 max-sm:h-9">
           OK
         </Button>
       </div>
@@ -218,7 +236,15 @@ export function UndoReplan({
   }
   return (
     <div className="flex flex-col items-start gap-1">
-      <Button size="xs" variant="outline" onClick={() => setState({ step: "confirm" })} className="max-sm:h-9 max-sm:px-3">
+      <Button
+        ref={triggerRef}
+        size="xs"
+        variant="outline"
+        onClick={() => setState({ step: "confirm" }, keepRef)}
+        // "Undo" alone is ambiguous next to other cards: say what it undoes.
+        aria-label={endOutage ? "Undo putting the lift back in service" : "Undo re-plan"}
+        className="max-sm:h-9 max-sm:px-3"
+      >
         <Undo2 data-icon="inline-start" aria-hidden />
         Undo
       </Button>
