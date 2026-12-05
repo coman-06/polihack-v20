@@ -1,5 +1,6 @@
 import "server-only";
 import seed from "../../supabase/seed.json";
+import demoBrief from "../data/demo-brief-J-102.json";
 import { db } from "./db";
 import { today } from "./workshop";
 
@@ -82,5 +83,17 @@ export async function resetDemoData(day = today()): Promise<{ day: string; jobs:
     ),
   );
   await run("history", db().from("activity_log").insert(seedHistory(seed.jobs, seed.parts, day)));
+  // The saved suggestions for the mechanic on J-102: mechanicBrief() returns the newest
+  // "mechanic_brief" row for a job, so the demo needs no model call for them.
+  await run(
+    "brief",
+    db().from("activity_log").insert({
+      actor: "agent",
+      action: "mechanic_brief",
+      target: demoBrief.jobId,
+      allowed: true,
+      detail: JSON.stringify({ ...demoBrief, generatedAt: new Date().toISOString() }),
+    }),
+  );
   return { day, jobs: seed.jobs.length };
 }
