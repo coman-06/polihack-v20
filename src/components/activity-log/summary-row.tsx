@@ -12,7 +12,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 /**
  * One line above the filters, so the agent's work and the server's refusals read at a glance:
- * "Last 50 actions: the agent did 31 · people did 17 · 2 refused by the server · 3 approvals".
+ * "Last 50 actions: the agent did 31 · people did 17 · 2 refused by the server · 3 approvals · 1 part bought".
  * Counted from the entries already loaded (no second request); each count sets its filter.
  */
 export function SummaryRow({
@@ -47,6 +47,15 @@ export function SummaryRow({
         <strong className="text-foreground tabular-nums">{c.approvals}</strong>{" "}
         {plural(c.approvals, "approval", "approvals")}
       </span>
+      {/* Only once a mechanic has bought something: "0 parts bought" would be noise on every other day. */}
+      {c.purchases > 0 && (
+        <>
+          <Dot />
+          <Count id="purchases" active={filter} onFilter={onFilter}>
+            <strong>{c.purchases}</strong> {plural(c.purchases, "part bought", "parts bought")}
+          </Count>
+        </>
+      )}
     </p>
   );
 }

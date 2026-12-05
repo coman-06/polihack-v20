@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Check, CircleAlert, Lock, RefreshCw, ShieldX } from "lucide-react";
+import { Activity, Check, CircleAlert, ExternalLink, Lock, RefreshCw, ShieldX, ShoppingCart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -143,7 +143,7 @@ export function ActivityLog() {
       ) : shown.length === 0 ? (
         <div id="activity-list">
           <State
-            icon={filter === "refused" ? ShieldX : Activity}
+            icon={filter === "refused" ? ShieldX : filter === "purchases" ? ShoppingCart : Activity}
             title={entries.length === 0 ? FILTERS[0].empty : active.empty}
           />
         </div>
@@ -220,7 +220,7 @@ function FilterBar({
 
 function Row({ entry, now, fresh }: { entry: ActivityEntry; now: number; fresh: boolean }) {
   const actor = actorMeta(entry.actor);
-  const { verb, ref, tail, detail } = describe(entry);
+  const { who, verb, ref, tail, detail, link } = describe(entry);
   // describe() may put the server's detail in words (or hide it, null); otherwise it shows as it came.
   const shownDetail = detail === undefined ? entry.detail : detail;
   const refused = !entry.allowed;
@@ -255,7 +255,7 @@ function Row({ entry, now, fresh }: { entry: ActivityEntry; now: number; fresh: 
                   "rounded bg-violet-100 px-1 py-px text-violet-800 dark:bg-violet-500/15 dark:text-violet-200",
               )}
             >
-              {actor.label}
+              {who ?? actor.label}
             </span>{" "}
             {verb}
             {ref && (
@@ -299,8 +299,33 @@ function Row({ entry, now, fresh }: { entry: ActivityEntry; now: number; fresh: 
             </p>
           )
         ) : (
-          shownDetail && (
-            <p className="mt-0.5 text-sm break-words text-pretty text-muted-foreground">{shownDetail}</p>
+          (shownDetail || link) && (
+            <p className="mt-0.5 text-sm break-words text-pretty text-muted-foreground">
+              {shownDetail}
+              {link && (
+                <>
+                  {shownDetail && " "}
+                  {/* The dot wraps with the link, never alone; on a phone the link gets its own thumb-sized line. */}
+                  <span className="whitespace-nowrap max-sm:flex">
+                    {shownDetail && (
+                      <span aria-hidden className="max-sm:hidden">
+                        ·{" "}
+                      </span>
+                    )}
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-sm font-medium text-sky-800 underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:min-h-11 dark:text-sky-300"
+                    >
+                      {link.label}
+                      <ExternalLink aria-hidden className="size-3.5" />
+                      <span className="sr-only">(opens in a new tab)</span>
+                    </a>
+                  </span>
+                </>
+              )}
+            </p>
           )
         )}
       </div>
