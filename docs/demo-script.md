@@ -20,7 +20,7 @@ Sat Dec 5, 14:39–14:48 (12:39–12:48 UTC), on the deployed site at 1152×720,
 | **Start** on a job | Mechanic | **0.35 s** | In the workshop |
 | **Waiting for parts** → **Mark waiting** | Mechanic | **0.12 s** | Waiting for parts |
 | **Update the customer** → **Send** | Mechanic | **0.3 s** | Sent |
-| Suggestions card (`What should I check on J-102?`) | Mechanic | **~10 s** | Suggestions for J-102. The model writes it on the first ask: it mentions petrol engines on a diesel. #140 stores a checked brief for J-102, so after #140 is merged and the data reset, it comes back at once |
+| Suggestions card (`What should I check on J-102?`) | Lead (J-102 is Ioana's, so another mechanic's chat refuses it) | **~10 s** | Suggestions for J-102. The model writes it on the first ask: it mentions petrol engines on a diesel. #140 stores a checked brief for J-102, so after #140 is merged and the data reset, it comes back at once |
 | `Lift 2 is broken until Thursday. Re-plan today's jobs on it.` → approval card (the chip **Lift 2 is down until Thursday** sends this same text) | Lead | **6.2 s** | "Plan for L2 out until Thu 10 Dec: 4 of 6 jobs placed, every move passes the server's checks; 2 need another day" |
 | **Approve** → red band / Applied | Lead | **0.2 s / 3.1 s** | "Out of service until Thu 10 Dec"; "Applied: 4 jobs moved, outage recorded, 3 customer messages queued" |
 | Options cards | Lead | **9.4 s** after Approve | Heading **Not placed today: pick an option**; buttons like **Mon 07.12 10:30, L1, M3 Radu C.** The model writes this card (A2UI), so the heading and button wording change from run to run (dry run 0b: "Mon 07.12 at 10:30 on L1 with M3 Radu C.", the server's own label); the day, time, lift and mechanic don't |
