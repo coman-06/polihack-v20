@@ -192,6 +192,15 @@ export function describe(entry: ActivityEntry): Sentence {
     // Target is the job the part is for, when there is one; the detail says what was searched.
     return { verb: `${allowed ? "searched" : "tried to search"} for a part${ref ? " for" : ""}`, ref };
   }
+  // A pasted tester report may belong to no job: no target, so no dangling "on".
+  if (entry.action === "tester_read" && !ref) {
+    return { verb: allowed ? "read a diagnostic tester report" : "tried to read a diagnostic tester report" };
+  }
+  // GET /api/activity already words the stored brief ("Wrote suggestions for the mechanic: 2 likely causes, …");
+  // the sentence says the first half, so the line keeps only the rest.
+  if (known && entry.action === "mechanic_brief" && allowed) {
+    return { ...known[0], ref, detail: detail.replace(/^wrote suggestions for the mechanic\s*:?\s*/i, "") || null };
+  }
   if (known) return { ...known[allowed ? 0 : 1], ref };
   // Unknown actions still read as text: "ran “send message” on J-107".
   const name = `“${humanize(entry.action) || "an action"}”`;
