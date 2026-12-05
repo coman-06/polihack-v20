@@ -7,7 +7,9 @@ export const SIGN_IN_HREF = "/sign-in?next=/workshop";
 
 export function BoardSkeleton() {
   return (
-    <div className="rounded-xl border bg-card p-4" aria-busy="true" aria-label="Loading the board">
+    // Shown on the first load (and when the view switches), never on a poll: said once.
+    <div role="status" className="rounded-xl border bg-card p-4" aria-busy="true">
+      <span className="sr-only">Loading the board…</span>
       <div className="mb-4 flex items-center justify-between">
         <Skeleton className="h-5 w-48" />
         <Skeleton className="h-5 w-32" />
@@ -44,7 +46,7 @@ export function BoardSkeleton() {
 export function BoardError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card px-6 py-14 text-center">
-      <TriangleAlert className="size-8 text-destructive" />
+      <TriangleAlert className="size-8 text-destructive" aria-hidden />
       <div>
         <p className="font-medium">The board couldn&apos;t load</p>
         {/* `message` is already a friendly sentence (see failures.ts), never the server's raw text. */}
@@ -62,7 +64,7 @@ export function BoardError({ message, onRetry }: { message: string; onRetry: () 
 export function BoardSignedOut() {
   return (
     <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card px-6 py-14 text-center">
-      <LogIn className="size-8 text-muted-foreground" />
+      <LogIn className="size-8 text-muted-foreground" aria-hidden />
       <div>
         <p className="font-medium">You&apos;ve been signed out</p>
         <p className="mt-1 text-sm text-muted-foreground">The board is for workshop staff. Sign in again to see today&apos;s plan.</p>
@@ -77,7 +79,7 @@ export function BoardSignedOut() {
 export function BoardEmpty({ day }: { day: string }) {
   return (
     <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-10 text-center">
-      <CalendarX2 className="size-7 text-muted-foreground" />
+      <CalendarX2 className="size-7 text-muted-foreground" aria-hidden />
       <p className="font-medium">No jobs booked for {day}</p>
       <p className="text-sm text-muted-foreground">New bookings from the website will appear here as they come in.</p>
     </div>

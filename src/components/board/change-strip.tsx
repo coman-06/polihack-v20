@@ -9,6 +9,29 @@ const car = (j: ViewJob) => j.vehicle.replace(/\s+\d{4}$/, "");
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** "5 jobs moved", "Lift 2 out until Thu 10 Dec": the strip's first line, as parts. */
+function headlineParts(report: ChangeReport, plan: ViewPlan) {
+  const lift = (id: string) => plan.lifts.find((l) => l.id === id)?.name ?? id;
+  return [
+    report.moved.length > 0 && plural(report.moved.length, "job moved", "jobs moved"),
+    report.added.length > 0 && plural(report.added.length, "new job", "new jobs"),
+    report.leftToday.length > 0 && `${plural(report.leftToday.length, "job", "jobs")} off today`,
+    ...report.newOutages.map((o) => `${lift(o.liftId)} out until ${shortDay(o.untilDay)}`),
+  ].filter(Boolean) as string[];
+}
+
+/**
+ * One sentence for screen readers when a re-plan lands: the headline and the jobs that
+ * still need a new time. The board reads it out once, from a live region that stays put.
+ */
+export function changeSummary(report: ChangeReport, plan: ViewPlan, stuck: ViewJob[]) {
+  const parts = [`What changed: ${headlineParts(report, plan).join(", ")}.`];
+  if (stuck.length > 0) {
+    parts.push(`${plural(stuck.length, "job needs", "jobs need")} a new time: ${stuck.map((j) => `${car(j)} (${j.id})`).join(", ")}.`);
+  }
+  return parts.join(" ");
+}
+
 /**
  * "What changed": a compact summary of the last re-plan. It stays until dismissed
  * or until the next change replaces it, so the speaker can talk over it.
@@ -25,22 +48,17 @@ export function ChangeStrip({
   stuck: ViewJob[];
   onDismiss: () => void;
 }) {
-  const lift = (id: string) => plan.lifts.find((l) => l.id === id)?.name ?? id;
   const mechanic = (id: string | null) => plan.mechanics.find((m) => m.id === id)?.name ?? "no mechanic";
   /** "09:00 L2", the day first when it changed. */
   const slot = (day: string | null, start: string | null, liftId: string | null) =>
     start && liftId ? `${day ? `${shortDay(day)} ` : ""}${start} ${liftShort(plan, liftId)}` : "not on a lift";
-  const headline = [
-    report.moved.length > 0 && plural(report.moved.length, "job moved", "jobs moved"),
-    report.added.length > 0 && plural(report.added.length, "new job", "new jobs"),
-    report.leftToday.length > 0 && `${plural(report.leftToday.length, "job", "jobs")} off today`,
-    ...report.newOutages.map((o) => `${lift(o.liftId)} out until ${shortDay(o.untilDay)}`),
-  ].filter(Boolean) as string[];
+  const headline = headlineParts(report, plan);
 
   return (
+    // Not a live region itself: it appears together with its text, which screen readers often
+    // skip. The board announces changeSummary() from a region that is always there.
     <section
       aria-label="What changed"
-      aria-live="polite"
       className="@container border-b border-amber-500/30 bg-amber-50/70 px-4 py-1.5 dark:bg-amber-950/30"
     >
       <div className="flex items-start gap-3">
@@ -49,7 +67,7 @@ export function ChangeStrip({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">
-            <span className="mr-1.5 text-amber-900 dark:text-amber-300">What changed</span>
+            <span className="text-amber-900 dark:text-amber-300">What changed</span>{" "}
             <span className="font-medium">{headline.join(" · ")}</span>
           </p>
 

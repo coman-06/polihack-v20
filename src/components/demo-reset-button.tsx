@@ -60,7 +60,7 @@ export function DemoResetButton() {
           </Button>
         }
       />
-      <DialogContent className="z-[1300] sm:max-w-md">
+      <DialogContent className="z-[1300] [--ring:oklch(0.269_0_0)] sm:max-w-md dark:[--ring:oklch(0.922_0_0)]">
         <DialogHeader>
           <DialogTitle>Reset the demo data?</DialogTitle>
           <DialogDescription>
