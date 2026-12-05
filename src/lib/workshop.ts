@@ -458,7 +458,7 @@ export async function decideProposal(id: string, role: Role, decision: { approve
     await logActivity({ actor: role, action: "decide_proposal", target: id, allowed: false, detail: perm.reason });
     throw new Error(perm.reason);
   }
-  const { data: p, error } = await db().from("proposals").select("status").eq("id", id).single();
+  const { data: p, error } = await db().from("proposals").select("status, payload").eq("id", id).single();
   if (error) throw error;
   if (p.status !== "pending") throw new Error(`Proposal is already ${p.status}.`);
 
@@ -469,7 +469,10 @@ export async function decideProposal(id: string, role: Role, decision: { approve
   }
   const status = decision.approve ? "approved" : "rejected";
   await db().from("proposals").update({ status, decided_by: role, decided_at: new Date().toISOString() }).eq("id", id);
-  await logActivity({ actor: role, action: `${status}_proposal`, target: id, allowed: true, detail: rejected.size ? `${rejected.size} changes left out` : undefined });
+  // An end-outage proposal says so, so the activity log doesn't call it a re-plan.
+  const endOutage = (p.payload as { endOutage?: { liftId?: string } } | null)?.endOutage;
+  const detail = endOutage?.liftId ? `End outage: ${endOutage.liftId} back in service` : rejected.size ? `${rejected.size} changes left out` : undefined;
+  await logActivity({ actor: role, action: `${status}_proposal`, target: id, allowed: true, detail });
   return { status };
 }
 

@@ -174,6 +174,12 @@ export function describe(entry: ActivityEntry): Sentence {
   if (known && entry.action === "end_outage" && allowed) {
     return { ...known[0], ref, detail: /\(approved\)\s*$/.test(detail) ? "Approved by the lead mechanic" : undefined };
   }
+  // The lead's decision on an end-outage proposal (detail "End outage: L2 back in service").
+  const endDecision = /^End outage: (L\d+)\b/.exec(detail);
+  if (endDecision && allowed && (entry.action === "approved_proposal" || entry.action === "rejected_proposal")) {
+    const approved = entry.action === "approved_proposal";
+    return { verb: approved ? "approved putting" : "rejected putting", ref: endDecision[1], tail: "back in service", detail: null };
+  }
   // Logged with the proposal as target; the lift is in the detail ("L2 back in service, awaiting approval").
   if (entry.action === "propose_end_outage") {
     const lift = /^(L\d+)\b/.exec(detail)?.[1];
