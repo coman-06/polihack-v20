@@ -44,12 +44,15 @@ function Line({ icon: Icon, children, tone = "muted" }: { icon: typeof Ban; chil
 // Shared by the chat's "Applied" line and the board's "What changed" strip.
 // ---------------------------------------------------------------------------
 
+/** What a successful undo did, as the server said. */
+type UndoneInfo = { corrections: number; outageRestored: boolean };
+
 /** Proposals undone in this browser, so the chat and the strip agree at once. */
-const undone = new Set<string>();
+const undone = new Map<string, UndoneInfo>();
 const undoneListeners = new Set<() => void>();
 let undoneVersion = 0;
-function markUndone(id: string) {
-  undone.add(id);
+function markUndone(id: string, info: UndoneInfo) {
+  undone.set(id, info);
   undoneVersion++;
   for (const fn of undoneListeners) fn();
 }
@@ -89,14 +92,17 @@ type UndoState =
   | { step: "idle" }
   | { step: "confirm" }
   | { step: "busy" }
-  | { step: "done"; corrections: number }
+  | ({ step: "done" } & UndoneInfo)
   | { step: "refused"; reason: string; blockers: string[] };
 
 async function postUndo(proposalId: string): Promise<UndoState> {
   try {
     const r = await fetch(`/api/proposals/${encodeURIComponent(proposalId)}/undo`, { method: "POST" });
     const body = await r.json().catch(() => null);
-    if (r.ok && body?.ok) return { step: "done", corrections: Number(body.correctionsQueued) || 0 };
+    // outageRestored: undoing "Lift 2 is fixed" put the outage back (#87); absent before that.
+    if (r.ok && body?.ok) {
+      return { step: "done", corrections: Number(body.correctionsQueued) || 0, outageRestored: body.outageRestored === true };
+    }
     if (r.status === 401) return { step: "refused", reason: "You've been signed out, so nothing changed. Sign in again.", blockers: [] };
     const reason =
       typeof body?.reason === "string" ? body.reason : "The workshop server couldn't undo this, so nothing changed. Try again.";
@@ -115,8 +121,11 @@ export function UndoReplan({
   onDone,
   onActiveChange,
   compact = false,
+  endOutage = false,
 }: {
   proposalId: string;
+  /** The change being undone put a lift back in service ("Lift 2 is fixed"), not a re-plan. */
+  endOutage?: boolean;
   onDone?: () => void;
   /** True while the confirm or a refusal shows, so a tight host (the board's strip) can make room. */
   onActiveChange?: (active: boolean) => void;
@@ -129,24 +138,25 @@ export function UndoReplan({
     onActiveChange?.(next.step === "confirm" || next.step === "busy" || next.step === "refused");
   };
   useUndoneVersion();
-  const undoneHere = undone.has(proposalId);
+  const undoneHere = undone.get(proposalId);
 
   async function run() {
     setState({ step: "busy" });
     const next = await postUndo(proposalId);
     setState(next);
     if (next.step === "done") {
-      markUndone(proposalId);
+      markUndone(proposalId, { corrections: next.corrections, outageRestored: next.outageRestored });
       onDone?.();
     }
   }
 
-  if (state.step === "done" || (undoneHere && state.step !== "refused")) {
-    const corrections = state.step === "done" ? state.corrections : 0;
+  const info: UndoneInfo | undefined = state.step === "done" ? state : state.step !== "refused" ? undoneHere : undefined;
+  if (info) {
+    const { corrections } = info;
     return (
       <p role="status" className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
         <Undo2 className="mr-1.5 inline size-4 align-[-3px]" aria-hidden />
-        Undone: board restored
+        {info.outageRestored ? "Undone: outage put back" : "Undone: board restored"}
         {corrections > 0 && (
           <span className="font-normal text-foreground/70">
             {" "}
@@ -159,8 +169,16 @@ export function UndoReplan({
   if (state.step === "confirm" || state.step === "busy") {
     const busy = state.step === "busy";
     return (
-      <div role="group" aria-label="Undo this re-plan" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <span className="font-medium">Undo this re-plan? Customers get a correction message.</span>
+      <div
+        role="group"
+        aria-label={endOutage ? "Undo putting the lift back in service" : "Undo this re-plan"}
+        className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
+      >
+        <span className="font-medium">
+          {endOutage
+            ? "Undo this? The lift goes back out of service; jobs stay where they are."
+            : "Undo this re-plan? Customers who were already told get a correction."}
+        </span>
         <span className="flex items-center gap-1.5">
           <Button
             size="xs"
@@ -169,7 +187,7 @@ export function UndoReplan({
             className="bg-red-700 text-white hover:bg-red-700/90 max-sm:h-9 max-sm:px-3 dark:bg-red-600"
           >
             {busy ? <Loader2 data-icon="inline-start" className="animate-spin" aria-hidden /> : <Undo2 data-icon="inline-start" aria-hidden />}
-            {busy ? "Undoing…" : "Undo re-plan"}
+            {busy ? "Undoing…" : endOutage ? "Undo" : "Undo re-plan"}
           </Button>
           <Button size="xs" variant="ghost" onClick={() => setState({ step: "idle" })} disabled={busy} className="max-sm:h-9">
             Keep it
@@ -209,22 +227,64 @@ export function UndoReplan({
   );
 }
 
+/** proposalId -> lift, from propose_end_outage lines, so "Applied" can say which lift is back. */
+const endOutageLift = new Map<string, string>();
+
+/** The lift an end-outage proposal put back: from its chat line, else from the proposal itself. */
+function useEndedLift(proposalId: string | undefined, enabled: boolean) {
+  const known = proposalId ? endOutageLift.get(proposalId) : undefined;
+  const [fetched, setFetched] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enabled || !proposalId || known) return;
+    let alive = true;
+    fetch(`/api/proposals/${encodeURIComponent(proposalId)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p: { endOutage?: { liftId?: string } | null } | null) => {
+        if (alive && p?.endOutage?.liftId) setFetched(p.endOutage.liftId);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [proposalId, enabled, known]);
+  return known ?? fetched;
+}
+
+type ApplyResult = {
+  ok: boolean;
+  proposalId?: string;
+  applied?: string[];
+  outageRecorded?: boolean;
+  /** An end-outage proposal ("Lift 2 is fixed") put its lift back in service (#87). */
+  outageEnded?: boolean;
+  messagesQueued?: number;
+  undoable?: boolean;
+  reason?: string;
+};
+
 /** The chat's "Applied" line: Undo for the lead only, while the server says it can be undone. */
-function AppliedLine({
-  r,
-}: {
-  r: { proposalId?: string; applied?: string[]; outageRecorded?: boolean; outageEnded?: boolean; messagesQueued?: number; undoable?: boolean };
-}) {
+function AppliedLine({ r }: { r: ApplyResult }) {
   const canUndo = useCanUndo();
+  const ended = r.outageEnded === true;
+  const lift = useEndedLift(r.proposalId, ended);
+  const moved = r.applied?.length ?? 0;
+  const queued = r.messagesQueued ?? 0;
   return (
     <div>
-      <Line icon={CheckCircle2} tone="ok">
-        Applied: {r.applied?.length ?? 0} jobs moved{r.outageRecorded ? ", outage recorded" : ""}
-        {r.outageEnded ? ", outage ended" : ""}, {r.messagesQueued ?? 0} customer message(s) queued
-      </Line>
+      {ended ? (
+        <Line icon={Wrench} tone="ok">
+          {lift ?? "The lift"} back in service
+          {moved > 0 ? `, ${moved} ${moved === 1 ? "job" : "jobs"} moved` : ""}
+          {queued > 0 ? `, ${queued} customer message(s) queued` : ""}
+        </Line>
+      ) : (
+        <Line icon={CheckCircle2} tone="ok">
+          Applied: {moved} jobs moved{r.outageRecorded ? ", outage recorded" : ""}, {queued} customer message(s) queued
+        </Line>
+      )}
       {canUndo && r.undoable && r.proposalId && (
         <div className="py-1 pl-6">
-          <UndoReplan proposalId={r.proposalId} />
+          <UndoReplan proposalId={r.proposalId} endOutage={ended} />
         </div>
       )}
     </div>
@@ -312,6 +372,7 @@ export function useWorkshopToolCards() {
       if (status !== "complete") return <Line icon={Loader2}>Drafting the end of the {parameters.liftId ?? "lift"} outage…</Line>;
       const r = parse<ProposeResult>(result);
       if (r?.ok) {
+        if (r.proposalId) endOutageLift.set(r.proposalId, parameters.liftId);
         return (
           <Line icon={Wrench} tone="ok">
             Proposal saved: {parameters.liftId} back in service, waiting for approval
@@ -328,16 +389,7 @@ export function useWorkshopToolCards() {
     parameters: z.object({ proposalId: z.string() }),
     render: ({ status, result }) => {
       if (status !== "complete") return <Line icon={Loader2}>Applying the approved plan…</Line>;
-      const r = parse<{
-        ok: boolean;
-        proposalId?: string;
-        applied?: string[];
-        outageRecorded?: boolean;
-        outageEnded?: boolean;
-        messagesQueued?: number;
-        undoable?: boolean;
-        reason?: string;
-      }>(result);
+      const r = parse<ApplyResult>(result);
       if (!r?.ok) return <Line icon={Ban} tone="refused">Refused by the server: {r?.reason ?? "not approved"}</Line>;
       return <AppliedLine r={r} />;
     },

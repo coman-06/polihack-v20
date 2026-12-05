@@ -69,7 +69,7 @@ function useUndoFor(report: ChangeReport, enabled: boolean) {
     };
   }, [report.at, enabled]);
   if (!enabled || !last?.undoable || last.kind === "part_order") return null;
-  return Math.abs(report.at - Date.parse(last.appliedAt)) <= SAME_CHANGE_MS ? last.proposalId : null;
+  return Math.abs(report.at - Date.parse(last.appliedAt)) <= SAME_CHANGE_MS ? last : null;
 }
 
 /**
@@ -95,7 +95,8 @@ export function ChangeStrip({
   const headline = headlineParts(report, plan);
   // Undo, for the lead, when this change is the re-plan the server says can still be undone.
   const canUndo = useCanUndo();
-  const undoId = useUndoFor(report, canUndo);
+  const undoable = useUndoFor(report, canUndo);
+  const undoId = undoable?.proposalId;
   // While the Undo confirm or a refusal shows, it takes the moved-jobs list's place, so the
   // strip doesn't grow and the board still fits the 720 px demo screen.
   const [undoActive, setUndoActive] = useState(false);
@@ -118,7 +119,15 @@ export function ChangeStrip({
               <span className="text-amber-900 dark:text-amber-300">What changed</span>{" "}
               <span className="font-medium">{headline.join(" · ")}</span>
             </p>
-            {undoId && <UndoReplan key={undoId} proposalId={undoId} compact onActiveChange={setUndoActive} />}
+            {undoable && (
+              <UndoReplan
+                key={undoable.proposalId}
+                proposalId={undoable.proposalId}
+                endOutage={undoable.kind === "end_outage"}
+                compact
+                onActiveChange={setUndoActive}
+              />
+            )}
           </div>
 
           {showList && (report.moved.length > 0 || report.added.length > 0 || report.leftToday.length > 0) && (
