@@ -1,7 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CircleCheck, CircleX, EyeOff, ListChecks, Loader2, Package, RotateCw, Search, TriangleAlert, UserRound } from "lucide-react";
+import {
+  CircleCheck,
+  CircleX,
+  EyeOff,
+  ListChecks,
+  Loader2,
+  MessageSquareText,
+  Package,
+  RotateCw,
+  Search,
+  TriangleAlert,
+  UserRound,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,6 +34,8 @@ export interface MechanicBrief {
   suggestedSkill: string;
   suggestedMechanic: { id: string; name: string } | null;
   safety: string | null;
+  /** The front desk's questions to the customer and their answers. Older briefs don't have it. */
+  customerAnswers?: { question: string; answer: string }[];
 }
 
 /** A diagnostic appointment: the front desk sent the customer's problem to a mechanic. */
@@ -44,6 +58,12 @@ function safeJson(s: string): unknown {
     return null;
   }
 }
+
+/** Only well-formed pairs: a brief saved before the field existed, or a bad row, shows nothing. */
+const answersOf = (b: MechanicBrief) =>
+  Array.isArray(b.customerAnswers)
+    ? b.customerAnswers.filter((a) => a && typeof a.question === "string" && typeof a.answer === "string" && a.question.trim())
+    : [];
 
 const isEmpty = (b: MechanicBrief) => !b.possibleCauses.length && !b.checks.length && !b.partsToHaveReady.length && !b.safety;
 
@@ -74,6 +94,7 @@ function Section({ icon: Icon, title, children }: { icon: typeof Search; title: 
 /** The suggestions themselves: safety first, then causes, checks, parts and who is best suited. */
 export function BriefView({ brief }: { brief: MechanicBrief }) {
   const written = clock(brief.generatedAt);
+  const answers = answersOf(brief);
   return (
     <div className="space-y-3 text-sm">
       <p className="flex items-start gap-1.5 text-xs text-foreground/70">
@@ -91,6 +112,22 @@ export function BriefView({ brief }: { brief: MechanicBrief }) {
             <span className="font-semibold">Safety first:</span> {brief.safety}
           </span>
         </p>
+      )}
+
+      {answers.length > 0 && (
+        <Section icon={MessageSquareText} title="What the customer told the agent">
+          <div className="space-y-1.5 rounded-md bg-background/60 px-2.5 py-2 ring-1 ring-border">
+            {brief.symptoms.trim() && <p className="text-pretty">&ldquo;{brief.symptoms.trim()}&rdquo;</p>}
+            <dl className="space-y-1.5">
+              {answers.map((a, i) => (
+                <div key={`${i}-${a.question}`}>
+                  <dt className="text-xs font-medium text-foreground/70">{a.question}</dt>
+                  <dd className="text-pretty">{a.answer.trim() || <span className="text-foreground/60">No answer</span>}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </Section>
       )}
 
       {isEmpty(brief) ? (
