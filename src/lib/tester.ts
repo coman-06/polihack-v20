@@ -38,8 +38,11 @@ const CODES = codeTable as Record<string, string>;
 const VIN = /\b[A-HJ-NPR-Z0-9]{17}\b/gi;
 // A pasted report may carry the owner's details. Lines about a person or a contact,
 // and any line that looks like a phone number, email or plate, are dropped before
-// parsing, so they can never become a "reading" that reaches the model.
-const PERSONAL_LABEL = /^(owner|customer|client|driver|name|nume|phone|tel|mobile|e-?mail|plate|reg(istration)?|licen[cs]e|address|adresa|vin)\b/i;
+// parsing, so they can never become a "reading" that reaches the model. "Driver"
+// counts only as a label of its own ("Driver: ...", "Driver phone ..."), because
+// real readings start with it too ("Driver's demand engine torque", "Driver airbag resistance").
+const PERSONAL_LABEL =
+  /^(owner|customer|client|driver(?=\s*:|\s*$|\s{2}|\s+(?:name|phone|tel|mobile|e-?mail|address)\b)|name|nume|contact|phone|tel(ephone)?|mobile|e-?mail|plate|reg(istration)?|licen[cs]e|address|adresa|vin)\b/i;
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 
 /** Fault codes and readings from a scanner report (our demo format, and most plain-text exports). */
