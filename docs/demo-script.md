@@ -6,6 +6,14 @@ Issues #22, #29, #54 and #81. Five minutes including questions: **3:30 of demo, 
 
 Sources: [`README.md`](../README.md), [`pitch-outline.md`](pitch-outline.md), [`validation.md`](validation.md), [`triage-eval.md`](triage-eval.md), [`brief.md`](brief.md), [`capabilities.md`](capabilities.md), [`how-it-works.md`](how-it-works.md), and dry runs on the live site (timings below).
 
+## What changed on Saturday evening, Dec 5 (#130)
+
+Checked against `main` at `ef46a22`. The 3:30 doesn't change: no beat is added, so nothing is replaced.
+
+- **Three mentor features are merged on the server, not on screen yet:** the live timeline of a booking, waiting for parts with the mechanic's updates to the customer, and the agent's suggestions and tester readings for the mechanic. Their screens are still in review, so the demo doesn't show them.
+- **Ready for Q&A:** in the workshop chat, `What should I check first on J-102?` (suggestions) or `Read the tester on J-102.` (fault codes and what will break soon). The agent answers in one sentence. Why it isn't a diagnosis: [`qa-bank.md`](qa-bank.md) question 13.
+- **Counts:** the capability table has 18 rows now (the agent: 2 allowed, 6 need approval, 10 never). The 2:45 step reads the table on GitHub, so nothing to say differently.
+
 ## What changed on Saturday afternoon, Dec 5 (#95)
 
 Checked against `main` at `d44f1b2`. The steps, inputs and agent timings stay the same; these screens and button names changed:
