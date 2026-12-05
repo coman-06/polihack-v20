@@ -12,7 +12,7 @@ Both run Claude through CopilotKit's built-in agent. The server builds one per r
 
 ### Front desk
 
-For customers, on Request a repair and My car.
+For customers, in the Assistant and on My car.
 
 - Matches the problem against the service catalog
 - Simple job: a price range and real free slots; the customer picks a time, then clicks Confirm
@@ -40,31 +40,34 @@ Where in the code: [`src/lib/frontdesk.ts`](../src/lib/frontdesk.ts) · [`src/li
 
 A conversation flows from the browser to the agents over AG-UI. Every change, whether an agent's tool call or a person's click, takes the same path through the permission check and the server's own checks.
 
+### A conversation
+
 ```mermaid
 flowchart LR
-  subgraph conv["A conversation"]
-    direction LR
-    U["Customer or staff<br/><small>In the browser, signed in with a session cookie</small>"]
-    W["Website<br/><small>Next.js pages with CopilotKit's chat and tool cards</small>"]
-    A["Agents on Vercel<br/><small>CopilotKit runtime at /api/copilotkit: the front desk or the workshop agent, picked from the session</small>"]
-    C["Claude<br/><small>Anthropic API, through the shared AI module</small>"]
-    U --> W
-    W <-->|AG-UI events| A
-    A <-->|tool calls| C
-  end
-  subgraph change["Every change"]
-    direction LR
-    T["An agent's tool call<br/><small>Propose a re-plan, apply an approved one</small>"]
-    K["A person's click<br/><small>Approve, Confirm a booking or a new time</small>"]
-    P["Permission check<br/><small>check() against the one table in capabilities.ts</small>"]
-    S["Server checks<br/><small>Skills, shifts, lift kinds, outages, double bookings, personal data</small>"]
-    D[("Database<br/><small>Supabase Postgres in the EU (Ireland)</small>")]
-    T --> P
-    K --> P
-    P --> S --> D
-  end
-  conv ~~~ change
+  U["Customer or staff"] --> W["Website"]
+  W <-->|AG-UI events| A["Agents on Vercel"]
+  A <-->|tool calls| C["Claude"]
 ```
+
+- **Customer or staff:** in the browser, signed in with a session cookie
+- **Website:** Next.js pages with CopilotKit's chat and tool cards
+- **Agents on Vercel:** CopilotKit runtime at `/api/copilotkit`: the front desk or the workshop agent, picked from the session
+- **Claude:** Anthropic API, through the shared AI module
+
+### Every change
+
+```mermaid
+flowchart LR
+  T["An agent's tool call"] --> P["Permission check"]
+  K["A person's click"] --> P
+  P --> S["Server checks"] --> D[("Database")]
+```
+
+- **An agent's tool call:** propose a re-plan, apply an approved one
+- **A person's click:** Approve, Confirm a booking or a new time
+- **Permission check:** `check()` against the one table in `capabilities.ts`
+- **Server checks:** skills, shifts, lift kinds, outages, double bookings, personal data
+- **Database:** Supabase Postgres in the EU (Ireland)
 
 Only our server talks to Claude and to the database. The browser never holds a model key or a database key.
 
@@ -123,7 +126,7 @@ Where in the code: [`src/lib/workshop.ts`](../src/lib/workshop.ts) · [`src/app/
 
 A live demo can't depend on a model API answering. If it's down or misbehaving, the lead mechanic switches the workshop chat to a script with no AI model. It covers the demo's disruption, a broken lift, and nothing else.
 
-**How it's switched on:** the lead mechanic's **AI agent** switch changes their own browser to **Scripted fallback on**. If the API is down, `AGENT_FALLBACK=scripted` on the server turns it on for all staff. One click switches the AI agent back on.
+**How it's switched on:** the lead mechanic's **AI agent** switch (Account → Demo settings) changes their own browser to **Scripted fallback on**. If the API is down, `AGENT_FALLBACK=scripted` on the server turns it on for all staff. One click switches the AI agent back on.
 
 For a lift outage it calls, in this order: `plan_around_outage` → `propose_replan` → `request_approval` → `apply_proposal`. Then, for jobs that don't fit before the lift is back, one more proposal with their earliest real slots, approved the same way.
 
@@ -150,7 +153,7 @@ Who may do what (customer, mechanic, lead mechanic, agent) lives in a single fil
 
 **16 capabilities. For the agent:** 1 allowed · 6 need a person's approval · 9 never allowed. The full table is in [`capabilities.md`](capabilities.md).
 
-**Every rule links to the code that enforces it.** [How each rule is enforced](capabilities.md#how-each-rule-is-enforced) says what stops people and what stops the agent for each capability, with links to the functions. Its Try it box breaks one rule live: ask the workshop agent to lower an accepted estimate, and the server refuses and logs it under Refused.
+**Every rule links to the code that enforces it.** [How each rule is enforced](capabilities.md#how-each-rule-is-enforced) says what stops people and what stops the agent for each capability, with links to the functions. Its Try it steps break one rule live: ask the workshop agent to lower an accepted estimate, and the server refuses and logs it under Refused.
 
 **What the table states but the code doesn't enforce yet:**
 
