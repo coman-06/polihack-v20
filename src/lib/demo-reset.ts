@@ -12,6 +12,27 @@ async function run(label: string, promise: PromiseLike<{ error: { message: strin
   if (error) throw new Error(`${label}: ${error.message}`);
 }
 
+// A believable history for the live timeline: each job was booked online a few
+// days ago, and the jobs waiting for parts were marked so yesterday evening.
+// Times are Romanian local time (UTC+2 in December).
+function seedHistory(jobs: typeof seed.jobs, parts: typeof seed.parts, day: string) {
+  const back = (n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+  const at = (n: number, hhmm: string) => new Date(`${back(n)}T${hhmm}:00+02:00`).toISOString();
+  const times = ["18:42", "09:15", "20:07", "12:31"];
+  const partName = (id: string | undefined) => parts.find((p) => p.id === id)?.name.split(",")[0].replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()) ?? "a part";
+  const rows = jobs.map((j, i) => ({
+    at: at(2 + (i % 4), times[i % 4]), actor: "customer", action: "book_job", target: j.id, allowed: true,
+    detail: `on ${day} ${j.start} (booked online)`,
+  }));
+  for (const j of jobs.filter((j) => j.status === "waiting_parts")) {
+    rows.push({
+      at: at(1, "17:20"), actor: "mechanic", action: "update_job_status", target: j.id, allowed: true,
+      detail: `scheduled -> waiting_parts: ${partName(j.partIds[0])}`,
+    });
+  }
+  return rows;
+}
+
 export async function resetDemoData(day = today()): Promise<{ day: string; jobs: number }> {
   // Children first, then parents.
   for (const t of ["activity_log", "messages_outbox", "proposal_changes", "proposals", "lift_outages"]) {
@@ -60,5 +81,6 @@ export async function resetDemoData(day = today()): Promise<{ day: string; jobs:
       })),
     ),
   );
+  await run("history", db().from("activity_log").insert(seedHistory(seed.jobs, seed.parts, day)));
   return { day, jobs: seed.jobs.length };
 }

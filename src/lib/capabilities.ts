@@ -32,6 +32,7 @@ export type CapabilityId =
   | "diagnosis.suggest_to_mechanic"
   | "disruption.report"
   | "job.update_status"
+  | "job.note"
   | "job.replan"
   | "part.order"
   | "message.send"
@@ -116,10 +117,17 @@ export const CAPABILITIES: readonly Capability[] = [
   },
   {
     id: "job.update_status",
-    label: "Mark a job as started or done",
+    label: "Mark a job as started, waiting for parts or done",
     access: { customer: "no", mechanic: "own", lead: "yes" },
     agent: "never",
-    agentNote: "The customer is told automatically when their car is ready",
+    agentNote: "The customer sees each step live, and is told when their car is ready",
+  },
+  {
+    id: "job.note",
+    label: "Send the customer an update on their car",
+    access: { customer: "no", mechanic: "own", lead: "yes" },
+    agent: "never",
+    agentNote: "Written by the mechanic; shows in the customer's live timeline",
   },
   {
     id: "job.replan",
