@@ -4,6 +4,7 @@ import { useDefaultRenderTool } from "@copilotkit/react-core/v2";
 import { useApprovalTool } from "@/components/approval-card";
 import { useJobBriefCard } from "@/components/job-brief-card";
 import { usePartsCard } from "@/components/parts-card";
+import { useTesterCard } from "@/components/tester-card";
 import { useWorkshopToolCards } from "@/components/workshop-tool-cards";
 import { useWorkshopFrontendTools, useWorkshopSuggestions } from "./workshop-frontend-tools";
 
@@ -15,6 +16,7 @@ export function StaffTools({ role }: { role: "mechanic" | "lead" }) {
   useWorkshopToolCards();
   usePartsCard();
   useJobBriefCard();
+  useTesterCard();
   useDefaultRenderTool();
   useWorkshopFrontendTools(role);
   useWorkshopSuggestions(role);

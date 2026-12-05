@@ -125,11 +125,13 @@ const LEAD_SUGGESTIONS: Suggestion[] = [
   { title: "Andrei is off sick this afternoon", message: "Andrei is off sick this afternoon. Re-plan his jobs." },
   { title: "Lift 2 is fixed", message: "Lift 2 is fixed and back in service." },
   { title: "Find front shocks for J-110", message: "Find front shock absorbers for J-110." },
+  { title: "Read the tester for J-110", message: "Read the tester for J-110." },
   { title: "Show me Monday on the board", message: "Show me Monday on the board." },
 ];
 
 const MECHANIC_SUGGESTIONS: Suggestion[] = [
   { title: "Lift 3 is out of service today", message: "Lift 3 is out of service today. Re-plan the jobs on it." },
+  { title: "Read the tester for my current job", message: "Read the tester for my current job." },
   { title: "Find a second-hand part for my next job", message: "Find a second-hand part for my next job." },
   { title: "Show me tomorrow", message: "Show me tomorrow on the board." },
 ];
