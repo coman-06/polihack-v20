@@ -75,7 +75,7 @@ It can't do anything risky alone: it never diagnoses, cancels or approves, and e
 Yes: Allo's AI receptionist has "never diagnose" in its example setup, which each shop writes for itself [`market.md` §4]. Ours is built in for every workshop (no diagnosis tool, prices only from the catalog) and measured at 0 diagnoses in 30 messages, inside a front desk that also re-plans the day [`pitch-deck.md` slide 11].
 
 **17. What would you build next?**
-The parts finder the judges suggested has its first half built: our stock plus second-hand ads on OLX, Publi24 and Autovit, on a card in the workshop chat [`src/lib/parts.ts`]. Next is ordering, alone up to 300 RON and with the lead's approval above, and Ovoko Pro is the first partner we'd approach [`src/lib/capabilities.ts`; `market.md` §5].
+The parts finder the judges suggested is built: our stock plus second-hand ads on OLX, Publi24 and Autovit, on a card in the workshop chat [`src/lib/parts.ts`]. The mechanic buys on the seller's site with the card's Buy button, and the purchase is recorded for the lead mechanic under Purchases in Activity [`src/lib/purchases.ts`]. The agent never buys. Ordering through a partner is next, and Ovoko Pro is the first one we'd approach [`market.md` §5].
 
 ## Validation (12.5%)
 

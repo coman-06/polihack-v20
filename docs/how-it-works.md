@@ -163,13 +163,14 @@ Where in the code: [`src/lib/scripted-agent.ts`](../src/lib/scripted-agent.ts) �
 
 Who may do what (customer, mechanic, lead mechanic, agent) lives in a single file. The API routes and the agent's write tools call its `check()`, so what judges read is what runs.
 
-**18 capabilities. For the agent:** 2 allowed · 6 need a person's approval · 10 never allowed. The full table is in [`capabilities.md`](capabilities.md).
+**18 capabilities. For the agent:** 2 allowed · 5 need a person's approval · 11 never allowed. The full table is in [`capabilities.md`](capabilities.md).
 
 **Every rule links to the code that enforces it.** [How each rule is enforced](capabilities.md#how-each-rule-is-enforced) says what stops people and what stops the agent for each capability, with links to the functions. Its Try it steps break one rule live: ask the workshop agent to lower an accepted estimate, and the server refuses and logs it under Refused.
 
 **What the table states but the code doesn't enforce yet:**
 
-- **Ordering a part, editing customer details:** Not built yet, for anyone: no screen, route or agent tool does them. The workshop agent's `find_part` only searches.
+- **Editing customer details:** Not built yet, for anyone: no screen, route or agent tool does it.
+- **Buying a part:** a person buys on the seller's site; the parts card's Buy button records it for the lead mechanic (Activity → Purchases). The workshop agent's `find_part` only searches, and the agent has no tool to buy.
 - **Cancelling a booking:** Built for customers only: their own click on My car or the status card cancels, and Undo puts it back for 15 minutes. Staff have no cancel screen yet, and no agent has a cancel tool.
 - **Changing an accepted estimate, for people:** No estimate editor yet. The agent's attempt is refused and logged.
 - **Never diagnosing:** No agent has a diagnosis tool, but what it writes in its own words is held by its instructions. The eval below measures it.

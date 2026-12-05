@@ -45,7 +45,7 @@ Checked against `main` at `ef46a22`. The 3:30 doesn't change: no beat is added, 
 
 - **Three mentor features are merged on the server, not on screen yet:** the live timeline of a booking, waiting for parts with the mechanic's updates to the customer, and the agent's suggestions and tester readings for the mechanic. Their screens were merged later the same evening (#132, #133); run 1 (#136) timed them, and they are in "Ready for Q&A" below the script.
 - **Ready for Q&A:** in the workshop chat, `What should I check first on J-102?` (suggestions) or `Read the tester on J-102.` (fault codes and what will break soon). The agent answers in one sentence. Why it isn't a diagnosis: [`qa-bank.md`](qa-bank.md) question 13.
-- **Counts:** the capability table has 18 rows now (the agent: 2 allowed, 6 need approval, 10 never). The 2:45 step reads the table on GitHub, so nothing to say differently.
+- **Counts:** the capability table has 18 rows now (the agent: 2 allowed, 5 need approval, 11 never). The 2:45 step reads the table on GitHub, so nothing to say differently.
 
 ## What changed on Saturday afternoon, Dec 5 (#95)
 
