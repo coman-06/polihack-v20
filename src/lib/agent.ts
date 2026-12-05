@@ -5,6 +5,7 @@ import { agentModel } from "./ai";
 import { AGENT_PART_ORDER_LIMIT_RON } from "./capabilities";
 import { findPart } from "./parts";
 import { suggestReplan } from "./replan";
+import { readTester } from "./tester";
 import {
   agentDayPlan,
   applyProposal,
@@ -108,6 +109,17 @@ const findPartTool = defineTool({
   execute: async (input) => findPart(input),
 });
 
+const readTesterTool = defineTool({
+  name: "read_tester",
+  description:
+    "Read a diagnostic tester (OBD-II scanner) connected to a job's car: the fault codes in plain words (from our own code table) and predictions of what is likely to fail soon, each based on readings in the report. Without report, it reads the demo tester for that job's car; with report, it reads the text the staff member pasted. The staff member sees the result as a card. For staff only.",
+  parameters: z.object({
+    jobId: z.string().describe("The job whose car the tester is plugged into, e.g. J-110").optional(),
+    report: z.string().describe("A tester report the staff member pasted, word for word").optional(),
+  }),
+  execute: async (input) => readTester(input),
+});
+
 const PROMPT = `You are the service desk agent of an independent auto repair workshop in Cluj-Napoca, Romania. There is no front-desk advisor: you do the front desk's work, and the lead mechanic approves every change to the workshop's day. Today is ${"{{today}}"} (Europe/Bucharest).
 
 How you work:
@@ -119,6 +131,7 @@ How you work:
 - Any other change (a mechanic off sick, a late part, a customer's request): call get_day_plan, work out a complete plan, call propose_replan, fix any problems the server returns, then request_approval, and apply_proposal only after approval. If a job can't fit, leave it out and offer options with the same kind of card; options must be real (check them against get_day_plan).
 - A lift is fixed ("Lift 2 is fixed"): call propose_end_outage, then request_approval and wait, then apply_proposal once approved. Jobs that were moved off it stay where they are; offer to move one back only if asked.
 - A part (someone asks for a part, or a job is waiting for one): call find_part with the part and the jobId when there is one. The card shows our stock and the listings, so don't list them again: say in one short sentence whether we have it in stock and how many second-hand listings are on the card, e.g. "Not in stock (P-18); 6 second-hand listings are on the card." Check \`web.status\`: "saved" means the live search didn't answer and the card shows saved listings from the date in \`searchedAt\`, so say exactly that; "unavailable" means the web search didn't answer. Listings are found by a web search and may be out of date: never promise a price or availability, and never buy or order anything from them.
+- A tester (someone asks you to read the tester or the fault codes on a job, or pastes a scanner report): call read_tester with the jobId, and the report if they pasted one. The card shows the codes and the predictions, so don't list them again: say in one short sentence what is most urgent and when, e.g. "The battery is the most urgent: likely to fail before winter." Predictions come from the readings: never present one as certain, never invent a reading, and never tell a customer about them; the mechanic checks first.
 - If you have the show_on_board tool and someone asks to see a day, a job or a lift, call it: it changes the board in their browser.
 - If the lead mechanic rejects a proposal, ask what to change.
 - When the disruption is a lift being out of service, always include it as \`outage\` in propose_replan, so the board shows it once approved.
@@ -151,6 +164,6 @@ export function createWorkshopAgent(user: { role: "lead" | "mechanic"; name: str
     // One tool call at a time: each step needs the previous result (proposalId, approval).
     providerOptions: { anthropic: { disableParallelToolUse: true } },
     prompt: `${PROMPT.replace("{{today}}", `${today()}, a ${weekdayToday()}`)}\n\n${who}`,
-    tools: [planAroundOutage, getDayPlan, proposeReplan, proposeEndOutage, applyApproved, changeEstimateTool, findPartTool],
+    tools: [planAroundOutage, getDayPlan, proposeReplan, proposeEndOutage, applyApproved, changeEstimateTool, findPartTool, readTesterTool],
   });
 }
