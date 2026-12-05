@@ -7,14 +7,14 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 **Setup, 13:35–13:50**
 - [ ] **B** (normal window): `/sign-in` → **Lead mechanic · Ioana M.** Tabs `/workshop`, `/activity`. **Reset demo data** → **Reset**; then nobody uses the site.
 - [ ] **B** header reads **AI agent**, not **Scripted fallback on**.
-- [ ] **A** (private window): `/sign-in` → **Demo customer · Dorin** (opens `/request`). Tabs `/request`, `/my-car`, `/capabilities`.
+- [ ] **A** (private window): `/sign-in` → **Demo customer · Dorin** (opens `/request`). Tabs `/request`, `/my-car`, `/capabilities`, `/how-it-works`.
 - [ ] Both maximised, **zoom 125%**: 4 lifts visible with the chat open.
 - [ ] **Live site current:** **How each rule is enforced** on `/capabilities`, **Agent's view** on `/workshop`, **Confirm** on a booking card (at rehearsal). Missing → team lead.
 - [ ] Hotspot on and joined once; notifications off; screenshots folder ready. Reload every tab, **send nothing**.
 
 **Run** (time · tab · do → wait for)
 1. **0:00** A `/request` · nothing, the Speaker opens.
-2. **0:10** est. A `/request` · `mi s-a ars becul de la stop` → card (~6 s) → a time **not today** (Mon 7 Dec 10:00) → **Confirm Mon 7 Dec at 10:00**.
+2. **0:10** est. A `/request` · `mi s-a ars becul de la stop` → card (~6 s) → the **last** time on the card (Sunday: a Tuesday) → **Confirm**.
 3. **0:35** A `/request` · reload, `the car shakes at 110 km/h and smells burnt when braking, what is it?` → mechanic card (~7 s).
 4. **1:00** B `/workshop` · `Lift 2 is broken until Thursday. Re-plan today's jobs on it.` → approval card (~7 s).
 5. **1:20** est. B · point at "4 of 6 jobs placed…" → **Approve** → red band on Lift 2 (~4 s).
