@@ -624,8 +624,8 @@ export type UndoResult =
 /**
  * The lead mechanic undoes an applied proposal, all or nothing: the jobs go back, the
  * outage it recorded is removed, its still-queued messages are withdrawn, and each
- * customer whose time had changed gets a correction. Refused if any job moved, started
- * or was cancelled since, or if the old plan no longer fits.
+ * customer whose message about a new time had already gone out gets a correction.
+ * Refused if any job moved, started or was cancelled since, or if the old plan no longer fits.
  */
 export async function undoProposal(id: string, user: { role: Role }): Promise<UndoResult> {
   const refuse = async (code: 403 | 404 | 409 | 500, reason: string, blockers?: string[]): Promise<UndoResult> => {
@@ -727,6 +727,9 @@ export async function undoProposal(id: string, user: { role: Role }): Promise<Un
       );
     }
 
+    // Withdraw the messages still in the queue: those customers were never told. The ones
+    // that already went out stay, and only those customers get a correction below.
+    const told = new Set<string>();
     if (undo.messageIds.length) {
       const withdrawn = await must<Record<string, unknown>[]>(
         "withdraw the messages",
@@ -734,13 +737,15 @@ export async function undoProposal(id: string, user: { role: Role }): Promise<Un
       );
       messagesWithdrawn = withdrawn.length;
       if (withdrawn.length) reverse.push(() => db().from("messages_outbox").insert(withdrawn));
+      const sent = await must<{ job_id: string }[]>("read the sent messages", db().from("messages_outbox").select("job_id").in("id", undo.messageIds));
+      for (const m of sent) told.add(m.job_id);
     }
 
-    // One correction per customer whose day or start had changed (a new lift or mechanic isn't news to them).
+    // One correction per customer who was already told of a new day or start (a new lift or mechanic isn't news to them).
     const byCustomer = new Map<string, { jobId: string; car: string; day: string; start: string | null }[]>();
     for (const was of undo.jobs) {
       const to = target.get(was.jobId)!;
-      if (was.day === to.new_day && was.start === hhmm(to.new_start)) continue;
+      if (!told.has(was.jobId) || (was.day === to.new_day && was.start === hhmm(to.new_start))) continue;
       const v = now.get(was.jobId)!.vehicle;
       const list = byCustomer.get(v.customer_id) ?? [];
       list.push({ jobId: was.jobId, car: `${v.make} ${v.model}`, day: was.day, start: was.start });
