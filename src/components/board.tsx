@@ -322,7 +322,7 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
   const unplaced = plan.jobs.filter((j) => !isPlaced(j));
 
   return (
-    <div className="px-3 pt-2 pb-3 sm:px-4" data-board-timeline>
+    <div className="px-3 pt-1.5 pb-3 sm:px-4" data-board-timeline>
       {plan.jobs.length === 0 && (
         <div className="mb-4">
           <BoardEmpty day={longDay(plan.day)} />
@@ -353,7 +353,8 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
             </div>
           </div>
 
-          <div className="space-y-2 [@media(max-height:820px)_and_(min-width:640px)]:space-y-1.5">
+          {/* Short screens: 4 px between rows, so after a re-plan the strip and all 4 lifts fit in 720 px. */}
+          <div className="space-y-2 [@media(max-height:820px)_and_(min-width:640px)]:space-y-1">
             {plan.lifts.map((lift) => {
               const outage = activeOutage(plan, lift.id);
               const jobs = placed.filter((j) => j.liftId === lift.id);
