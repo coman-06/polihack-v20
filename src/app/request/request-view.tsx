@@ -46,7 +46,8 @@ export function RequestView({ firstName }: { firstName: string }) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 pt-8 pb-6 sm:px-6 sm:pt-12">
+    // Projector: the muted grey is 4.7:1 on white but 3.4:1 washed out; this page uses a darker one (7.6:1, 4.9:1).
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 pt-8 pb-6 sm:px-6 sm:pt-12 [--muted-foreground:oklch(0.44_0_0)] dark:[--muted-foreground:oklch(0.708_0_0)]">
       <header className="flex flex-col gap-3">
         <p className="text-sm font-medium text-muted-foreground">Request a repair</p>
         <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">

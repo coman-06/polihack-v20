@@ -116,7 +116,7 @@ export function MyCarView() {
   if (error && !data) {
     const copy = LOAD_ERROR[error];
     return (
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-10 sm:px-6 sm:py-14">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-10 sm:px-6 sm:py-14 [--muted-foreground:oklch(0.44_0_0)] dark:[--muted-foreground:oklch(0.708_0_0)]">
         <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card px-6 py-14 text-center">
           <TriangleAlert className="size-8 text-red-700 dark:text-red-300" aria-hidden />
           <div>
@@ -141,7 +141,8 @@ export function MyCarView() {
   const fresh = data ? data.messages.filter(isFresh) : [];
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 pt-8 pb-12 sm:px-6 sm:pt-12">
+    // Projector: a darker muted grey on this page (7.6:1 on white, 4.9:1 washed out, instead of 4.7:1 and 3.4:1).
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 pt-8 pb-12 sm:px-6 sm:pt-12 [--muted-foreground:oklch(0.44_0_0)] dark:[--muted-foreground:oklch(0.708_0_0)]">
       <header className="flex flex-col gap-2">
         <p className="text-sm font-medium text-muted-foreground">My car</p>
         <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
@@ -260,7 +261,7 @@ export function MyCarView() {
                         </div>
                         <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
                           <Car className="size-3.5 shrink-0" aria-hidden /> {b.car}
-                          <span className="text-xs">· Ref. {b.jobId}</span>
+                          <span className="text-[0.8125rem]">· Ref. {b.jobId}</span>
                         </p>
                       </div>
                       <div className="flex items-center gap-2 text-sm sm:flex-col sm:items-end sm:gap-0.5 sm:text-right">
@@ -319,17 +320,17 @@ export function MyCarView() {
 }
 
 const STATUS_TONE: Record<string, string> = {
-  scheduled: "bg-sky-500/12 text-sky-800 dark:text-sky-300",
-  in_progress: "bg-violet-500/12 text-violet-800 dark:text-violet-300",
-  waiting_parts: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
-  done: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
+  scheduled: "bg-sky-500/12 text-sky-900 dark:text-sky-300",
+  in_progress: "bg-violet-500/12 text-violet-900 dark:text-violet-300",
+  waiting_parts: "bg-amber-500/15 text-amber-900 dark:text-amber-300",
+  done: "bg-emerald-500/15 text-emerald-900 dark:text-emerald-300",
 };
 
 function StatusPill({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium",
+        "inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] font-medium",
         STATUS_TONE[status] ?? "bg-muted text-muted-foreground",
       )}
     >
