@@ -109,12 +109,12 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 ## 8. Who may do what, and what the agent never sees (30 s)
 
 **On slide:**
-> **16 capabilities** in one table the server enforces, each **linked to its code**.
-> Agent: **9 never**, **6 need a person's approval**, **1 allowed**.
+> **18 capabilities** in one table the server enforces, each **linked to its code**.
+> Agent: **10 never**, **6 need a person's approval**, **2 allowed**.
 > The model never sees **names, phones, emails or plates**: see it live in the **Agent's view**.
 
 **Speaker notes:**
-"Every action is a row in one table: customer, mechanic, lead mechanic, agent. Of sixteen capabilities, the agent may never do nine, like diagnosing, cancelling or approving, and needs a person for six [`src/lib/capabilities.ts`]. The server checks it on every request, and each rule links to the code that enforces it [`docs/capabilities.md`, How each rule is enforced]. For GDPR, the agent sees only references and the car, as the Agent's view showed [/workshop, Agent's view; `README.md`, GDPR by design]."
+"Every action is a row in one table: customer, mechanic, lead mechanic, agent. Of eighteen capabilities, the agent may never do ten, like diagnosing, cancelling or approving, and needs a person for six [`src/lib/capabilities.ts`]. The server checks it on every request, and each rule links to the code that enforces it [`docs/capabilities.md`, How each rule is enforced]. For GDPR, the agent sees only references and the car, as the Agent's view showed [/workshop, Agent's view; `README.md`, GDPR by design]."
 
 **Visual:** Two screenshots: S8, `docs/capabilities.md` on GitHub, cropped to the table header and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day"; and S8b, the workshop board in Agent's view, with a job showing a reference like C-1001 instead of a name.
 
@@ -215,7 +215,7 @@ Take these on **Sunday morning, after the team lead runs `npm run seed`**, on th
 | S5c | 5 | `/my-car` | Demo customer | After picking Monday for J-107 and approving it as the lead: "From the workshop" with Dorin's message and the booking on Mon 7 Dec | 1440 |
 | S6 | 6 | GitHub: `docs/how-it-works.md` | n/a | Section 2, the "Every change" diagram | 1440 |
 | S7 | 7 | GitHub: `docs/how-it-works.md` | n/a | Section 3, "AG-UI and A2UI" (or use S5-opt, the options card, instead) | 1440 |
-| S8 | 8 | GitHub: `docs/capabilities.md` | n/a | The heading "16 capabilities", the summary line and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day" | 1440 |
+| S8 | 8 | GitHub: `docs/capabilities.md` | n/a | The heading "18 capabilities", the summary line and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day" | 1440 |
 | S8b | 8 | `/workshop` | Lead mechanic | **Agent's view** switched on: the green "Agent's view" line and Lift 1, where the first job shows "C-1001" instead of the customer's name. Take it before S5a, while the board is the morning's plan | 1440 |
 | S9 | 9 | GitHub: `docs/triage-eval.md` | n/a | The Summary table (optional) | 1440 |
 
