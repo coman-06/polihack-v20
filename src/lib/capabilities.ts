@@ -29,6 +29,7 @@ export type CapabilityId =
   | "booking.diagnostic"
   | "booking.move_own"
   | "diagnosis.give"
+  | "diagnosis.suggest_to_mechanic"
   | "disruption.report"
   | "job.update_status"
   | "job.replan"
@@ -99,6 +100,13 @@ export const CAPABILITIES: readonly Capability[] = [
     access: { customer: "no", mechanic: "yes", lead: "yes" },
     agent: "never",
     agentNote: "Redirects to a mechanic instead of guessing",
+  },
+  {
+    id: "diagnosis.suggest_to_mechanic",
+    label: "Suggest likely causes and checks to the mechanic",
+    access: { customer: "no", mechanic: "yes", lead: "yes" },
+    agent: "allowed",
+    agentNote: "Staff only; the customer never sees the suggestions",
   },
   {
     id: "disruption.report",
