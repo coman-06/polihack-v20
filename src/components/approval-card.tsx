@@ -140,7 +140,9 @@ function ApprovalCard({
     <div
       role="group"
       aria-labelledby={`approval-${proposalId}`}
-      className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs"
+      // The darker --ring, as on the board: inside the chat sidebar CopilotKit sets its own faint one,
+      // and Approve, Reject and the checkboxes need a ring the lead can see.
+      className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs [--ring:oklch(0.269_0_0)] dark:[--ring:oklch(0.922_0_0)]"
     >
       <div className="space-y-2 border-b bg-muted/40 px-3.5 py-3">
         <div className="flex items-start gap-2.5">
