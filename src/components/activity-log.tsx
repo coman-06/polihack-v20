@@ -18,7 +18,8 @@ import {
   shortRef,
   type ActivityEntry,
 } from "./activity-log/describe";
-import { FILTERS, isApproval, summary, type FilterId } from "./activity-log/filters";
+import { FILTERS, isApproval, type FilterId } from "./activity-log/filters";
+import { SummaryRow, SummarySkeleton } from "./activity-log/summary-row";
 
 const POLL_MS = 4000;
 
@@ -124,13 +125,15 @@ export function ActivityLog() {
             </Badge>
           )}
         </p>
-        {entries && entries.length > 0 && now > 0 && (
-          <p className="text-xs text-muted-foreground tabular-nums">{summary(entries, now)}</p>
-        )}
       </header>
 
+      {/* The summary row: a skeleton while loading, hidden when the log is empty, failed or signed out. */}
+      {entries === null && status === "loading" && <SummarySkeleton />}
       {entries && entries.length > 0 && status !== "signed-out" && (
-        <FilterBar entries={entries} value={filter} onChange={setFilter} />
+        <>
+          <SummaryRow entries={entries} filter={filter} onFilter={setFilter} />
+          <FilterBar entries={entries} value={filter} onChange={setFilter} />
+        </>
       )}
 
       {status === "signed-out" ? (
