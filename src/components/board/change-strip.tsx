@@ -38,6 +38,7 @@ export function changeSummary(report: ChangeReport, plan: ViewPlan, stuck: ViewJ
 interface LastApplied {
   proposalId: string;
   kind: "replan" | "end_outage" | "part_order";
+  summary: string;
   appliedAt: string;
   undoable: boolean;
   undoneAt: string | null;
@@ -189,6 +190,66 @@ export function ChangeStrip({
               <Ban className="size-3.5 shrink-0" aria-hidden /> Every job on the broken lift has a new place.
             </p>
           )}
+        </div>
+        <Button variant="ghost" size="icon-sm" onClick={onDismiss} aria-label="Dismiss what changed" className="-mt-0.5 -mr-1.5 shrink-0 max-sm:size-11">
+          <X />
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * After a reload the board has no "before" to compare with, so a re-plan applied a moment
+ * ago would lose its strip and its Undo. This brings back the short version: the proposal's
+ * own summary and Undo, while it can still be undone. Older changes stay hidden.
+ */
+const RESTORE_MS = 30 * 60_000;
+
+/** The last applied proposal, read once on load, if it can still be undone and is recent. */
+function useRestorable(enabled: boolean) {
+  const [last, setLast] = useState<LastApplied | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    fetch("/api/proposals/last-applied", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { proposal?: LastApplied | null } | null) => {
+        const p = body?.proposal;
+        // Clock skew of a minute or so between the server and this laptop is fine.
+        const age = p ? Date.now() - Date.parse(p.appliedAt) : NaN;
+        if (alive) setLast(p && age >= -60_000 && age <= RESTORE_MS ? p : null);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [enabled]);
+  return enabled && last?.undoable && last.kind !== "part_order" ? last : null;
+}
+
+/** "What changed" for the lead after a reload: the last re-plan's summary and its Undo. */
+export function RestoredChangeStrip({ onDismiss }: { onDismiss: () => void }) {
+  const canUndo = useCanUndo();
+  const last = useRestorable(canUndo);
+  if (!last) return null;
+  return (
+    <section
+      aria-label="What changed"
+      className="@container border-b border-amber-500/30 bg-amber-50/70 px-4 py-1 dark:bg-amber-950/30"
+    >
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 hidden size-7 shrink-0 place-items-center rounded-md bg-amber-500/20 text-amber-800 @2xl:grid dark:text-amber-300">
+          <ArrowRightLeft className="size-4" aria-hidden />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 pt-1 max-sm:pt-2.5">
+          <p className="min-w-0 text-sm leading-[1.3] font-semibold">
+            <span className="text-amber-900 dark:text-amber-300">What changed</span>{" "}
+            <span className="font-medium">{last.summary}</span>
+          </p>
+          <div className="contents max-sm:[&_button]:h-11 max-sm:[&_button]:px-3.5">
+            <UndoReplan key={last.proposalId} proposalId={last.proposalId} endOutage={last.kind === "end_outage"} compact />
+          </div>
         </div>
         <Button variant="ghost" size="icon-sm" onClick={onDismiss} aria-label="Dismiss what changed" className="-mt-0.5 -mr-1.5 shrink-0 max-sm:size-11">
           <X />
