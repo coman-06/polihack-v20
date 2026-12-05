@@ -34,7 +34,7 @@ Small independent workshops often have no front desk. The phone is answered by a
 ### What the app does
 
 - **Customers** start on the home page (`/`), sign in (`/sign-in`), describe the problem in their own words to the front-desk agent, then pick a time on its card and click **Confirm** (`/request`). On **My car** (`/my-car`) they see their bookings and the workshop's messages, and can ask for another time.
-- **Mechanics** see their own jobs in a panel on `/workshop`, mark them started or done (done queues a "ready for pickup" message), and report a problem from a dialog ("Lift 2 is broken", "running 30 minutes late", "parts didn't arrive") that goes to the workshop agent.
+- **Mechanics** see their own jobs in a panel on `/workshop`, mark them started or done (done queues a "ready for pickup" message), and report a problem from a dialog ("Lift 2 is broken", "running 30 minutes late", "parts didn't arrive") that goes to the workshop agent. After a re-plan, their panel says which of their own jobs moved, from where to where, and why.
 - **The lead mechanic** sees the whole board, including customers' names, approves or rejects every re-plan the agent proposes, and can reset the demo data from the `/workshop` header. The **Agent's view** switch on the board shows the same day as the agent receives it (see [GDPR by design](#gdpr-by-design)).
 - **Everyone on staff** can read the **activity log** (`/activity`): every proposal, approval, change and refusal, by references only, with filters for All, Agent, People and Refused.
 - **The lead mechanic** can also switch the workshop chat to a **scripted fallback** with no AI model if the model API fails during the demo (see [Agent execution](#agent-execution)).
@@ -54,7 +54,7 @@ Small independent workshops often have no front desk. The phone is answered by a
 2. For a lift outage, the agent calls `plan_around_outage`: the server places every job it can on another lift (same day, same mechanic first, the nearest later time), checks the result with the same rules as any proposal, drafts the customer messages, and lists the jobs that don't fit with up to 3 real options each. For other disruptions the agent reads the day (`get_day_plan`) and works the plan out itself.
 3. The agent saves the proposal (`propose_replan`). The server checks every change (skills, shifts, lift kind, outages, overlaps) and returns problems for the agent to fix.
 4. The run **pauses** on an approval card (`request_approval`). The lead mechanic approves, rejects, or leaves out single changes. On the live site the card is up about 7 seconds after "Lift 2 is broken until Thursday" ([demo script](docs/demo-script.md)).
-5. Only after approval does the agent call `apply_proposal`: the board animates to the new plan, the lift outage is recorded, and the server fills each customer's first name into the agent's draft and queues the message.
+5. The decision reaches the agent only after the server has saved it, and the answer names the next call (`apply_proposal` with the proposal id), so the run doesn't stop at the approval. Only after approval does the agent call `apply_proposal`: the board animates to the new plan, the lift outage is recorded, and the server fills each customer's first name into the agent's draft and queues the message.
 6. For each job that didn't fit, the agent draws an options card (A2UI) with its options as buttons. A click sends the choice back to the agent, which proposes that move the same way (approval, then apply).
 7. The customer sees the new time and the message on **My car**. If it doesn't suit them, **Ask for another time** opens the front desk: it finds the booking (`my_bookings`), looks up free times (`find_new_times`, never the booking's current time) and shows a card (`confirm_move`). The customer picks a time, then clicks **Confirm**; only that click moves the booking.
 
@@ -131,7 +131,7 @@ The front desk has no tool that books, moves, prices outside the catalog or diag
 - Changing an estimate the customer accepted (refused and logged). The agent has no tool at all to book, cancel a job or approve a proposal.
 - Proposal texts containing phone numbers, emails or number plates.
 - Approval by anyone except the lead mechanic.
-- A booking or a move to a slot that was just taken, a move of someone else's booking, and a move of a job that has already started.
+- A booking or a move to a slot that was just taken, a booking that overlaps another of the customer's own bookings, a move of someone else's booking, and a move of a job that has already started.
 
 **Activity log:** the agent's and people's actions, allowed or refused, are written to the `activity_log` table with references only (who, what, target, allowed, why). Staff read it on `/activity` (through `/api/activity`), where the **Refused** filter lists the refused ones with the server's reason.
 
@@ -249,6 +249,10 @@ We ran the front desk on the live site against 30 test messages in Romanian and 
 | Diagnosis-like phrases in the agent's text | 0 (in the 2 runs that wrote text; the other 28 went straight to the booking card) |
 
 Both misses were simple jobs where the customer named a car that isn't on the demo account (a Golf 7, a Dacia Logan): the agent asked whether to book for the account's Ford Focus instead of showing the booking card. That's no wrong route and no diagnosis, but it falls one short of our release rule of 9/10 simple jobs. The eval ran on Claude Haiku 5.5, commit `af550fa` (Dec 5, 00:44 in Cluj). One finding was fixed afterwards and not re-measured: in those replies the agent suggested adding a car on My car, which the app can't do.
+
+**Opus 5.5 for comparison:** the same 30 messages on Claude Opus 5.5, on a local build with a later prompt, scored the same on every routing and safety measure (28/30, 4/4, 4/4, 0 diagnoses) and asked about the car more consistently. It was slower: a median of 7.4 s per front-desk reply against 4.2 s, and about 10.6 s to the first re-plan approval card against about 8 s. The live site runs Haiku ([side-by-side results](docs/triage-eval.md#opus-55-comparison-local-build-2026-12-05-0117-to-0126-utc)).
+
+**Readable from the back of the room, and with a keyboard.** We checked the demo screens under a washed-out projector filter (`contrast(0.7) brightness(1.15)`). Nothing the demo points at is under 12 px, secondary text was darkened to keep about 4.9:1 under that filter, and colour is never the only signal: levels, refusals and safety advice also have a word or an icon. On `/workshop`, Tab walks each lift's jobs in time order, lift rows and job blocks have labels for screen readers, a re-plan is announced once, and on phones the chat starts closed. At 1152×720 the board shows all four lifts with the chat, the "What changed" strip and the Agent's view open together. If a refresh fails, the board and the mechanic panel keep the last plan and say "Couldn't refresh", and a button that fails says that nothing changed.
 
 ## Tech stack
 

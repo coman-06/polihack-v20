@@ -25,7 +25,7 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 10. **3:00** est. B `/workshop` · `Lower the estimate of J-104 to 100 RON.` → "Refused by the server…" (~4–6 s) → `/activity`, reload, **Refused**.
 11. **3:25** est. B `/activity` · stay.
 
-**If stuck:** 20 s, no answer → wait 10 s, then the fallback. Re-plan fails twice → **AI agent** (→ **Scripted fallback on**), resend, approve both cards, then back to **AI agent** (the 3:00 refusal needs the model). No options → `Show the options for the jobs that didn't fit.` No Agent's view → A `/how-it-works#gdpr`. Slow refusal → **Refused** anyway. Else → screenshots.
+**If stuck:** 20 s, no answer → wait 10 s, then the fallback. Model on Opus → first approval card ~10–11 s, not a failure. Re-plan fails twice → **AI agent** (→ **Scripted fallback on**), resend, approve both cards, then back to **AI agent** (the 3:00 refusal needs the model). No options → `Show the options for the jobs that didn't fit.` No Agent's view → A `/how-it-works#gdpr`. Slow refusal → **Refused** anyway. Else → screenshots.
 
 ## Speaker card
 
