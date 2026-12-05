@@ -4,7 +4,7 @@ Issue #5. The 5-minute pitch is on Sunday at 17:30, followed by 2 minutes of que
 
 Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `docs/research.md` (issue #4), [`docs/market.md`](market.md), [`docs/validation.md`](validation.md), [`docs/triage-eval.md`](triage-eval.md) and the code on `main` (`src/lib/capabilities.ts`, `src/lib/agent.ts`, `src/components/a2ui-catalog.tsx`, `src/components/approval-card.tsx`).
 
-**The deck supersedes the slide list below:** [`pitch-deck.md`](pitch-deck.md) has 13 slides, including slide 11 on the competition ("Others answer the phone. We run the day."). The arguments and the questions here still hold.
+**The deck supersedes the slide list below:** [`pitch-deck.md`](pitch-deck.md) has 13 slides, including slide 11 on the competition ("Others answer the phone. We run the day."). The arguments and the questions here still hold. Since #95, slides 3 and 6 also carry our one-line framing: **"Claude Code, but for the auto workshop"**, an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo.
 
 **Timing:** 11 slides in 4:50, which leaves 10 seconds of slack. Seconds per slide are in each slide's heading; slide 5, the re-plan, gets the most.
 
@@ -101,9 +101,9 @@ Validation and market each get a full slide, sized to their weight. Don't cut sl
 
 **Headline:** One table decides what the customer, the mechanic, the lead mechanic and the agent may each do, and the server enforces exactly that table.
 
-- 14 capabilities; humans get `yes`, `own` (only their own car, booking or job) or `no`. The agent gets `allowed`, `needs_approval` or `never`.
-- Shared by agent and user: seeing the board (agent sees references only); with a human's approval: booking a job or a diagnostic, moving appointments, re-planning, ordering parts, messaging customers. User only: diagnosing, reporting a disruption, cancelling, approving re-plans, changing an accepted estimate, seeing or editing personal data.
-- The same file (`capabilities.ts`) is checked by the server and rendered on the Capabilities page, so the table on screen can't drift from the rules in code.
+- 18 capabilities; humans get `yes`, `own` (only their own car, booking or job) or `no`. The agent gets `allowed`, `needs_approval` or `never`.
+- Shared by agent and user: seeing the board (agent sees references only) and suggesting checks to the mechanic (staff only); with a human's approval: booking a job or a diagnostic, moving appointments, re-planning, ordering parts, messaging customers. User only: diagnosing, reporting a disruption, marking a job started, waiting for parts or done, sending the customer an update, cancelling, approving re-plans, changing an accepted estimate, seeing or editing personal data, resetting the demo.
+- The same file (`capabilities.ts`) is checked by the server and copied into [`docs/capabilities.md`](capabilities.md), the document we open at the tech demo, with how each rule is enforced. (The Capabilities page that rendered it was removed in #88.)
 
 **Speaker note:** "This is the brief's Capability Mapping: which capabilities both agent and user can exercise, which only the user, and the rights of every role, in one table that is also the code."
 

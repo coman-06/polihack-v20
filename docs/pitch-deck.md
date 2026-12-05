@@ -2,13 +2,13 @@
 
 Issue #30. **5 minutes of pitch, then 2 minutes of questions.** This file is the deck's content, ready to paste: for each slide, the title, the on-slide text, the speaker notes and the visual. The slides themselves get built from it, with the screenshots listed at the end.
 
-**Timing: 13 slides, 4:45 planned (285 s), about 4:44 estimated read-aloud.** The estimate counts the speaker notes' words (709, without the source brackets) at 150 words a minute. Slide 11 (the competition) was added on Dec 5 and paid for by shorter notes on slides 6, 9 and 12, so the total didn't grow. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
+**Timing: 13 slides, 4:45 planned (285 s), about 4:44 estimated read-aloud.** The estimate counts the speaker notes' words (711, without the source brackets) at 150 words a minute. Recounted for #95: the "Claude Code for the workshop" line on slides 3 and 6 and the parts update on slide 13 were paid for by shorter notes on those same slides. Slide 11 (the competition) was added on Dec 5 and paid for by shorter notes on slides 6, 9 and 12, so the total didn't grow. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
 
-Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`validation.md`](validation.md), [`triage-eval.md`](triage-eval.md), [`brief.md`](brief.md), [`demo-script.md`](demo-script.md), [`README.md`](../README.md), `src/lib/capabilities.ts`, and the live site (/how-it-works, /capabilities). The source of each number is in brackets after it in the speaker notes; take the brackets out when you speak.
+Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`validation.md`](validation.md), [`triage-eval.md`](triage-eval.md), [`brief.md`](brief.md), [`demo-script.md`](demo-script.md), [`README.md`](../README.md), `src/lib/capabilities.ts`, [`how-it-works.md`](how-it-works.md), [`capabilities.md`](capabilities.md) and the live site. The source of each number is in brackets after it in the speaker notes; take the brackets out when you speak.
 
 **Judging weights** (from [`brief.md`](brief.md)): technical 50%, pitch 25%, validation 12.5%, market 12.5%. Slides 4–8 carry the technical half; slides 9–12 carry validation, market and competition, sized to their weight.
 
-**Our position in one line** (say it the same way everywhere): *AI receptionists answer the phone for a shop that has staff behind it; we are the front desk for a workshop that has none, and we re-plan the day when it falls apart.* Three things no competitor we found has together: the diagnosis rule built in for every workshop and measured, the re-plan with the lead mechanic's approval, and a model that never receives a customer's name or number. Slide 11 and [`market.md`](market.md) §4 have the comparison.
+**Our position in one line** (say it the same way everywhere): *Claude Code, but for the auto workshop: an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo. AI receptionists answer the phone for a shop that has staff behind it; we are the front desk for a workshop that has none, and we re-plan the day when it falls apart.* Three things no competitor we found has together: the diagnosis rule built in for every workshop and measured, the re-plan with the lead mechanic's approval, and a model that never receives a customer's name or number. Slide 11 and [`market.md`](market.md) §4 have the comparison.
 
 **Placeholders:** slide 9 has two lines marked _to fill_ for Saturday's workshop interviews and driver survey. Fill them from [`validation.md`](validation.md) section 3.4. If the numbers aren't in by Sunday 12:30, delete those lines; never put a made-up number on a slide.
 
@@ -43,12 +43,13 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 ## 3. The agent is the front desk (15 s)
 
 **On slide:**
-> A website where an **AI agent does the front desk's work**, and **people approve every change**.
+> **Claude Code, but for the auto workshop.**
+> An **AI agent does the front desk's work**, **asks before it changes anything**, and **can undo**.
 
 **Speaker notes:**
-"We built Workshop desk: a website for an independent workshop with no front-desk advisor. The agent books simple jobs, sends anything complex to a mechanic, and re-plans the day when a lift breaks. A person approves every change."
+"Workshop desk is Claude Code, but for the auto workshop with no front-desk advisor. The agent books simple jobs, sends anything complex to a mechanic, and re-plans the day when a lift breaks. It asks before any change, and can undo it."
 
-**Visual:** Screenshot S3, the home page hero, cropped to the headline and the two outcome cards.
+**Visual:** Screenshot S3, the home page hero, cropped to the headline and the three example replies.
 
 ---
 
@@ -81,13 +82,14 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 ## 6. Agent-native, not a chatbot (20 s)
 
 **On slide:**
-> The agent **does the work**: reads the day, proposes, waits, applies, messages.
+> **Claude Code for the workshop**: the agent **works inside the workshop's tools**.
+> It reads the day, proposes, **asks permission**, applies, messages, **can undo**.
 > Remove it and the workshop has **no front desk**.
 
 **Speaker notes:**
-"This isn't a chatbot on top of a booking form. The agent reads the day, proposes, waits for a person, writes the approved plan and queues the messages. Remove the chat from an ordinary app and nothing breaks; remove our agent and the workshop has no front desk again."
+"This isn't a chatbot on a booking form. Like Claude Code in a codebase, the agent works inside the workshop's tools: it reads the day, proposes, asks a person's permission, applies, queues the messages, and can undo. Remove our agent and the workshop has no front desk again."
 
-**Visual:** A simple loop diagram drawn with boxes: Customer or mechanic → Agent → Server checks → Person approves → Board and messages. Can be redrawn from the "Every change" lane on `/how-it-works` (screenshot S6 as reference).
+**Visual:** A simple loop diagram drawn with boxes: Customer or mechanic → Agent → Server checks → Person approves → Board and messages, with a return arrow labelled "Undo". Can be redrawn from the "Every change" diagram in [`docs/how-it-works.md`](how-it-works.md) §2 (screenshot S6 as reference).
 
 ---
 
@@ -100,21 +102,21 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 **Speaker notes:**
 "We use two open protocols through CopilotKit. AG-UI is the wire between the agents and the browser: it streams messages and every tool call, and it pauses the run until a person clicks Approve. A2UI lets the agent draw real interface, like the options card, but only from components we registered [`README.md`, Interoperability]."
 
-**Visual:** Screenshot S7, the "AG-UI and A2UI" section of `/how-it-works`, or the A2UI options card (S5 set) with a label on each part.
+**Visual:** Screenshot S7, section 3, "AG-UI and A2UI", of `docs/how-it-works.md` on GitHub, or the A2UI options card (S5 set) with a label on each part.
 
 ---
 
 ## 8. Who may do what, and what the agent never sees (30 s)
 
 **On slide:**
-> **16 capabilities** in one table the server enforces, each **linked to its code**.
-> Agent: **9 never**, **6 need a person's approval**, **1 allowed**.
+> **18 capabilities** in one table the server enforces, each **linked to its code**.
+> Agent: **10 never**, **6 need a person's approval**, **2 allowed**.
 > The model never sees **names, phones, emails or plates**: see it live in the **Agent's view**.
 
 **Speaker notes:**
-"Every action is a row in one table: customer, mechanic, lead mechanic, agent. Of sixteen capabilities, the agent may never do nine, like diagnosing, cancelling or approving, and needs a person for six [`src/lib/capabilities.ts`]. The server checks it on every request, and each rule links to the code that enforces it [/capabilities, How each rule is enforced]. For GDPR, the agent sees only references and the car, as the Agent's view showed [/workshop, Agent's view; `README.md`, GDPR by design]."
+"Every action is a row in one table: customer, mechanic, lead mechanic, agent. Of eighteen capabilities, the agent may never do ten, like diagnosing, cancelling or approving, and needs a person for six [`src/lib/capabilities.ts`]. The server checks it on every request, and each rule links to the code that enforces it [`docs/capabilities.md`, How each rule is enforced]. For GDPR, the agent sees only references and the car, as the Agent's view showed [/workshop, Agent's view; `README.md`, GDPR by design]."
 
-**Visual:** Two screenshots: S8, `/capabilities`, cropped to the table header and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day"; and S8b, the workshop board in Agent's view, with a job showing a reference like C-1001 instead of a name.
+**Visual:** Two screenshots: S8, `docs/capabilities.md` on GitHub, cropped to the table header and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day"; and S8b, the workshop board in Agent's view, with a job showing a reference like C-1001 instead of a name.
 
 ---
 
@@ -188,11 +190,11 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 ## 13. The team, and what's next (15 s)
 
 **On slide:**
-> Next: the agent finds the **cheapest or closest second-hand part**.
+> Already finds a part: **our stock and second-hand ads**. Next: **ordering it, with the same approvals**.
 > _Team names and roles_
 
 **Speaker notes:**
-"Next, the agent tackles the other thing that eats a workshop's day: finding parts, the cheapest or the closest second-hand one, as you suggested on Friday [`brief.md`; `market.md` §5, Ovoko Pro]. We're [names]. Today the front desk, tomorrow the parts counter. Thank you."
+"You suggested parts on Friday: the agent already finds one in our stock and in second-hand ads [`brief.md`; `src/lib/parts.ts`]. Next it orders, with the same approvals [`src/lib/capabilities.ts`; `market.md` §5, Ovoko Pro]. We're [names]. Today the front desk, tomorrow the parts counter. Thank you."
 
 **Visual:** Team photo or one row of names with GitHub handles and one line each on what they built (from the README's Team table; each member must be able to explain their part, Art. 6.2). The live URL and a QR code to it in a corner.
 
@@ -204,16 +206,16 @@ Take these on **Sunday morning, after the team lead runs `npm run seed`**, on th
 
 | ID | Slide | Page | Account | State to capture | Width |
 | --- | --- | --- | --- | --- | --- |
-| S3 | 3 | `/` | Signed out | Top of the home page: headline and the two outcome cards | 1440 |
-| S4a | 4 | `/request` | Demo customer (Dorin) | After sending `mi s-a ars becul de la stop`: the booking card with price range and slots, **before** picking a time | 1440 |
-| S4b | 4 | `/request` (reload for a fresh chat) | Demo customer | After sending `the car shakes at 110 km/h and smells burnt when braking, what is it?`: the mechanic card, red safety notice and diagnostic slots | 1440 |
+| S3 | 3 | `/` | Signed out | Top of the home page: the headline and the three example replies (price, mechanic, status) | 1440 |
+| S4a | 4 | `/assistant` | Demo customer (Dorin) | After sending `mi s-a ars becul de la stop`: the booking card with price range and slots, **before** picking a time | 1440 |
+| S4b | 4 | `/assistant` (reload for a fresh chat) | Demo customer | After sending `the car shakes at 110 km/h and smells burnt when braking, what is it?`: the mechanic card, red safety notice and diagnostic slots | 1440 |
 | S5a | 5 | `/workshop` | Lead mechanic (Ioana M.) | After sending `Lift 2 is broken until Thursday. Re-plan today's jobs on it.`: the approval card, with the line "4 of 6 jobs placed" visible above it | 1440 |
 | S5b | 5 | `/workshop` | Lead mechanic | ~5 s after **Approve**: the board with the red "Out of service until Thu 10 Dec" band on Lift 2 | 1440 |
 | S5-opt | 5, 7 | `/workshop` | Lead mechanic | ~12 s after Approve: the A2UI options card for J-107 (Ford Focus) with its 3 buttons | 1440 |
 | S5c | 5 | `/my-car` | Demo customer | After picking Monday for J-107 and approving it as the lead: "From the workshop" with Dorin's message and the booking on Mon 7 Dec | 1440 |
-| S6 | 6 | `/how-it-works` | Any | The architecture diagram (section 02), both lanes | 1440 |
-| S7 | 7 | `/how-it-works` | Any | Section 03, the AG-UI and A2UI cards | 1440 |
-| S8 | 8 | `/capabilities` | Any | The table header, the summary line and the rows "Diagnose a complex or vague fault" and "Approve a re-plan" | 1440 |
+| S6 | 6 | GitHub: `docs/how-it-works.md` | n/a | Section 2, the "Every change" diagram | 1440 |
+| S7 | 7 | GitHub: `docs/how-it-works.md` | n/a | Section 3, "AG-UI and A2UI" (or use S5-opt, the options card, instead) | 1440 |
+| S8 | 8 | GitHub: `docs/capabilities.md` | n/a | The heading "18 capabilities", the summary line and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day" | 1440 |
 | S8b | 8 | `/workshop` | Lead mechanic | **Agent's view** switched on: the green "Agent's view" line and Lift 1, where the first job shows "C-1001" instead of the customer's name. Take it before S5a, while the board is the morning's plan | 1440 |
 | S9 | 9 | GitHub: `docs/triage-eval.md` | n/a | The Summary table (optional) | 1440 |
 
@@ -228,6 +230,6 @@ These add to the 8 technical questions in [`demo-script.md`](demo-script.md) and
 3. **What happens when a customer types their phone number or plate into the chat?** That text reaches the model as typed; it's our known GDPR limit [`README.md`]. The agent never asks for personal data and agent runs are kept in memory only; the next step is filtering personal data out of the message before the model sees it.
 4. **How do you get the first workshops to sign up?** In person: about 240 target workshops in Cluj is few enough to visit them all, with a free 60-day pilot where we set up their price list and lifts for them [`market.md` §5]. Then through a parts distributor's network, which visits those workshops every day.
 5. **What happens when the workshop's day doesn't match the app (a walk-in, a job running late)?** Mechanics mark their jobs started or done from their panel and report problems with *Report a problem*, so the board stays current. A re-plan always starts from the board as it is at that moment, and the lead mechanic still approves it.
-6. **What if the model ignores its instructions?** Then the server still refuses: every write the agent can make goes through a server function that calls the capability check, and there is no tool at all for booking, cancelling or approving. The demo shows one live (the estimate refusal under **Refused** on `/activity`), and `/capabilities` → **How each rule is enforced** links every rule to the code that enforces it [`src/app/capabilities/enforcement.ts`]. Where the server can't check, we say so on that page: the diagnosis ban has no tool to block, so what the agent writes in its own words is held by its prompt and measured by the eval, 28/30 routed right with 0 diagnoses [`triage-eval.md`]. Three rules have no feature for anyone yet: ordering parts, cancelling a booking, editing customer details [/capabilities].
+6. **What if the model ignores its instructions?** Then the server still refuses: every write the agent can make goes through a server function that calls the capability check, and there is no tool at all for booking, cancelling or approving. The demo shows one live (the estimate refusal under **Refused** on `/activity`), and [`docs/capabilities.md`](capabilities.md) → **How each rule is enforced** links every rule to the code that enforces it. Where the server can't check, we say so there: the diagnosis ban has no tool to block, so what the agent writes in its own words is held by its prompt and measured by the eval, 28/30 routed right with 0 diagnoses [`triage-eval.md`]. Two rules have no feature for anyone yet: ordering parts (the agent only searches) and editing customer details [`docs/capabilities.md`]. Cancelling is built, for customers only: their own click, undoable for 15 minutes.
 7. **Who is your biggest competitor?** For a three-person workshop, the phone and the notebook: they're free and everyone uses them, so we compete on the bookings they lose and the hours they eat [`market.md` §3]. The closest product is Allo, an AI phone receptionist whose example setup also refuses to diagnose; but it answers the phone for a shop with a service advisor behind it, and it doesn't re-plan the day [`research.md` §2].
 8. **What stops AutoLeap or Allo from adding this?** Nothing, and if they do, it proves the idea. Today neither page mentions re-planning a disrupted day or Romanian, and both hand the hard part to the shop's staff; we start where they don't: a workshop with no front desk, a diagnosis rule built in for every workshop and measured, Romanian and RON, and the parts distributors that already visit these workshops every day [`market.md` §4–5].

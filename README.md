@@ -10,13 +10,13 @@ Built in 48 hours at PoliHack v.20 (WebDev with AI category, Dec 4–6, 2026).
 >
 > Demo accounts, one click each on `/sign-in`: **Demo customer · Dorin** (a Ford Focus), **Mechanic · Andrei P.**, **Lead mechanic · Ioana M.**
 >
-> 1. Sign in as **Demo customer · Dorin**. On *Request a repair*, send `mi s-a ars becul de la stop`: the agent shows a price range and free slots on a booking card. You pick a time, then click **Confirm**; don't confirm here, because that books a real slot in the shared demo.
+> 1. Sign in as **Demo customer · Dorin**. On the **Assistant** tab, send `mi s-a ars becul de la stop` (or click a suggestion): the agent shows a price range and free slots on a booking card. You pick a time, then click **Confirm**; don't confirm here, because that books a real slot in the shared demo. Ask `What's the status of my car?` for the status card.
 > 2. Reload the page for a fresh chat and send `the car shakes and smells burnt when braking`: no diagnosis and no repair price. It shows a fixed safety notice and offers a diagnostic appointment with a mechanic.
 > 3. Click **Sign out** and sign in as **Lead mechanic · Ioana M.** On `/workshop`, look at the day's board: lifts, mechanics and every job. Then click **Agent's view** in the board's header: the same day, drawn from exactly what the agent's tools receive, with references like `C-1001` instead of names. It only reads; click it again to switch back.
-> 4. Open `/capabilities`: who may do what, and what the agent may never do. The server enforces this same table, and under it, **How each rule is enforced** links each rule to its code.
+> 4. Open [`docs/capabilities.md`](docs/capabilities.md): who may do what, and what the agent may never do. The server enforces this same table, and under it, **How each rule is enforced** links each rule to its code.
 > 5. Open `/activity`: every proposal, approval and change, and under **Refused**, what the server turned down and why.
 >
-> A re-plan (`Lift 2 is broken until Thursday` in the workshop chat, then **Approve**) changes the shared demo day for everyone. If you try it, put the day back with **Reset demo data** in the `/workshop` header (lead mechanic only).
+> A re-plan (`Lift 2 is broken until Thursday` in the workshop chat, then **Approve**) changes the shared demo day for everyone. If you try it, click **Undo** under the applied change, or put the whole day back with **Reset demo data** on `/account` (lead mechanic only).
 
 **Contents:** [Purpose](#purpose) · [Capability mapping](#capability-mapping) · [Agent execution](#agent-execution) · [Interoperability: AG-UI and A2UI](#interoperability-ag-ui-and-a2ui) · [Architecture](#architecture) · [GDPR by design](#gdpr-by-design) · [Testing](#testing) · [Tech stack](#tech-stack) · [Run locally](#run-locally)
 
@@ -33,13 +33,13 @@ Small independent workshops often have no front desk. The phone is answered by a
 
 ### What the app does
 
-- **Customers** start on the home page (`/`), sign in (`/sign-in`), describe the problem in their own words to the front-desk agent, then pick a time on its card and click **Confirm** (`/request`). On **My car** (`/my-car`) they see their bookings and the workshop's messages, and can ask for another time.
-- **Mechanics** see their own jobs in a panel on `/workshop`, mark them started or done (done queues a "ready for pickup" message), and report a problem from a dialog ("Lift 2 is broken", "running 30 minutes late", "parts didn't arrive") that goes to the workshop agent. After a re-plan, their panel says which of their own jobs moved, from where to where, and why.
-- **The lead mechanic** sees the whole board, including customers' names, approves or rejects every re-plan the agent proposes, and can reset the demo data from the `/workshop` header. The **Agent's view** switch on the board shows the same day as the agent receives it (see [GDPR by design](#gdpr-by-design)).
-- **Everyone on staff** can read the **activity log** (`/activity`): every proposal, approval, change and refusal, by references only, with filters for All, Agent, People and Refused.
-- **The lead mechanic** can also switch the workshop chat to a **scripted fallback** with no AI model if the model API fails during the demo (see [Agent execution](#agent-execution)).
-- **Judges and visitors** can read **How it works** (`/how-it-works`: the agents, the protocols, the approval flow, GDPR) and the live **Capabilities** table (`/capabilities`).
-- **The agent** does the front desk's work: it sorts requests, finds free slots, re-plans the day and drafts the customer messages. It never diagnoses, and it never sees personal data.
+- **Customers** start on the home page (`/`), sign in (`/sign-in`) and land on the **Assistant** tab (`/assistant`): they describe the problem in their own words to the front-desk agent (or click a suggestion), then pick a time on its card and click **Confirm**. A booking or a move can be undone from the card for 15 minutes. Asking for the status shows a **car status card** (Booked, In the workshop, Waiting for parts, Ready). Each booking also has a **live timeline** on the server: booked, moved, started, waiting for a part, the mechanic's updates, ready. `car_status` returns its newest steps, and `GET /api/bookings/[id]/timeline` returns all of them (see [Not on screen yet](#not-on-screen-yet)). On **My car** (`/my-car`) they see their bookings and the workshop's messages, ask for another time, or **Cancel** a booking (with **Undo**).
+- **Mechanics** see their own jobs in a panel on `/workshop`, mark them started or done (done queues a "ready for pickup" message; a status pressed by mistake can go one step back), and report a problem from a dialog ("Lift 2 is broken", "running 30 minutes late", "parts didn't arrive") that goes to the workshop agent. After a re-plan, their panel says which of their own jobs moved, from where to where, and why. They can also ask the workshop agent to find a part, to **suggest** what to check on a job (`job_brief`: likely causes, checks, parts we stock to have ready, the best-suited mechanic; staff only, the customer never sees it) or to **read the diagnostic tester** (`read_tester`: the fault codes in plain words and what is likely to fail soon, each prediction tied to readings in the report). The board marks jobs **waiting for parts**.
+- **The lead mechanic** sees the whole board, including customers' names, approves or rejects every re-plan the agent proposes, and can **Undo** an applied re-plan, in the chat or on the board's "What changed" strip. "Lift 2 is fixed" ends an outage the same way: a proposal, an approval, and an undo. The **Agent's view** switch on the board shows the same day as the agent receives it (see [GDPR by design](#gdpr-by-design)).
+- **Everyone on staff** can read the **activity log** (`/activity`): every proposal, approval, change and refusal, by references only, with filters for All, Agent, People and Refused. Staff also get the workshop agent full-page on the **Assistant** tab.
+- **The lead mechanic's Account** (`/account` → **Demo settings**) has **Reset demo data** and the switch to a **scripted fallback** with no AI model, if the model API fails during the demo (see [Agent execution](#agent-execution)).
+- **Judges and visitors** can read [How it works](docs/how-it-works.md) (the agents, the protocols, the approval flow, GDPR) and [Who may do what](docs/capabilities.md) (the capability table and how each rule is enforced).
+- **The agent** does the front desk's work: it sorts requests, finds free slots, re-plans the day, drafts the customer messages and searches for parts. For mechanics it suggests what to check and reads the diagnostic tester. It never gives a customer a diagnosis, never orders or cancels, and never sees personal data.
 
 #### Workflow 1: a customer request, with the diagnosis failsafe
 
@@ -60,7 +60,7 @@ Small independent workshops often have no front desk. The phone is answered by a
 
 ## Capability mapping
 
-Who may do what. **Own only** = only their own car, booking or job. **Needs approval** = the agent may only propose; a human confirms.
+Who may do what: 18 capabilities. The agent is **allowed** 2, **needs approval** for 6 and may **never** do 10. **Own only** = only their own car, booking or job. **Needs approval** = the agent may only propose; a human confirms.
 
 | Capability | Customer | Mechanic | Lead mechanic | Agent |
 | --- | --- | --- | --- | --- |
@@ -71,24 +71,34 @@ Who may do what. **Own only** = only their own car, booking or job. **Needs appr
 | Book a diagnostic appointment with a mechanic | Own only | No | Yes | **Needs approval** (used for every complex or vague problem; the customer confirms) |
 | Move an appointment | Own only | No | Yes | **Needs approval** (the customer confirms the new time) |
 | Diagnose a complex or vague fault | No | Yes | Yes | **Never** (redirects to a mechanic instead of guessing) |
+| Suggest likely causes and checks to the mechanic | No | Yes | Yes | **Allowed** (staff only; the customer never sees the suggestions) |
 | Report a disruption (lift down, delay, absence) | No | Yes | Yes | **Never** |
-| Mark a job as started or done | No | Own only | Yes | **Never** (the customer is told automatically when their car is ready) |
+| Mark a job as started, waiting for parts or done | No | Own only | Yes | **Never** (the customer sees each step live, and is told when their car is ready) |
+| Send the customer an update on their car | No | Own only | Yes | **Never** (written by the mechanic; shows in the customer's live timeline) |
 | Re-plan the workshop's jobs | No | No | Yes | **Needs approval** (the lead mechanic approves) |
-| Order a part | No | Yes | Yes | **Needs approval** (alone up to 300 RON; the lead mechanic approves above) |
+| Order a part | No | Yes | Yes | **Needs approval** (searches our stock and second-hand ads; orders alone up to 300 RON, the lead mechanic approves above) |
 | Send a customer message | No | No | Yes | **Needs approval** (drafts with `{{customer_name}}`; sent when the change is approved) |
 | Change an estimate the customer accepted | No | No | Yes | **Never** |
-| Cancel a booking | Own only | No | Yes | **Never** |
+| Cancel a booking | Own only | No | Yes | **Never** (only a person's click cancels; it can be undone for 15 minutes) |
 | Approve a re-plan of the workshop's day | No | No | Yes | **Never** |
 | Reset the demo data to the starting day | No | No | Yes | **Never** |
 
-The table lives in one file, [`src/lib/capabilities.ts`](src/lib/capabilities.ts). The API routes and the agent's write tools call its `check()`, and the `/capabilities` page renders it live from the same file.
+The table lives in one file, [`src/lib/capabilities.ts`](src/lib/capabilities.ts). The API routes and the agent's write tools call its `check()`, and the screens ask it too before they show a button (Agent's view, Undo, Move, Cancel).
 
-**How each rule is enforced:** under the table, [`/capabilities`](https://polihack-v20-afgan-king-kebab.vercel.app/capabilities#enforcement-title) lists every rule with what stops people and what stops the agent, and links to the function that enforces it on GitHub ([`enforcement.ts`](src/app/capabilities/enforcement.ts)). Its **Try it** box shows one refusal live: as the lead mechanic, ask the workshop agent to lower an accepted estimate (`Lower the estimate of J-104 to 100 RON.`). The server refuses, and `/activity` lists it under **Refused**.
+**How each rule is enforced:** [`docs/capabilities.md`](docs/capabilities.md#how-each-rule-is-enforced) lists every rule with what stops people and what stops the agent, and links to the function that enforces it. Its **Try it** steps show one refusal live: as the lead mechanic, ask the workshop agent to lower an accepted estimate (`Lower the estimate of J-104 to 100 RON.`). The server refuses, and `/activity` lists it under **Refused**.
 
-**What the table describes but the code doesn't enforce yet.** That page says so too:
-- **Not built yet, for anyone:** ordering a part, cancelling a booking, and editing customer details after sign-up. No screen or route does them, and neither agent has a tool for them. The 300 RON part limit is in the table and in the agent's instructions, but there is no order to check it against.
+**What the table describes but the code doesn't enforce yet.** That document says so too:
+- **Not built yet, for anyone:** ordering a part and editing customer details after sign-up. No screen or route does them, and neither agent has a tool for them. The agent's `find_part` only searches; the 300 RON part limit is in the table and in the agent's instructions, but there is no order to check it against.
+- **Cancelling is built for customers only:** their own click on My car or the status card cancels, and **Undo** puts it back for 15 minutes. Staff have no cancel screen yet.
 - **No estimate editor for people yet.** The agent's side is enforced: `change_estimate` is refused and logged.
 - **The diagnosis ban:** no agent has a diagnosis tool, and complex problems go to `redirect_to_mechanic`. What the agent writes in its own words is held by its instructions only, and [the eval](docs/triage-eval.md) measures it (0 diagnoses in 30 messages).
+
+#### Not on screen yet
+
+The server and agent sides of three mentor features are merged; their screens are still in review:
+- **The live timeline:** the route and `car_status` return it, but My car and the status card don't draw it yet.
+- **Waiting for parts and updates to the customer:** `/api/jobs/[id]/status` accepts `waiting_parts` with the part's name, and `/api/jobs/[id]/note` takes a mechanic's update. The board shows jobs waiting for parts, but the mechanic panel has only **Start** and **Done** for now.
+- **Suggestions and tester readings:** `job_brief` and `read_tester` work in the workshop chat, which shows CopilotKit's default tool row (the tool's name, and the raw result when opened) and the agent's one-sentence answer (which check to start with; what is most urgent). Their own cards, with every cause, check and prediction, are not built yet.
 
 ## Agent execution
 
@@ -103,7 +113,13 @@ There are two agents. Each is built per request from the signed session cookie, 
 | `propose_replan` | Server | Saves a proposal. Nothing on the board changes. The server checks skills, shifts, lift kind, outages and overlaps, and refuses texts containing phone numbers, emails or plates. |
 | `request_approval` | Browser | Shows the proposal to the lead mechanic and **pauses the run** until they decide. |
 | `apply_proposal` | Server | Applies an approved proposal: moves the jobs, records the outage, queues the messages. |
+| `propose_end_outage` | Server | "Lift 2 is fixed": saves a proposal that ends the lift's outage, approved and applied the same way. Jobs moved off the lift stay where they are. |
 | `change_estimate` | Server | Always refused for an accepted estimate. It shows the permission table at work in the demo. |
+| `find_part` | Server | Our stock, then second-hand ads on OLX, Publi24 and Autovit, shown as a parts card with links. The web search gets only the part and the car's make, model and year; sellers' contact details are removed. Nothing is bought or ordered. |
+| `job_brief` | Server | Suggestions for the mechanic on a job, usually a diagnostic appointment: likely causes, what to check first, parts we stock that fit the car, the best-suited mechanic and a safety note. Written from the customer's description and the car's make, model and year; staff only. |
+| `read_tester` | Server | Reads the diagnostic tester (OBD-II) on a job's car, or a report a staff member pasted: fault codes in plain words from our own code table, and what is likely to fail soon. The server keeps only predictions that cite readings really in the report. |
+| `show_on_board` | Browser | Switches the board to a day, or rings jobs or a lift for 15 seconds. |
+| `set_agent_view` | Browser | Lead mechanic only: turns the board's Agent's view on or off. |
 | `render_a2ui` | Runtime, drawn in the browser | Added by CopilotKit's A2UI middleware. Draws an options card when a job can't fit (see Interoperability). |
 
 **Front-desk agent** (customers, [`src/lib/frontdesk.ts`](src/lib/frontdesk.ts)):
@@ -118,13 +134,19 @@ There are two agents. Each is built per request from the signed session cookie, 
 | `my_bookings` | Server | The customer's upcoming bookings and the workshop's latest messages to them. |
 | `find_new_times` | Server | Free times to move one of the customer's own bookings. |
 | `confirm_move` | Browser | A card with those times. The customer's click moves the booking through `/api/bookings/[id]/move`. |
+| `car_status` | Server | The customer's upcoming bookings with their progress, the newest steps of each one's timeline and the latest message, drawn as a status card with **Ask for another time** and **Cancel booking**. |
+| `open_my_car` | Browser | Opens My car, at one booking if asked. |
 
-The front desk has no tool that books, moves, prices outside the catalog or diagnoses.
+The front desk has no tool that books, moves, cancels, prices outside the catalog or diagnoses.
+
+Both chats also offer **suggestions** (CopilotKit's suggestion chips), such as `Lift 2 is down until Thursday` for the lead mechanic and `What's the status of my car?` for customers ([`src/components/agent-tools/`](src/components/agent-tools/)).
 
 **What needs a human:**
 - Every re-plan: the lead mechanic's click goes straight to `/api/proposals/[id]/decision` and never passes through the model.
 - Every booking: the customer's click goes to `/api/bookings`, which accepts only a signed-in customer's session and only their own car.
 - Every move of a booking: the customer's click goes to `/api/bookings/[id]/move`, which checks ownership from the signed session, never from an id the model passes.
+- Every cancel: the customer's click on My car or the status card goes to `/api/bookings/[id]/cancel`, with the same ownership check.
+- Every undo: an applied re-plan or "Lift 2 is fixed" through `/api/proposals/[id]/undo` (lead mechanic; the board goes back, unsent messages are withdrawn and customers already told get a correction), and a customer's own booking, move or cancel through `/api/bookings/[id]/undo` (a signed token, valid once, for 15 minutes). An undo is refused if the jobs have changed since or the old time is taken.
 
 **What the server refuses, whatever the model says:**
 - `apply_proposal` on a proposal that isn't approved, or that no longer fits the board.
@@ -135,13 +157,13 @@ The front desk has no tool that books, moves, prices outside the catalog or diag
 
 **Activity log:** the agent's and people's actions, allowed or refused, are written to the `activity_log` table with references only (who, what, target, allowed, why). Staff read it on `/activity` (through `/api/activity`), where the **Refused** filter lists the refused ones with the server's reason.
 
-**If the model fails: the scripted fallback.** A live demo can't depend on a model API answering. The lead mechanic can click **AI agent** in the `/workshop` header to switch their own browser to **Scripted fallback on** (a cookie; `AGENT_FALLBACK=scripted` does it for everyone if the API is down). The workshop chat then runs a scripted agent with no AI model ([`scripted-agent.ts`](src/lib/scripted-agent.ts)). It handles one disruption, a lift out of service ("Lift 2 is broken until Thursday"), by calling the same server tools in a fixed order: `plan_around_outage`, `propose_replan`, `request_approval`, `apply_proposal`, then one more proposal with the earliest real slot for each job that didn't fit, approved the same way. It speaks AG-UI like the real agent, so the chat shows the same tool lines and approval cards and the board moves the same way, and the server enforces the same permissions. The header switch reads "Scripted fallback on", every plan it proposes says "Scripted fallback, no AI model", and one click switches the AI agent back on.
+**If the model fails: the scripted fallback.** A live demo can't depend on a model API answering. The lead mechanic can click **AI agent** on `/account` → **Demo settings** to switch their own browser to **Scripted fallback on** (a cookie; `AGENT_FALLBACK=scripted` does it for everyone if the API is down). The workshop chat then runs a scripted agent with no AI model ([`scripted-agent.ts`](src/lib/scripted-agent.ts)). It handles one disruption, a lift out of service ("Lift 2 is broken until Thursday"), by calling the same server tools in a fixed order: `plan_around_outage`, `propose_replan`, `request_approval`, `apply_proposal`, then one more proposal with the earliest real slot for each job that didn't fit, approved the same way. It speaks AG-UI like the real agent, so the chat shows the same tool lines and approval cards and the board moves the same way, and the server enforces the same permissions. The switch reads "Scripted fallback on", every plan it proposes says "Scripted fallback, no AI model", and one click switches the AI agent back on.
 
 ## Interoperability: AG-UI and A2UI
 
 | Protocol | Its role in the app |
 | --- | --- |
-| **AG-UI** | The event stream between the agents and the browser, through the CopilotKit runtime at `/api/copilotkit`. It carries the chat messages and every tool call as it happens (both chats show each call as a readable line), and the human-in-the-loop pause: `request_approval`, `confirm_booking` and `confirm_move` are browser tools, so the agent's run waits until a person clicks. |
+| **AG-UI** | The event stream between the agents and the browser, through the CopilotKit runtime at `/api/copilotkit`. It carries the chat messages and every tool call as it happens (both chats show each call as a readable line), and the human-in-the-loop pause: `request_approval`, `confirm_booking` and `confirm_move` are browser tools, so the agent's run waits until a person clicks. Frontend tools (`show_on_board`, `set_agent_view`, `open_my_car`) let the agent change what the person's own browser shows, and nothing else. |
 | **A2UI** | Agent-built UI from our own component catalog (`polihack-v20/workshop@1`: a `JobCard` plus A2UI's basic `Column`, `Row`, `Text`, `Button`). When a job can't fit today, the agent draws the job and up to 3 real options as buttons; the click goes back to the agent as a `choose_option` event. The agent can only use components we registered ([`a2ui-catalog.tsx`](src/components/a2ui-catalog.tsx)). |
 
 **Why not A2A:** our two agents serve different people and never need to talk to each other, so an agent-to-agent protocol would add a network hop without changing anything a user sees.
@@ -155,7 +177,7 @@ How the parts talk. Arrows carry the protocol where there is one: **AG-UI** is t
 ```mermaid
 flowchart LR
   subgraph Browser
-    CC["Customer chat<br/>/request, /my-car"]
+    CC["Customer chat<br/>/assistant, /my-car"]
     WC["Workshop chat<br/>approval and options cards"]
     BD["Workshop board"]
   end
@@ -223,7 +245,7 @@ sequenceDiagram
 
 With the scripted fallback switched on, the same sequence runs without the model: it calls the same tools in the same order and replaces the options card with a second approval card proposing each job's earliest real slot ([`scripted-agent.ts`](src/lib/scripted-agent.ts)).
 
-**API routes:** `/api/copilotkit` (both agents, AG-UI), `/api/proposals/[id]` and `/api/proposals/[id]/decision` (the approval card), `/api/bookings` and `/api/bookings/[id]/move` (the customer's Confirm), `/api/board` (the staff board), `/api/board/agent-view` (the board's Agent's view: the day as the agent's tools receive it), `/api/jobs/[id]/status` (the mechanic panel), `/api/my-car`, `/api/activity`, `/api/session` and `/api/demo/reset`.
+**API routes:** `/api/copilotkit` (both agents, AG-UI), `/api/proposals/[id]` and `/api/proposals/[id]/decision` (the approval card), `/api/bookings`, `/api/bookings/[id]/move`, `/api/bookings/[id]/cancel` and `/api/bookings/[id]/undo` (the customer's Confirm, Cancel and Undo), `GET /api/bookings/[id]/timeline` (a booking's live timeline: the customer's own, or any for staff), `/api/proposals/[id]/undo` and `/api/proposals/last-applied` (the lead's Undo), `/api/board` (the staff board), `/api/board/agent-view` (the board's Agent's view: the day as the agent's tools receive it), `/api/jobs/[id]/status` (the mechanic panel: started, waiting for parts, done), `POST /api/jobs/[id]/note` (a mechanic's update to the customer), `GET /api/jobs/[id]/brief` (the suggestions for the mechanic, staff only), `/api/my-car`, `/api/activity`, `/api/session` and `/api/demo/reset`.
 
 ## GDPR by design
 
@@ -231,6 +253,8 @@ With the scripted fallback switched on, the same sequence runs without the model
 - **See it live: the Agent's view.** On `/workshop`, the lead mechanic can click **Agent's view** in the board's header. The board is redrawn from `GET /api/board/agent-view`, which returns `agentDayPlan`, the same function the agent's `get_day_plan` and the re-plan planner read. Customers' names turn into references like `C-1001`, and **Show raw data** opens one job's JSON exactly as the agent receives it. The route asks the capability table (`board.view`), so a mechanic, who may see only their own jobs, gets 403.
 - **Names are filled in on the server, after approval.** The agent writes customer messages with `{{customer_name}}`. The server reads a customer's first name only to fill in a message the lead mechanic approved: when `apply_proposal` runs, it puts the first name in and queues the message. What the tool returns to the agent is the moved job references and counts, never the name. When `my_bookings` reads those messages back for the front desk, it strips the greeting with the name.
 - **Personal data is filtered out of what agents can read.** Proposal texts with phone numbers, emails or Romanian plates are refused. A booking description that contains them is stored as "details withheld".
+- **The parts search sends no customer data.** `find_part` gives the web search only the part and the car's make, model and year, never a customer, plate or job detail, and drops sellers' phone numbers and emails from the results. The card links out to the ad; we don't copy listings ([`parts.ts`](src/lib/parts.ts)).
+- **Suggestions and tester readings stay with staff and carry no personal data.** `job_brief` sends the model only the customer's description and the car's make, model and year, and writes nothing when the description was withheld for personal data ([`brief.ts`](src/lib/brief.ts)). `read_tester` removes any VIN before the report reaches the model ([`tester.ts`](src/lib/tester.ts)). Neither reaches the customer or the front-desk agent.
 - **Customers reach only their own data.** `/api/my-car`, `my_bookings` and the move route look bookings up by the customer id in the signed session.
 - **Only our server reaches the database.** Row Level Security is on with no policies, so the public key reads nothing. The database is in the EU (Ireland), and the server functions run in Dublin next to it.
 - **All demo data is fictional:** people, phone numbers, emails and plates.
@@ -293,7 +317,7 @@ Needs Node.js 20.9+, an Anthropic API key and a Supabase project.
 | --- | --- | --- |
 | _(name)_, team lead | `coman-06` | The app's scaffold and deploys, the shared AI module, both agents and their tools, the propose / approve / apply workflow, the A2UI options card, sign-in and the customer flow with the diagnosis failsafe, the My car page and customer reschedule requests, the triage eval, the server-side re-plan planner, the demo reset, the agent endpoint limits |
 | _(name)_ | `stefan-dora` | The fictional demo workshop day ([#7](https://github.com/coman-06/polihack-v20/pull/7)), the simple-jobs catalog and triage test messages ([#8](https://github.com/coman-06/polihack-v20/pull/8)), the animated workshop board ([#16](https://github.com/coman-06/polihack-v20/pull/16)), the activity log ([#18](https://github.com/coman-06/polihack-v20/pull/18)), the mechanic panel ([#27](https://github.com/coman-06/polihack-v20/pull/27)), the customer screens' polish ([#28](https://github.com/coman-06/polihack-v20/pull/28)) |
-| _(name)_ | `lupudavidalexandru2006l-svg` | The Capabilities page ([#6](https://github.com/coman-06/polihack-v20/pull/6)), the market research ([#9](https://github.com/coman-06/polihack-v20/pull/9)), the pitch outline and judge Q&A ([#10](https://github.com/coman-06/polihack-v20/pull/10)), the customer home page and site header ([#15](https://github.com/coman-06/polihack-v20/pull/15)), this README ([#17](https://github.com/coman-06/polihack-v20/pull/17)), the How it works page ([#24](https://github.com/coman-06/polihack-v20/pull/24)), the tech demo script ([#25](https://github.com/coman-06/polihack-v20/pull/25)), the sign-in page ([#26](https://github.com/coman-06/polihack-v20/pull/26)) |
+| _(name)_ | `lupudavidalexandru2006l-svg` | The Capabilities page ([#6](https://github.com/coman-06/polihack-v20/pull/6)), the market research ([#9](https://github.com/coman-06/polihack-v20/pull/9)), the pitch outline and judge Q&A ([#10](https://github.com/coman-06/polihack-v20/pull/10)), the customer home page and site header ([#15](https://github.com/coman-06/polihack-v20/pull/15)), this README ([#17](https://github.com/coman-06/polihack-v20/pull/17)), the How it works page ([#24](https://github.com/coman-06/polihack-v20/pull/24)), the tech demo script ([#25](https://github.com/coman-06/polihack-v20/pull/25)), the sign-in page ([#26](https://github.com/coman-06/polihack-v20/pull/26)), the demo cue cards, Q&A bank and one-pager ([#63](https://github.com/coman-06/polihack-v20/pull/63), [#66](https://github.com/coman-06/polihack-v20/pull/66), [#71](https://github.com/coman-06/polihack-v20/pull/71)), the customer Assistant tab and its suggestions ([#103](https://github.com/coman-06/polihack-v20/pull/103)), the car status card, cancelling and undo for customers ([#113](https://github.com/coman-06/polihack-v20/pull/113)), the home page's new story ([#122](https://github.com/coman-06/polihack-v20/pull/122)) |
 
 ## Credits
 

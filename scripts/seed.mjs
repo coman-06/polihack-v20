@@ -18,6 +18,27 @@ const db = createClient(url, key, { auth: { persistSession: false, autoRefreshTo
 const seed = JSON.parse(await readFile(new URL("../supabase/seed.json", import.meta.url), "utf8"));
 const day = process.argv[2] ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Bucharest" }).format(new Date());
 
+// A believable history for the live timeline: each job was booked online a few
+// days ago, and the jobs waiting for parts were marked so yesterday evening.
+// Times are Romanian local time (UTC+2 in December).
+function seedHistory(jobs, parts, day) {
+  const back = (n) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+  const at = (n, hhmm) => new Date(`${back(n)}T${hhmm}:00+02:00`).toISOString();
+  const times = ["18:42", "09:15", "20:07", "12:31"];
+  const partName = (id) => parts.find((p) => p.id === id)?.name.split(",")[0].replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()) ?? "a part";
+  const rows = jobs.map((j, i) => ({
+    at: at(2 + (i % 4), times[i % 4]), actor: "customer", action: "book_job", target: j.id, allowed: true,
+    detail: `on ${day} ${j.start} (booked online)`,
+  }));
+  for (const j of jobs.filter((j) => j.status === "waiting_parts")) {
+    rows.push({
+      at: at(1, "17:20"), actor: "mechanic", action: "update_job_status", target: j.id, allowed: true,
+      detail: `scheduled -> waiting_parts: ${partName(j.partIds[0])}`,
+    });
+  }
+  return rows;
+}
+
 async function run(label, promise) {
   const { error } = await promise;
   if (error) {
@@ -50,6 +71,7 @@ await run("jobs", db.from("jobs").insert(seed.jobs.map((j) => ({
   duration_min: j.durationMin, day, start_time: j.start, lift_id: j.liftId, mechanic_id: j.mechanicId,
   part_ids: j.partIds, estimate_ron: j.estimateRon, estimate_accepted: j.estimateAccepted, status: j.status,
 }))));
+await run("history", db.from("activity_log").insert(seedHistory(seed.jobs, seed.parts, day)));
 await run("log", db.from("activity_log").insert({ actor: "system", action: "seed", allowed: true, detail: `Demo day ${day} loaded` }));
 
 console.log(`Seeded ${seed.jobs.length} jobs on ${day}.`);

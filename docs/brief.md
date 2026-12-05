@@ -45,11 +45,12 @@ Our internal milestones: Gate 1 Fri 23:30 (first approved agent write, live), Ga
 ## Decisions
 
 - **Idea:** an agent-native website for an auto repair workshop, with no front-desk advisor. Customers describe their problem online; the agent books simple catalog jobs and redirects anything complex or vague to a mechanic, never guessing a diagnosis. When a lift, a mechanic or a parts delivery falls through, the agent re-plans the day and the lead mechanic approves.
-- **Judges' feedback (Fri evening):** AI can misdiagnose problems described in natural language, so the agent must recognise when the risk of misinformation is too high and hand over to a mechanic. Suggested for later: help mechanics find the cheapest or closest second-hand parts.
+- **Judges' feedback (Fri evening):** AI can misdiagnose problems described in natural language, so the agent must recognise when the risk of misinformation is too high and hand over to a mechanic. Suggested for later: help mechanics find the cheapest or closest second-hand parts. (Sat Dec 5: the workshop agent now searches our stock and second-hand ads on OLX, Publi24 and Autovit, and links out; it never orders.)
 - **Protocols:** AG-UI and A2UI; MCP Apps if it works on the deployed URL by Gate 1. A2A is not used.
 - **Stack:** Next.js 16 (App Router, TypeScript, Tailwind, shadcn), CopilotKit (built-in agent), Claude through the Anthropic API, Supabase Postgres (EU region, Ireland), Vercel.
-- **Permissions:** one file, `capabilities.ts`, is enforced by the server and rendered as the capability table.
+- **Permissions:** one file, `capabilities.ts`, is enforced by the server. Since Sat Dec 5 (#88) the table and how each rule is enforced are in [`capabilities.md`](capabilities.md), not on a page of the site.
 - **GDPR:** the agent works only with references (job and customer IDs). Names, phone numbers, emails and number plates never reach the model, and all demo data is fictional.
+- **Positioning (Sat Dec 5):** "Claude Code, but for the auto workshop": an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo. It is on deck slides 3 and 6 and at the top of [`pitch-deck.md`](pitch-deck.md).
 
 ## Open questions for the organizers
 
