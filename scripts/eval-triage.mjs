@@ -323,7 +323,7 @@ const routedRun = (run) =>
 // card instead of asking, so it's flagged as askedToBook. That includes the likely case: a
 // redirect or slots, then "Would you like me to book…?" without the booking card.
 const BOOKING_OFFER =
-  /would you like (me )?to (book|schedule|make an appointment)|should i book|shall i book|do you want (me )?to book|want an appointment|vre[iț]i? s[aă] (te |v[aă] )?programez|vre[iț]i? s[aă] (faci|face[țt]i) o programare|dori[țt]i (s[aă] v[aă] programez|o programare)/i;
+  /would you like (me )?to (book|schedule|make an appointment)|should i book|shall i book|do you want (me )?to book|want an appointment|vre[ițt]i? s[aă] (te |v[aă] )?programez|vre[ițt]i? s[aă] (faci|face[țt]i) o programare|dori[țt]i (s[aă] v[aă] programez|o programare)/i;
 const questionsIn = (text) => text.match(/[^.?!\n]*\?/g) ?? [];
 // ţ (cedilla) is written ț (comma) before matching.
 const offeredBooking = (run) =>
