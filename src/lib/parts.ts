@@ -5,13 +5,21 @@ import { CATALOG } from "./catalog";
 import { db } from "./db";
 import { logActivity } from "./workshop";
 
-// find_part: our stock, then second-hand listings found live on Romanian classifieds.
-// The web search receives only the part and the car's make, model and year, never a
-// customer, plate or job detail. We show search results and link out; we never copy
-// listings or buy anything.
+// find_part and the parts report: our stock, then offers found live on the web, side by
+// side: second-hand ads on Romanian classifieds (OLX, Publi24, Autovit) and new parts in
+// online shops (eMAG, PieseAuto). The web search receives only the part and the car's
+// make, model and year, never a customer, plate or job detail. We show search results and
+// link out; we never copy listings or buy anything.
 
 const SITES = ["olx.ro", "publi24.ro", "autovit.ro"];
-const SITE_NAMES: Record<string, string> = { "olx.ro": "OLX", "publi24.ro": "Publi24", "autovit.ro": "Autovit" };
+const NEW_SHOPS = ["emag.ro", "pieseauto.ro"];
+const SITE_NAMES: Record<string, string> = {
+  "olx.ro": "OLX",
+  "publi24.ro": "Publi24",
+  "autovit.ro": "Autovit",
+  "emag.ro": "eMAG",
+  "pieseauto.ro": "PieseAuto",
+};
 const SEARCH_TIMEOUT_MS = 20_000;
 const CACHE_MS = 10 * 60_000;
 
@@ -22,7 +30,8 @@ export type FindPartResult = {
   web: {
     status: "ok" | "saved" | "unavailable";
     searchedAt: string;
-    listings: { title: string; priceText: string | null; url: string; site: string }[];
+    /** kind "used": an ad on a classifieds site; "new": an offer in a parts shop. */
+    listings: { title: string; priceText: string | null; url: string; site: string; kind: "used" | "new" }[];
   };
 };
 
@@ -40,7 +49,7 @@ const words = (s: string) =>
 
 function siteOf(url: string): string {
   const host = new URL(url).hostname.replace(/^www\./, "");
-  const d = SITES.find((s) => host === s || host.endsWith(`.${s}`));
+  const d = [...SITES, ...NEW_SHOPS].find((s) => host === s || host.endsWith(`.${s}`));
   return d ? SITE_NAMES[d] : host;
 }
 
@@ -71,7 +80,11 @@ function savedFor(what: string): FindPartResult["web"] | null {
   if (!savedSearch.matchAll.every((anyOf) => anyOf.some((m) => w.includes(m)))) return null;
   // The saved listings are front shocks: never show them for rear ones.
   if (savedSearch.matchNone.some((m) => w.includes(m))) return null;
-  return { status: "saved", searchedAt: savedSearch.searchedAt, listings: savedSearch.listings.map((l) => ({ ...l, site: siteOf(l.url) })) };
+  return {
+    status: "saved",
+    searchedAt: savedSearch.searchedAt,
+    listings: savedSearch.listings.map((l) => ({ ...l, site: siteOf(l.url), kind: "used" as const })),
+  };
 }
 
 /**
@@ -94,19 +107,35 @@ async function withoutDeadLinks<T extends { url: string }>(listings: T[], timeou
   return listings.filter((l) => !dead.has(l.url));
 }
 
+type Listing = FindPartResult["web"]["listings"][number];
+
+/**
+ * Second-hand ads (classifieds) and new offers (parts shops), searched at the same time, so
+ * both fit the same 20-second budget. One search failing still returns the other's results;
+ * both failing throws, so the caller falls back.
+ */
+async function marketOffers(what: string): Promise<Listing[]> {
+  const started = Date.now();
+  const search = (domains: string[], kind: "used" | "new") =>
+    searchSecondHandListings({ what, domains, maxSearches: 2, timeoutMs: SEARCH_TIMEOUT_MS, condition: kind }).then(
+      (found) => found.map((l) => ({ ...l, site: siteOf(l.url), kind })),
+      (e) => {
+        console.error(`[parts] ${kind} search failed:`, e instanceof Error ? e.message : e);
+        return null;
+      },
+    );
+  const [used, fresh] = await Promise.all([search(SITES, "used"), search(NEW_SHOPS, "new")]);
+  if (!used && !fresh) throw new Error("web search failed");
+  // The link check stays inside the same 20-second budget (3 s at most).
+  return withoutDeadLinks([...(used ?? []), ...(fresh ?? [])], Math.min(3000, SEARCH_TIMEOUT_MS - (Date.now() - started)));
+}
+
 async function webFor(what: string): Promise<FindPartResult["web"]> {
   const hit = cache.get(what);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.web;
-  const started = Date.now();
   try {
-    const found = await searchSecondHandListings({ what, domains: SITES, maxSearches: 2, timeoutMs: SEARCH_TIMEOUT_MS });
-    // The link check stays inside the same 20-second budget (3 s at most).
-    const listings = await withoutDeadLinks(found, Math.min(3000, SEARCH_TIMEOUT_MS - (Date.now() - started)));
-    const web = {
-      status: "ok" as const,
-      searchedAt: new Date().toISOString(),
-      listings: listings.map((l) => ({ ...l, site: siteOf(l.url) })),
-    };
+    const listings = await marketOffers(what);
+    const web = { status: "ok" as const, searchedAt: new Date().toISOString(), listings };
     if (cache.size >= 200) cache.delete(cache.keys().next().value!);
     cache.set(what, { at: Date.now(), web });
     return web;
@@ -161,14 +190,11 @@ export async function findPart(input: { query: string; jobId?: string }): Promis
 // The parts report, for the mechanic a job is assigned to: the parts the job uses,
 // whether we have them for this car, and where to buy the missing ones. A catalog
 // job (an oil change) uses the parts the catalog lists; another job, the parts on
-// it. Missing parts are searched as NEW parts in online shops (nobody fits a used
-// oil filter), with plain search links that work even when the live search doesn't.
-// Written right after the customer books and stored in the activity log (action
-// "parts_report"), so it's ready before the mechanic opens the job. Only the part
-// and the car's make, model and year leave the server.
-
-const NEW_SHOPS = ["emag.ro", "pieseauto.ro"];
-const NEW_SHOP_NAMES: Record<string, string> = { "emag.ro": "eMAG", "pieseauto.ro": "PieseAuto" };
+// it. Missing parts are searched like find_part does: new offers in parts shops
+// first, then second-hand ads, with plain search links that work even when the live
+// search doesn't. Written right after the customer books and stored in the activity
+// log (action "parts_report"), so it's ready before the mechanic opens the job. Only
+// the part and the car's make, model and year leave the server.
 
 export type PartsReport = {
   jobId: string;
@@ -189,26 +215,44 @@ export type PartsReport = {
   }[];
 };
 
-function shopOf(url: string): string {
-  const host = new URL(url).hostname.replace(/^www\./, "");
-  const d = NEW_SHOPS.find((s) => host === s || host.endsWith(`.${s}`));
-  return d ? NEW_SHOP_NAMES[d] : host;
-}
-
+// Search pages that work without the live search. Publi24 and Autovit have no stable
+// search link for parts, so they appear only through the live results.
+const olxSlug = (q: string) =>
+  q
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 const shopSearchLinks = (q: string) => [
   { site: "eMAG", url: `https://www.emag.ro/search/${encodeURIComponent(q)}` },
   { site: "PieseAuto", url: `https://www.pieseauto.ro/cauta/?q=${encodeURIComponent(q).replace(/%20/g, "+")}` },
+  { site: "OLX", url: `https://www.olx.ro/oferte/q-${olxSlug(q)}/` },
 ];
 
-async function newPartOffers(what: string, searchWords: string): Promise<NonNullable<PartsReport["parts"][number]["buy"]>> {
+const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+/** The ad's title has every word of the part's Romanian name: "Baie ulei" is not "ulei motor". */
+const namesPart = (title: string, ro: string) => {
+  const t = plain(title);
+  return plain(ro)
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3)
+    .every((w) => t.includes(w));
+};
+
+async function buyOptions(what: string, searchWords: string, ro?: string): Promise<NonNullable<PartsReport["parts"][number]["buy"]>> {
   const searchLinks = shopSearchLinks(searchWords);
-  const started = Date.now();
   try {
-    const found = await searchSecondHandListings({ what, domains: NEW_SHOPS, maxSearches: 2, timeoutMs: SEARCH_TIMEOUT_MS, condition: "new" });
-    const listings = await withoutDeadLinks(found, Math.min(3000, SEARCH_TIMEOUT_MS - (Date.now() - started)));
-    return { status: "ok", searchedAt: new Date().toISOString(), listings: listings.map((l) => ({ ...l, site: shopOf(l.url) })), searchLinks };
+    const found = await marketOffers(what);
+    // New parts first: for a filter or oil that is what the mechanic fits. Classified ads
+    // drift to neighbouring parts (an oil pan for "engine oil"), so when we know the part's
+    // Romanian name, an ad must name it.
+    const used = found.filter((l) => l.kind === "used" && (!ro || namesPart(l.title, ro)));
+    const listings = [...found.filter((l) => l.kind === "new"), ...used];
+    return { status: "ok", searchedAt: new Date().toISOString(), listings, searchLinks };
   } catch (e) {
-    console.error("[parts_report] shop search failed:", e instanceof Error ? e.message : e);
+    console.error("[parts_report] search failed:", e instanceof Error ? e.message : e);
     return { status: "unavailable", searchedAt: new Date().toISOString(), listings: [], searchLinks };
   }
 }
@@ -256,13 +300,13 @@ export async function partsReport(jobId: string, opts: { fresh?: boolean } = {})
   const makeModel = `${job.vehicle.make} ${job.vehicle.model}`;
   const entry = CATALOG.find((e) => e.name === job.work);
   try {
-    let needs: { need: string; inStock: FindPartResult["inStock"]; search: { what: string; words: string } }[];
+    let needs: { need: string; inStock: FindPartResult["inStock"]; search: { what: string; words: string; ro?: string } }[];
     if (entry) {
       needs = await Promise.all(
         entry.parts.map(async (p) => ({
           need: p.name,
           inStock: await stockFor(p.name, [], makeModel),
-          search: p.anyCar ? { what: `${p.name} (${p.ro})`, words: p.ro } : { what: `${p.name} (${p.ro}), for a ${vehicle}`, words: `${p.ro} ${vehicle}` },
+          search: p.anyCar ? { what: `${p.name} (${p.ro})`, words: p.ro, ro: p.ro } : { what: `${p.name} (${p.ro}), for a ${vehicle}`, words: `${p.ro} ${vehicle}`, ro: p.ro },
         })),
       );
     } else {
@@ -285,7 +329,7 @@ export async function partsReport(jobId: string, opts: { fresh?: boolean } = {})
     const parts = await Promise.all(
       needs.map(async (n) => {
         const ready = n.inStock.some((p) => p.stock > 0);
-        return { need: n.need, ready, inStock: n.inStock, buy: ready ? null : await newPartOffers(n.search.what, n.search.words) };
+        return { need: n.need, ready, inStock: n.inStock, buy: ready ? null : await buyOptions(n.search.what, n.search.words, n.search.ro) };
       }),
     );
     const report: PartsReport = {
