@@ -24,10 +24,10 @@
 | Report a disruption (lift down, delay, absence) | No | Yes | Yes | **Never** |
 | Mark a job as started or done | No | Own only | Yes | **Never**: the customer is told automatically when their car is ready |
 | Re-plan the workshop's jobs | No | No | Yes | **Needs approval**: the lead mechanic approves |
-| Order a part | No | Yes | Yes | **Needs approval**: alone up to 300 RON; the lead mechanic approves above |
+| Order a part | No | Yes | Yes | **Needs approval**: searches our stock and second-hand ads; orders alone up to 300 RON, the lead mechanic approves above |
 | Send a customer message | No | No | Yes | **Needs approval**: drafts with `{{customer_name}}`; sent when the change is approved |
 | Change an estimate the customer accepted | No | No | Yes | **Never** |
-| Cancel a booking | Own only | No | Yes | **Never** |
+| Cancel a booking | Own only | No | Yes | **Never**: only a person's click cancels; it can be undone for 15 minutes |
 | Approve a re-plan of the workshop's day | No | No | Yes | **Never** |
 | Reset the demo data to the starting day | No | No | Yes | **Never** |
 
@@ -104,9 +104,9 @@ Almost never by the prompt. A rule holds because the server calls `check()`, bec
 
 ### Order a part · agent: Needs approval
 
-- **People:** Not built yet: no screen or route orders parts.
-- **The agent:** No tool exists. The 300 RON limit is in the table and in the agent's instructions, but no code checks it, because there is no order to check.
-- **Code:** `AGENT_PART_ORDER_LIMIT_RON` in [`src/lib/capabilities.ts`](../src/lib/capabilities.ts) · `PROMPT` in [`src/lib/agent.ts`](../src/lib/agent.ts)
+- **People:** Ordering isn't built yet: no screen or route orders parts. Staff can ask the workshop agent to find one.
+- **The agent:** find_part only searches: our stock, then second-hand ads on OLX, Publi24 and Autovit, shown as a card with links. Nothing is bought or ordered. The web search gets only the part and the car's make, model and year, and sellers' phone numbers and emails are removed from the results. The 300 RON limit is in the table and in the agent's instructions, but no code checks it yet, because there is no order to check.
+- **Code:** `findPart` in [`src/lib/parts.ts`](../src/lib/parts.ts) · `stripContactDetails` in [`src/lib/ai.ts`](../src/lib/ai.ts) · `AGENT_PART_ORDER_LIMIT_RON` in [`src/lib/capabilities.ts`](../src/lib/capabilities.ts) · `PROMPT` in [`src/lib/agent.ts`](../src/lib/agent.ts)
 
 ### Send a customer message · agent: Needs approval
 
@@ -122,9 +122,9 @@ Almost never by the prompt. A rule holds because the server calls `check()`, bec
 
 ### Cancel a booking · agent: Never
 
-- **People:** Not built yet: no screen or route cancels a booking, for anyone.
+- **People:** A customer cancels their own booking with their own click, on My car or on the status card in the Assistant, after a confirm step. The cancel route takes ownership from the signed session, calls check() for job.cancel and refuses a job that has started or is in the past. The answer carries a signed undo token: **Undo** puts the booking back for 15 minutes, if its time is still free. Staff have no cancel screen yet.
 - **The agent:** No tool exists: neither agent has a cancel tool.
-- **Code:** `createWorkshopAgent` in [`src/lib/agent.ts`](../src/lib/agent.ts) · `createFrontDeskAgent` in [`src/lib/frontdesk.ts`](../src/lib/frontdesk.ts)
+- **Code:** `POST` in [`src/app/api/bookings/[id]/cancel/route.ts`](../src/app/api/bookings/%5Bid%5D/cancel/route.ts) · `POST` in [`src/app/api/bookings/[id]/undo/route.ts`](../src/app/api/bookings/%5Bid%5D/undo/route.ts) · `createUndoToken` in [`src/lib/undo-token.ts`](../src/lib/undo-token.ts) · `CancelBooking` in [`src/components/car-status-card.tsx`](../src/components/car-status-card.tsx)
 
 ### Approve a re-plan of the workshop's day · agent: Never
 
