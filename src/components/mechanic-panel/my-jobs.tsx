@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowRightLeft,
@@ -81,6 +81,18 @@ export function MyJobsList({
   );
 }
 
+/**
+ * The list scrolls (256 px high), so a form, its error sentence or the suggestions could open
+ * below its fold: bring them into view when they appear.
+ */
+function useInView<T extends HTMLElement>(trigger: unknown) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "nearest" });
+  }, [trigger]);
+  return ref;
+}
+
 /** The small actions under a job: compact on desktop, thumb-sized on phones. */
 const SUB_ACTION = "h-6 px-2 text-xs text-foreground/75 max-sm:h-11 max-sm:px-3 max-sm:text-sm";
 
@@ -115,6 +127,7 @@ function JobRow({
   /** One small form open at a time under the job: which part, or a word for the customer. */
   const [panel, setPanel] = useState<null | "parts" | "note">(null);
   const [briefOpen, setBriefOpen] = useState(false);
+  const briefRef = useInView<HTMLDivElement>(briefOpen);
   const ids = useId();
   const active = job.status !== "done";
   const diagnostic = isDiagnostic(job.work);
@@ -294,7 +307,7 @@ function JobRow({
       )}
       {panel === "note" && active && <NoteForm id={`${ids}-note`} job={job} onClose={() => setPanel(null)} />}
       {diagnostic && briefOpen && (
-        <div id={`${ids}-brief`} className="mt-2 rounded-lg border bg-muted/30 px-3 py-2.5 @xl:ml-32">
+        <div ref={briefRef} id={`${ids}-brief`} className="mt-2 rounded-lg border bg-muted/30 px-3 py-2.5 @xl:ml-32">
           <JobBriefBlock jobId={job.id} />
         </div>
       )}
@@ -307,6 +320,7 @@ function PartsForm({ id, job, onStatus, onClose }: { id: string; job: BoardJob; 
   const [part, setPart] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const ref = useInView<HTMLFormElement>(error);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -323,7 +337,7 @@ function PartsForm({ id, job, onStatus, onClose }: { id: string; job: BoardJob; 
   }
 
   return (
-    <form id={id} onSubmit={submit} className="mt-2 space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5 @xl:ml-32">
+    <form ref={ref} id={id} onSubmit={submit} className="mt-2 space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5 @xl:ml-32">
       <label htmlFor={`${id}-input`} className="block text-xs font-medium">
         Which part are you waiting for? <span className="font-normal text-foreground/70">(optional)</span>
       </label>
@@ -365,6 +379,7 @@ function NoteForm({ id, job, onClose }: { id: string; job: BoardJob; onClose: ()
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const ref = useInView<HTMLFormElement>(error);
   const left = NOTE_MAX - text.length;
 
   async function submit(e: React.FormEvent) {
@@ -381,7 +396,7 @@ function NoteForm({ id, job, onClose }: { id: string; job: BoardJob; onClose: ()
   }
 
   return (
-    <form id={id} onSubmit={submit} className="mt-2 space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5 @xl:ml-32">
+    <form ref={ref} id={id} onSubmit={submit} className="mt-2 space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5 @xl:ml-32">
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={`${id}-text`} className="text-xs font-medium">
           Update for the customer

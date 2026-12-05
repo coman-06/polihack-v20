@@ -217,9 +217,10 @@ export function JobBriefBlock({ jobId }: { jobId: string }) {
         // 422: the customer's description can't be read (empty, or it had personal data): nothing to suggest from.
         if (r.status === 422) return setState({ kind: "none", why: "The customer's description can't be used, so there's nothing to go on." });
         if (r.ok && body && !("error" in body)) return setState({ kind: "ok", brief: body });
+        // The server's refusals are whole sentences ("No job J-999.", "Couldn't write suggestions right now.").
         setState({
           kind: "error",
-          message: r.status === 404 && body && "error" in body ? body.error : "Couldn't load the suggestions right now.",
+          message: body && "error" in body ? `${body.error.replace(/[.\s]+$/, "")}.` : "Couldn't load the suggestions right now.",
         });
       })
       .catch(() => alive && setState({ kind: "error", message: "Couldn't reach the workshop server." }));
