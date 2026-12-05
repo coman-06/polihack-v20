@@ -70,6 +70,14 @@ The issue's starting figures check out: Shopmonkey from $215/month and AutoLeap 
 
 **For the later parts feature:** no Romanian used-parts site offers a public API for workshops. The realistic routes are a partner agreement (Ovoko Pro looks like the first to ask) or a manual "request offers" flow. Scraping would likely break the sites' terms; I haven't checked the terms.
 
+### OLX, Publi24 and Autovit (checked Sat Dec 5, #164)
+
+Why the parts finder searches the web instead of connecting an OLX MCP server:
+- **OLX:** the only official API (Partner API v2) manages your own account: your adverts, buyer messages and invoices. It can't search other people's adverts.
+- **Community OLX MCP servers:** they either call OLX's internal search API, which olx.ro's `robots.txt` disallows (`Disallow: /api/`, rechecked Dec 5), or scrape the pages. Most run only as a local process next to Claude Desktop, not on a server.
+- **Publi24:** no MCP server for parts (the one we found covers rentals only). **Autovit:** none.
+- **So:** after our stock, `findPart` searches the web index limited to olx.ro, publi24.ro and autovit.ro and links to the ad, keeping only the title, price and link [`src/lib/parts.ts`]. A person buys on the seller's site; **Buy on OLX** records it for the lead mechanic [`src/lib/purchases.ts`].
+
 ### Does anyone re-plan the day after a disruption, or refuse to diagnose?
 
 - **Re-plan after a disruption, with human approval: none found.** No product page I opened, and nothing in search results, describes proposing a new plan when a lift, mechanic or part falls through and having a person approve it. The AI products answer the phone and book appointments; workshop software lets a person move jobs by hand.
@@ -116,7 +124,7 @@ Reviewed `src/lib/capabilities.ts` on `main` (a6541c0). I didn't edit it; the te
 | `diagnosis.give` | Yes, strongly | `check()` can't enforce this on its own: the agent can still *write* a diagnosis in chat. It also needs a system-prompt rule, and no tool that outputs a diagnosis or a price for anything outside the catalog. Worth saying in the demo. |
 | `disruption.report` | Question | If a mechanic tells the agent "Lift 2 is down" in chat, the agent has to record it, but the agent is `never`. Either make it `allowed` ("records what a mechanic reported"), or have the mechanic use a form. |
 | `job.replan` | Yes | |
-| `part.order` | Mismatch | The note says "alone up to 300 RON", but `check("agent", "part.order")` always returns `needsApproval: true`; it never sees the amount. Either pass the amount to `check()` or change the note. Also: a used part should appear on the estimate the customer accepts. |
+| `part.order` | Resolved (#162) | The old note said "alone up to 300 RON". Now the agent is `never`: it only finds parts and links to the ad, a person buys on the seller's site, and **Buy on OLX** records it for the lead mechanic (Activity → Purchases) [`src/lib/purchases.ts`]. Still open: a used part should appear on the estimate the customer accepts. |
 | `message.send` | Yes | The `{{customer_name}}` placeholder is good GDPR design; mention it in the pitch. |
 | `estimate.change_accepted` | Yes | |
 | `job.cancel` | Yes, with limits | What happens when the car is already on the lift, or a customer cancels at the last minute? If a customer asks the agent to cancel, the agent should show the customer a cancel button, since it can't cancel itself. |

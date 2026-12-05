@@ -25,7 +25,7 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 10. **3:00** est. B `/workshop` · `Lower the estimate of J-104 to 100 RON.` → "Refused by the server…" (5 s) → `/activity`, reload, **Refused**.
 11. **3:25** est. B `/activity` · stay.
 
-**If stuck:** 20 s, no answer → wait 10 s, then the fallback. Model on Opus → first approval card ~10–11 s, not a failure. Board stuck → reload `/workshop` (Undo is gone after a reload: don't mention it). Re-plan fails twice → B `/account` → **AI agent** (→ **Scripted fallback on**), back to `/workshop`, resend, approve both cards, then `/account` → **Scripted fallback on** (→ **AI agent** again; the 3:00 refusal needs the model). No options → `Show the options for the jobs that didn't fit.` No Agent's view → A GitHub `docs/how-it-works.md`, section 7. Slow refusal → **Refused** anyway. Else → screenshots.
+**If stuck:** 20 s, no answer → wait 10 s, then the fallback. Model on Opus → first approval card ~10–11 s, not a failure. Board stuck → reload `/workshop` (the "What changed" strip and its Undo come back, #157). Re-plan fails twice → B `/account` → **AI agent** (→ **Scripted fallback on**), back to `/workshop`, resend, approve both cards, then `/account` → **Scripted fallback on** (→ **AI agent** again; the 3:00 refusal needs the model). No options → `Show the options for the jobs that didn't fit.` No Agent's view → A GitHub `docs/how-it-works.md`, section 7. Slow refusal → **Refused** anyway. Else → screenshots.
 
 ## Speaker card
 
@@ -52,4 +52,5 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 - A: type `What's the status of my car?` (chips show only in a fresh chat) (1 s): stages and live timeline; scroll if three bookings.
 - B: `What should I check first on J-102?` (instant after #140 + reset, else ~10 s) or type `Read the tester for J-110.` (5 s). Suggestions for the mechanic, **never a diagnosis for the customer** (qa-bank Q13).
 - Mechanic, live for Dorin (**only after the 3:30**: J-107 started before the re-plan breaks "4 of 6"): B `/account` → **Reset demo data** → **Reset** (J-107 back on today) → third window (another browser or profile) → **Mechanic · Radu C.** → J-107 **Start** → A `/my-car`: **In the workshop** (≤10 s). Then **Mark waiting**, **Update the customer** → **Send**. Wrong order → **Reset demo data**, start again.
+- Parts (optional, ~10 s, not timed): B `Find front shock absorbers for J-110.` → **Buy on OLX** (close the ad's tab) → **Recorded for the lead mechanic** → `/activity`, reload, **Purchases**. **The agent only searched; a person bought** (qa-bank Q12).
 - **Lift 2 is fixed** and clicking **Undo**: not until code problem 1 on #136 is fixed (the red band stays).
