@@ -157,7 +157,8 @@ Who may do what (customer, mechanic, lead mechanic, agent) lives in a single fil
 
 **What the table states but the code doesn't enforce yet:**
 
-- **Ordering a part, cancelling a booking, editing customer details:** Not built yet, for anyone: no screen, route or agent tool does them.
+- **Ordering a part, editing customer details:** Not built yet, for anyone: no screen, route or agent tool does them. The workshop agent's `find_part` only searches.
+- **Cancelling a booking:** Built for customers only: their own click on My car or the status card cancels, and Undo puts it back for 15 minutes. Staff have no cancel screen yet, and no agent has a cancel tool.
 - **Changing an accepted estimate, for people:** No estimate editor yet. The agent's attempt is refused and logged.
 - **Never diagnosing:** No agent has a diagnosis tool, but what it writes in its own words is held by its instructions. The eval below measures it.
 
