@@ -79,7 +79,7 @@ async function CarsSection({ customerId }: { customerId: NonNullable<SessionUser
         </p>
       ) : cars.length === 0 ? (
         <p className="rounded-xl border border-dashed p-4 text-sm text-pretty text-muted-foreground">
-          No cars on your account yet. Add one when you book a repair with the Assistant.
+          No cars on your account yet. A car is added when an account is created.
         </p>
       ) : (
         <ul className="flex flex-col divide-y rounded-xl border bg-card">

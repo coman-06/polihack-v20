@@ -1,24 +1,16 @@
 "use client";
 
 import { useLayoutEffect, useState } from "react";
-import { CopilotSidebar, useCopilotChatConfiguration, useDefaultRenderTool } from "@copilotkit/react-core/v2";
+import { CopilotSidebar, useCopilotChatConfiguration } from "@copilotkit/react-core/v2";
 import { cn } from "@/lib/utils";
 import { Board } from "@/components/board";
-import { useApprovalTool } from "@/components/approval-card";
-import { AgentModeToggle } from "@/components/agent-mode-toggle";
-import { DemoResetButton } from "@/components/demo-reset-button";
 import { MechanicPanel, type MechanicPanelProps } from "@/components/mechanic-panel";
-import { useWorkshopToolCards } from "@/components/workshop-tool-cards";
 
 /** Below 768 px CopilotKit lays the chat over the whole page (its own breakpoint, and Tailwind's md). */
 const PHONE = "(max-width: 767px)";
 
 export function WorkshopView({ user }: { user: MechanicPanelProps }) {
-  useApprovalTool();
-  // Every tool call the agent makes is shown, so people can watch it work:
-  // readable lines for our tools, the default card for anything else.
-  useWorkshopToolCards();
-  useDefaultRenderTool();
+  // The chat's tools are registered once at the root (src/components/agent-tools/), not here.
 
   // The chat starts open on a laptop, where the demo needs it, and closed on a phone, where it
   // would cover the board. Its open state is CopilotKit's chat state, the one "Report a problem"
@@ -51,12 +43,6 @@ export function WorkshopView({ user }: { user: MechanicPanelProps }) {
           <h1 className="text-xl font-semibold">Workshop</h1>
           <p className="text-sm text-muted-foreground">Today&apos;s plan, by lift</p>
         </div>
-        {user.role === "lead" && (
-          <div className="flex items-center gap-2">
-            <AgentModeToggle />
-            <DemoResetButton />
-          </div>
-        )}
       </header>
       <MechanicPanel {...user} />
       <Board />
