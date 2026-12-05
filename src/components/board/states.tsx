@@ -1,4 +1,4 @@
-import { CalendarX2, LogIn, RotateCw, TriangleAlert } from "lucide-react";
+import { LogIn, RotateCw, TriangleAlert } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -76,12 +76,57 @@ export function BoardSignedOut() {
   );
 }
 
-export function BoardEmpty({ day }: { day: string }) {
+// An empty day is said in the board's toolbar ("No jobs this day"), above the empty lifts.
+
+/**
+ * Another day (from the day switcher, or the assistant) couldn't load. The toolbar stays above
+ * it, so the switcher is still there; this offers a retry and the way back to today.
+ */
+export function BoardDayError({
+  day,
+  message,
+  signedOut,
+  onRetry,
+  onToday,
+}: {
+  day: string;
+  /** Already a friendly sentence (see failures.ts). */
+  message: string;
+  signedOut: boolean;
+  onRetry: () => void;
+  /** Null when the failed day is today. */
+  onToday: (() => void) | null;
+}) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-10 text-center">
-      <CalendarX2 className="size-7 text-muted-foreground" aria-hidden />
-      <p className="font-medium">No jobs booked for {day}</p>
-      <p className="text-sm text-muted-foreground">New bookings from the website will appear here as they come in.</p>
+    <div role="alert" className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+      {signedOut ? (
+        <LogIn className="size-8 text-muted-foreground" aria-hidden />
+      ) : (
+        <TriangleAlert className="size-8 text-destructive" aria-hidden />
+      )}
+      <div>
+        <p className="font-medium">{signedOut ? "You've been signed out" : `${day} couldn't load`}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {signedOut ? "Sign in again to see the board." : `${message} Try again in a moment.`}
+        </p>
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        {signedOut ? (
+          <a href={SIGN_IN_HREF} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            Sign in
+          </a>
+        ) : (
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            <RotateCw data-icon="inline-start" />
+            Try again
+          </Button>
+        )}
+        {onToday && (
+          <Button variant="ghost" size="sm" onClick={onToday}>
+            Back to today
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
