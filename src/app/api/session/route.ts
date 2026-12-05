@@ -35,7 +35,8 @@ const Body = z.discriminatedUnion("as", [
     year: z.number().int().min(1980).max(2027),
     plate: z.string().trim().min(4).max(15),
     // The terms box (required on the form) and the separate, optional WhatsApp box.
-    acceptTerms: z.boolean().optional(),
+    // Required: the form blocks submit without it (#186); the server says no too.
+    acceptTerms: z.literal(true),
     whatsapp: z.boolean().optional(),
   }),
 ]);
@@ -48,7 +49,10 @@ export async function GET() {
 /** Sign in as a demo account, or register a new customer with their car. */
 export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Invalid sign-in request" }, { status: 400 });
+  if (!parsed.success) {
+    const terms = parsed.error.issues.some((i) => i.path[0] === "acceptTerms");
+    return NextResponse.json({ error: terms ? "Accept the terms to create an account." : "Invalid sign-in request" }, { status: 400 });
+  }
   const body = parsed.data;
 
   let user: SessionUser;
