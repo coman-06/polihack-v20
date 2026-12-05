@@ -1,8 +1,11 @@
 "use client";
 
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRenderTool } from "@copilotkit/react-core/v2";
 import { z } from "zod";
-import { Ban, CalendarSearch, CheckCircle2, Loader2, Route, ShieldAlert } from "lucide-react";
+import { Ban, CalendarSearch, CheckCircle2, Loader2, Route, ShieldAlert, Undo2, Wrench } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { check, type Role } from "@/lib/capabilities";
 
 // Compact, readable lines for the workshop agent's tool calls. Server refusals
 // are shown in red on purpose: they prove the permissions are enforced. 14 px and
@@ -20,14 +23,228 @@ function parse<T>(result: string | undefined): T | null {
   }
 }
 
+/** A backend tool's line. Finished lines end in "· server": the server ran it, not this browser. */
 function Line({ icon: Icon, children, tone = "muted" }: { icon: typeof Ban; children: React.ReactNode; tone?: "muted" | "ok" | "refused" }) {
   const color =
     tone === "refused" ? "font-medium text-red-700 dark:text-red-400" : tone === "ok" ? "text-foreground" : "text-foreground/75";
+  const busy = Icon === Loader2;
   return (
     <div className={`flex items-start gap-2 py-0.5 text-sm leading-snug ${color}`}>
-      <Icon className={`mt-0.5 size-4 shrink-0 ${Icon === Loader2 ? "animate-spin" : ""}`} aria-hidden />
-      <div>{children}</div>
+      <Icon className={`mt-0.5 size-4 shrink-0 ${busy ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden />
+      <div>
+        {children}
+        {!busy && <span className="font-normal text-foreground/60"> · server</span>}
+      </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Undo for an applied re-plan: the lead's own click calls the server, the model is not involved.
+// Shared by the chat's "Applied" line and the board's "What changed" strip.
+// ---------------------------------------------------------------------------
+
+/** Proposals undone in this browser, so the chat and the strip agree at once. */
+const undone = new Set<string>();
+const undoneListeners = new Set<() => void>();
+let undoneVersion = 0;
+function markUndone(id: string) {
+  undone.add(id);
+  undoneVersion++;
+  for (const fn of undoneListeners) fn();
+}
+const subscribeUndone = (fn: () => void) => {
+  undoneListeners.add(fn);
+  return () => {
+    undoneListeners.delete(fn);
+  };
+};
+/** Re-renders when any proposal is undone here; read `undone` after it. */
+const useUndoneVersion = () => useSyncExternalStore(subscribeUndone, () => undoneVersion, () => 0);
+
+let rolePromise: Promise<Role | null> | null = null;
+/** May the signed-in user undo a re-plan? The capability table decides (job.replan: the lead). */
+export function useCanUndo() {
+  const [allowed, setAllowed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    rolePromise ??= fetch("/api/session", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((u: { role?: Role } | null) => u?.role ?? null)
+      .catch(() => {
+        rolePromise = null; // try again next time
+        return null;
+      });
+    rolePromise.then((role) => {
+      if (alive) setAllowed(Boolean(role && check(role, "job.replan").ok));
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return allowed;
+}
+
+type UndoState =
+  | { step: "idle" }
+  | { step: "confirm" }
+  | { step: "busy" }
+  | { step: "done"; corrections: number }
+  | { step: "refused"; reason: string; blockers: string[] };
+
+async function postUndo(proposalId: string): Promise<UndoState> {
+  try {
+    const r = await fetch(`/api/proposals/${encodeURIComponent(proposalId)}/undo`, { method: "POST" });
+    const body = await r.json().catch(() => null);
+    if (r.ok && body?.ok) return { step: "done", corrections: Number(body.correctionsQueued) || 0 };
+    if (r.status === 401) return { step: "refused", reason: "You've been signed out, so nothing changed. Sign in again.", blockers: [] };
+    const reason =
+      typeof body?.reason === "string" ? body.reason : "The workshop server couldn't undo this, so nothing changed. Try again.";
+    return { step: "refused", reason, blockers: Array.isArray(body?.blockers) ? body.blockers : [] };
+  } catch {
+    return { step: "refused", reason: "The workshop server didn't answer, so nothing changed. Try again.", blockers: [] };
+  }
+}
+
+/**
+ * Undo, then a short confirm, then the server's answer. `onDone` runs after a successful undo.
+ * Explicit colours: inside the chat sidebar CopilotKit redefines --destructive.
+ */
+export function UndoReplan({
+  proposalId,
+  onDone,
+  onActiveChange,
+  compact = false,
+}: {
+  proposalId: string;
+  onDone?: () => void;
+  /** True while the confirm or a refusal shows, so a tight host (the board's strip) can make room. */
+  onActiveChange?: (active: boolean) => void;
+  /** The board's strip: a refusal shows with OK instead of a second Undo, to stay short. */
+  compact?: boolean;
+}) {
+  const [state, setStateRaw] = useState<UndoState>({ step: "idle" });
+  const setState = (next: UndoState) => {
+    setStateRaw(next);
+    onActiveChange?.(next.step === "confirm" || next.step === "busy" || next.step === "refused");
+  };
+  useUndoneVersion();
+  const undoneHere = undone.has(proposalId);
+
+  async function run() {
+    setState({ step: "busy" });
+    const next = await postUndo(proposalId);
+    setState(next);
+    if (next.step === "done") {
+      markUndone(proposalId);
+      onDone?.();
+    }
+  }
+
+  if (state.step === "done" || (undoneHere && state.step !== "refused")) {
+    const corrections = state.step === "done" ? state.corrections : 0;
+    return (
+      <p role="status" className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
+        <Undo2 className="mr-1.5 inline size-4 align-[-3px]" aria-hidden />
+        Undone: board restored
+        {corrections > 0 && (
+          <span className="font-normal text-foreground/70">
+            {" "}
+            · {corrections} correction {corrections === 1 ? "message" : "messages"} queued
+          </span>
+        )}
+      </p>
+    );
+  }
+  if (state.step === "confirm" || state.step === "busy") {
+    const busy = state.step === "busy";
+    return (
+      <div role="group" aria-label="Undo this re-plan" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        <span className="font-medium">Undo this re-plan? Customers get a correction message.</span>
+        <span className="flex items-center gap-1.5">
+          <Button
+            size="xs"
+            onClick={run}
+            disabled={busy}
+            className="bg-red-700 text-white hover:bg-red-700/90 max-sm:h-9 max-sm:px-3 dark:bg-red-600"
+          >
+            {busy ? <Loader2 data-icon="inline-start" className="animate-spin" aria-hidden /> : <Undo2 data-icon="inline-start" aria-hidden />}
+            {busy ? "Undoing…" : "Undo re-plan"}
+          </Button>
+          <Button size="xs" variant="ghost" onClick={() => setState({ step: "idle" })} disabled={busy} className="max-sm:h-9">
+            Keep it
+          </Button>
+        </span>
+      </div>
+    );
+  }
+  const refusal =
+    state.step === "refused" ? (
+      <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+        {state.reason}
+        {/* The job ids, unless the reason already names every one of them. */}
+        {state.blockers.some((b) => !state.reason.includes(b)) && (
+          <span className="block font-normal">Blocking: {state.blockers.join(", ")}</span>
+        )}
+      </p>
+    ) : null;
+  if (compact && refusal) {
+    return (
+      <div className="flex basis-full items-start gap-2">
+        <div className="min-w-0 flex-1">{refusal}</div>
+        <Button size="xs" variant="ghost" onClick={() => setState({ step: "idle" })} className="shrink-0 max-sm:h-9">
+          OK
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <Button size="xs" variant="outline" onClick={() => setState({ step: "confirm" })} className="max-sm:h-9 max-sm:px-3">
+        <Undo2 data-icon="inline-start" aria-hidden />
+        Undo
+      </Button>
+      {refusal}
+    </div>
+  );
+}
+
+/** The chat's "Applied" line: Undo for the lead only, while the server says it can be undone. */
+function AppliedLine({
+  r,
+}: {
+  r: { proposalId?: string; applied?: string[]; outageRecorded?: boolean; outageEnded?: boolean; messagesQueued?: number; undoable?: boolean };
+}) {
+  const canUndo = useCanUndo();
+  return (
+    <div>
+      <Line icon={CheckCircle2} tone="ok">
+        Applied: {r.applied?.length ?? 0} jobs moved{r.outageRecorded ? ", outage recorded" : ""}
+        {r.outageEnded ? ", outage ended" : ""}, {r.messagesQueued ?? 0} customer message(s) queued
+      </Line>
+      {canUndo && r.undoable && r.proposalId && (
+        <div className="py-1 pl-6">
+          <UndoReplan proposalId={r.proposalId} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+type ProposeResult = { ok: boolean; proposalId?: string; problems?: string[] };
+
+/** The server rejected a proposal: its reasons, in red. */
+function Rejected({ problems }: { problems?: string[] }) {
+  return (
+    <Line icon={ShieldAlert} tone="refused">
+      The server rejected this plan:
+      <ul className="list-disc pl-4">
+        {(problems ?? ["unknown problem"]).slice(0, 4).map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
+      The agent revises and tries again.
+    </Line>
   );
 }
 
@@ -80,19 +297,28 @@ export function useWorkshopToolCards() {
       if (status !== "complete") {
         return <Line icon={Loader2}>Drafting a re-plan{parameters.changes ? ` (${parameters.changes.length} changes)` : ""}…</Line>;
       }
-      const r = parse<{ ok: boolean; proposalId?: string; problems?: string[] }>(result);
+      const r = parse<ProposeResult>(result);
       if (r?.ok) return <Line icon={CheckCircle2} tone="ok">Proposal saved: {parameters.changes.length} changes, waiting for approval</Line>;
-      return (
-        <Line icon={ShieldAlert} tone="refused">
-          The server rejected this plan:
-          <ul className="list-disc pl-4">
-            {(r?.problems ?? ["unknown problem"]).slice(0, 4).map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
-          The agent revises and tries again.
-        </Line>
-      );
+      return <Rejected problems={r?.problems} />;
+    },
+  });
+
+  // "Lift 2 is fixed": a proposal to end an outage, through the same approval, apply and undo path.
+  useRenderTool({
+    name: "propose_end_outage",
+    agentId: AGENT,
+    parameters: z.object({ liftId: z.string() }),
+    render: ({ status, parameters, result }) => {
+      if (status !== "complete") return <Line icon={Loader2}>Drafting the end of the {parameters.liftId ?? "lift"} outage…</Line>;
+      const r = parse<ProposeResult>(result);
+      if (r?.ok) {
+        return (
+          <Line icon={Wrench} tone="ok">
+            Proposal saved: {parameters.liftId} back in service, waiting for approval
+          </Line>
+        );
+      }
+      return <Rejected problems={r?.problems} />;
     },
   });
 
@@ -102,14 +328,18 @@ export function useWorkshopToolCards() {
     parameters: z.object({ proposalId: z.string() }),
     render: ({ status, result }) => {
       if (status !== "complete") return <Line icon={Loader2}>Applying the approved plan…</Line>;
-      const r = parse<{ ok: boolean; applied?: string[]; outageRecorded?: boolean; messagesQueued?: number; reason?: string }>(result);
+      const r = parse<{
+        ok: boolean;
+        proposalId?: string;
+        applied?: string[];
+        outageRecorded?: boolean;
+        outageEnded?: boolean;
+        messagesQueued?: number;
+        undoable?: boolean;
+        reason?: string;
+      }>(result);
       if (!r?.ok) return <Line icon={Ban} tone="refused">Refused by the server: {r?.reason ?? "not approved"}</Line>;
-      return (
-        <Line icon={CheckCircle2} tone="ok">
-          Applied: {r.applied?.length ?? 0} jobs moved{r.outageRecorded ? ", outage recorded" : ""}, {r.messagesQueued ?? 0} customer
-          message(s) queued
-        </Line>
-      );
+      return <AppliedLine r={r} />;
     },
   });
 

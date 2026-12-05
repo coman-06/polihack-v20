@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { ArrowRight, ArrowRightLeft, Ban, CalendarX2, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { UndoReplan, useCanUndo } from "@/components/workshop-tool-cards";
 import { type ChangeReport, type ViewJob, type ViewPlan, liftShort, shortDay } from "./model";
 
 /** "Dacia Sandero 2018" -> "Dacia Sandero": the year adds nothing from the back of the room. */
@@ -32,6 +34,44 @@ export function changeSummary(report: ChangeReport, plan: ViewPlan, stuck: ViewJ
   return parts.join(" ");
 }
 
+/** GET /api/proposals/last-applied: the change the strip's Undo would reverse. */
+interface LastApplied {
+  proposalId: string;
+  kind: "replan" | "end_outage" | "part_order";
+  appliedAt: string;
+  undoable: boolean;
+  undoneAt: string | null;
+}
+
+/**
+ * A board change counts as the last applied proposal if it landed within this long of it.
+ * The board sees a re-plan on its next poll (4 s), a little later after a failed poll; a
+ * change much later than the proposal is something else (a new booking, a status).
+ */
+const SAME_CHANGE_MS = 3 * 60_000;
+
+/** The last applied proposal, read again for every new change the strip shows. Null on any failure: no Undo. */
+function useUndoFor(report: ChangeReport, enabled: boolean) {
+  const [last, setLast] = useState<LastApplied | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    fetch("/api/proposals/last-applied", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { proposal?: LastApplied | null } | null) => {
+        if (alive) setLast(body?.proposal ?? null);
+      })
+      .catch(() => {
+        if (alive) setLast(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [report.at, enabled]);
+  if (!enabled || !last?.undoable || last.kind === "part_order") return null;
+  return Math.abs(report.at - Date.parse(last.appliedAt)) <= SAME_CHANGE_MS ? last.proposalId : null;
+}
+
 /**
  * "What changed": a compact summary of the last re-plan. It stays until dismissed
  * or until the next change replaces it, so the speaker can talk over it.
@@ -53,6 +93,13 @@ export function ChangeStrip({
   const slot = (day: string | null, start: string | null, liftId: string | null) =>
     start && liftId ? `${day ? `${shortDay(day)} ` : ""}${start} ${liftShort(plan, liftId)}` : "not on a lift";
   const headline = headlineParts(report, plan);
+  // Undo, for the lead, when this change is the re-plan the server says can still be undone.
+  const canUndo = useCanUndo();
+  const undoId = useUndoFor(report, canUndo);
+  // While the Undo confirm or a refusal shows, it takes the moved-jobs list's place, so the
+  // strip doesn't grow and the board still fits the 720 px demo screen.
+  const [undoActive, setUndoActive] = useState(false);
+  const showList = !(undoId && undoActive);
 
   return (
     // Not a live region itself: it appears together with its text, which screen readers often
@@ -66,12 +113,15 @@ export function ChangeStrip({
           <ArrowRightLeft className="size-4" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm leading-[1.3] font-semibold">
-            <span className="text-amber-900 dark:text-amber-300">What changed</span>{" "}
-            <span className="font-medium">{headline.join(" · ")}</span>
-          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-sm leading-[1.3] font-semibold">
+              <span className="text-amber-900 dark:text-amber-300">What changed</span>{" "}
+              <span className="font-medium">{headline.join(" · ")}</span>
+            </p>
+            {undoId && <UndoReplan key={undoId} proposalId={undoId} compact onActiveChange={setUndoActive} />}
+          </div>
 
-          {(report.moved.length > 0 || report.added.length > 0 || report.leftToday.length > 0) && (
+          {showList && (report.moved.length > 0 || report.added.length > 0 || report.leftToday.length > 0) && (
             // As many ~250 px columns as fit: two at the demo zoom with the chat open, so the
             // strip doesn't push the lifts off the screen. One column on a phone. Tight vertical
             // spacing for the same reason: 5 moves on the 720 px demo screen still show the last lift,
