@@ -2,12 +2,12 @@
 
 > The reference for the tech demo: every action in the workshop desk, and who can take it. It replaces the old Capabilities page and mirrors [`src/lib/capabilities.ts`](../src/lib/capabilities.ts), the one table the server's `check()` reads.
 
-- **The agent never sees personal data.** It works with references like C-1042 and a car's make, model and year. Names, phone numbers, emails and plates stay on staff screens.
+- **The agent never sees names, emails or plates.** It works with references like C-1042 and a car's make, model and year; names and plates stay on staff screens. It sees a phone number only for WhatsApp updates the customer confirmed twice and can stop at any time: the server-side notifier agent gets it for one send, and the two chat agents never do.
 - **The server enforces this table.** The table below is the same file the server's `check()` reads, so the rules and the checks can't drift apart. [How each rule is enforced](#how-each-rule-is-enforced) shows how each rule holds.
 
-## 18 capabilities
+## 20 capabilities
 
-**Agent: 2 allowed · 7 needs approval · 9 never**
+**Agent: 3 allowed · 7 needs approval · 10 never**
 
 - **Own only:** only their own car, bookings or jobs.
 - **Needs approval:** the agent only proposes; a person confirms before anything changes.
@@ -26,14 +26,16 @@
 | Mark a job as started, waiting for parts or done | No | Own only | Yes | **Needs approval**: the mechanic tells it in the chat and confirms on a card; the customer sees each step live |
 | Send the customer an update on their car | No | Own only | Yes | **Needs approval**: in the mechanic's own words; they confirm the exact text on a card |
 | Re-plan the workshop's jobs | No | No | Yes | **Needs approval**: the lead mechanic approves |
-| Buy a part from a second-hand ad | No | Yes | Yes | **Never**: finds parts in our stock and second-hand ads and links to them; a person buys on the seller's site, and the app records it for the lead mechanic |
+| Buy a part from a second-hand ad | No | Yes | Yes | **Never**: finds parts in our stock, new offers in parts shops and second-hand ads, and links to them; a person buys on the seller's site, and the app records a second-hand buy for the lead mechanic |
 | Send a customer message | No | No | Yes | **Needs approval**: drafts with `{{customer_name}}`; sent when the change is approved |
+| Send WhatsApp status updates | Own only | No | No | **Allowed**: only after the customer confirmed twice; gets the phone number for that one send; stops on opt-out |
 | Change an estimate the customer accepted | No | No | Yes | **Never** |
 | Cancel a booking | Own only | No | Yes | **Never**: only a person's click cancels; it can be undone for 15 minutes |
+| Pay online for a car that is ready | Own only | No | No | **Never**: only points to the Pay online button on My car |
 | Approve a re-plan of the workshop's day | No | No | Yes | **Never** |
 | Reset the demo data to the starting day | No | No | Yes | **Never** |
 
-## The same 18 capabilities, with their tools
+## The same 20 capabilities, with their tools
 
 This is the table the judges asked every team to fill in. It has the same rows as the table above, and adds the tools that carry each capability.
 
@@ -43,6 +45,7 @@ This is the table the judges asked every team to fill in. It has the same rows a
 - **Human-in-the-loop card:** a `useHumanInTheLoop` card that waits for a person's click. The click calls the route that writes, with the person's own session.
 - **Generative UI:** our own component draws a backend tool's result as a card (`useRenderTool`), so prices and statuses are never retyped by the model.
 - **A2UI:** the agent composes a card from our component catalog (`render_a2ui`).
+- **MCP:** a tool from an external MCP server, here Infobip's hosted WhatsApp server, wrapped in our guard.
 - **None:** a button on a screen; the agent has no tool for it.
 
 | Capability | Human only | Agent friendly | Restrictions | Tool type |
@@ -59,10 +62,12 @@ This is the table the judges asked every team to fill in. It has the same rows a
 | Mark a job as started, waiting for parts or done | No | **Yes, with confirmation** | A mechanic's own jobs; the lead mechanic, any job. One step at a time. The customer sees each step on My car. | Human-in-the-loop: `confirm_job_update` (Confirm calls `PATCH /api/jobs/[id]/status`) |
 | Send the customer an update on their car | No | **Yes, with confirmation** | The mechanic's own words, up to 200 characters. The server refuses phone numbers, emails and plates. | Human-in-the-loop: `confirm_job_update` (Confirm calls `POST /api/jobs/[id]/note`) |
 | Re-plan the workshop's jobs | No | **Yes, with confirmation** | The lead mechanic approves. The server checks skills, shifts, lift kind, outages and overlaps, refuses a plan that isn't approved, and keeps an undo. | Backend: `plan_around_outage`, `propose_replan`, `propose_end_outage`, `apply_proposal`. Human-in-the-loop: `request_approval`. A2UI: options card for jobs that don't fit. Frontend: `show_on_board` |
-| Buy a part from a second-hand ad | **Yes** | Finds it only | The agent searches our stock and live listings (OLX, Publi24, Autovit) with only the part and the car's make, model and year, and links to them. A person buys on the seller's site; the app records it for the lead mechanic. | Backend + generative UI: `find_part` (parts card). Buying: None |
+| Buy a part from a second-hand ad | **Yes** | Finds it only | The agent searches our stock, new offers in parts shops (eMAG, PieseAuto) and second-hand ads (OLX, Publi24, Autovit) with only the part and the car's make, model and year, and links to them. A person buys on the seller's site; the app records it for the lead mechanic. | Backend + generative UI: `find_part` (parts card). Buying: None |
 | Send a customer message | No | **Yes, with confirmation** | Drafts say `{{customer_name}}`, never a real name. They are sent only when the lead mechanic approves the change, and the server fills in the name. | Inside `propose_replan`. Human-in-the-loop: `request_approval` |
+| Send WhatsApp status updates | No | **Yes** | Only the server-side notifier agent, only for a customer who confirmed twice, one message per update, with the workshop's facts only. It gets the phone number for that one send; a stop link in every message ends it at once. The chat agents never get these tools. | Backend: `get_whatsapp_recipient`. MCP: Infobip's `send_whatsapp_text_message`, behind a guard |
 | Change an estimate the customer accepted | **Yes** | No | The lead mechanic only, with the customer. | Backend: `change_estimate` exists so the demo can show the server refusing it and logging the attempt |
 | Cancel a booking | **Yes** | No | The customer's own bookings; the lead mechanic, any booking. It can be undone for 15 minutes. | None: the Cancel button on My car and on the status card |
+| Pay online for a car that is ready | **Yes** | No | The customer only, for their own car once it is ready. In the live version they pay on the payment provider's page, so card details never reach us; the demo moves no money. | None: the Pay online button on My car |
 | Approve a re-plan of the workshop's day | **Yes** | No | The lead mechanic only. | The lead mechanic's answer on the `request_approval` card |
 | Reset the demo data to the starting day | **Yes** | No | The lead mechanic only, from Account. | None |
 
@@ -152,7 +157,7 @@ Almost never by the prompt. A rule holds because the server calls `check()`, bec
 ### Buy a part from a second-hand ad · agent: Never
 
 - **People:** Nothing is bought inside the app. On the parts card, **Buy on OLX** (or Publi24, Autovit) opens the ad in a new tab, where the mechanic buys, and records that choice: the purchase route calls check() for part.order, accepts only https links to olx.ro, publi24.ro or autovit.ro, and writes one activity log row with the ad's title, price as listed, site, link and the staff member's name. The lead mechanic sees it under **Purchases** on the activity log. A second click on the same ad within 10 minutes writes nothing new; a customer's attempt is refused and logged.
-- **The agent:** No tool exists: find_part only searches our stock, then second-hand ads on OLX, Publi24 and Autovit, and shows them as a card with links. Only a person's click records a purchase. The web search gets only the part and the car's make, model and year, and sellers' phone numbers and emails are removed from the results. The agent's instructions say it never buys or orders parts.
+- **The agent:** No tool exists: find_part only searches our stock, then new offers on eMAG and PieseAuto and second-hand ads on OLX, Publi24 and Autovit, and shows them as a card with links. Only a person's click records a purchase. The web search gets only the part and the car's make, model and year, and sellers' phone numbers and emails are removed from the results. The agent's instructions say it never buys or orders parts.
 - **Code:** `recordPartPurchase` in [`src/lib/purchases.ts`](../src/lib/purchases.ts) · `POST` in [`src/app/api/parts/purchases/route.ts`](../src/app/api/parts/purchases/route.ts) · `BuyButton` in [`src/components/parts-card.tsx`](../src/components/parts-card.tsx) · `findPart` in [`src/lib/parts.ts`](../src/lib/parts.ts) · `stripContactDetails` in [`src/lib/ai.ts`](../src/lib/ai.ts)
 
 ### Send a customer message · agent: Needs approval
@@ -160,6 +165,12 @@ Almost never by the prompt. A rule holds because the server calls `check()`, bec
 - **People:** No one types customer messages in the app: the server queues the agent's approved drafts when a re-plan is applied, and a fixed “ready for pickup” message when a job is marked done.
 - **The agent:** It only drafts, with `{{customer_name}}`: drafts with phone numbers, emails or plates are refused, and applyProposal queues them only after approval, filling in the name on the server.
 - **Code:** `containsPersonalData` and `applyProposal` in [`src/lib/workshop.ts`](../src/lib/workshop.ts)
+
+### Send WhatsApp status updates · agent: Allowed
+
+- **People:** Only the customer turns them on, for themselves, and it takes two steps: an unticked box at sign-up (or **Turn on** in Account), then a tap on the link in the first WhatsApp message and **Confirm**. **Turn off** in Account or the stop link in any message ends them at once. Staff have no switch for a customer's updates.
+- **The agent:** Allowed only for the notifier, a server-side agent with no chat. get_whatsapp_recipient reads consent again and returns the number only to a confirmed customer; the guard around Infobip's send tool checks the number, reads consent once more, sends one message per update, and replaces a text with personal data, links or numbers with the workshop's own text. Seeded demo customers are never sent to, and with no `WHATSAPP_TEST_TO` nobody is. The chat agents never get these tools or a phone number.
+- **Code:** `notifierTools` in [`src/lib/notifier.ts`](../src/lib/notifier.ts) · `deliverOne`, `guardedSend` and `deliverable` in [`src/lib/whatsapp.ts`](../src/lib/whatsapp.ts) · `runNotifier` in [`src/lib/ai.ts`](../src/lib/ai.ts)
 
 ### Change an estimate the customer accepted · agent: Never
 
@@ -172,6 +183,12 @@ Almost never by the prompt. A rule holds because the server calls `check()`, bec
 - **People:** A customer cancels their own booking with their own click, on My car or on the status card in the Assistant, after a confirm step. The cancel route takes ownership from the signed session, calls check() for job.cancel and refuses a job that has started or is in the past. The answer carries a signed undo token: **Undo** puts the booking back for 15 minutes, if its time is still free. Staff have no cancel screen yet.
 - **The agent:** No tool exists: neither agent has a cancel tool.
 - **Code:** `POST` in [`src/app/api/bookings/[id]/cancel/route.ts`](../src/app/api/bookings/%5Bid%5D/cancel/route.ts) · `POST` in [`src/app/api/bookings/[id]/undo/route.ts`](../src/app/api/bookings/%5Bid%5D/undo/route.ts) · `createUndoToken` in [`src/lib/undo-token.ts`](../src/lib/undo-token.ts) · `CancelBooking` in [`src/components/car-status-card.tsx`](../src/components/car-status-card.tsx)
+
+### Pay online for a car that is ready · agent: Never
+
+- **People:** A customer pays for their own car with their own click, once it is ready: the pay route takes ownership from the signed session, calls check() for job.pay and refuses a car that isn't ready or is already paid. A demo: no money moves and the app has no card fields; the payment is one `pay_online` row in the activity log. In the live version the route would send the customer to the payment provider's own page, so card details never reach the workshop, its database or its agents.
+- **The agent:** No tool exists: the front desk's instructions say it never takes payments or asks for card details, and only points to the Pay online button.
+- **Code:** `POST` in [`src/app/api/bookings/[id]/pay/route.ts`](../src/app/api/bookings/%5Bid%5D/pay/route.ts) · [`src/components/pay-online.tsx`](../src/components/pay-online.tsx)
 
 ### Approve a re-plan of the workshop's day · agent: Never
 

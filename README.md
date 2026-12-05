@@ -2,11 +2,11 @@
 
 An agent-native website for an independent car repair workshop with no front-desk advisor.
 An AI agent offers price ranges and free slots for simple jobs, and sends anything complex to a mechanic without guessing.
-When a lift breaks, it re-plans the day. A human confirms every change, and the agents never see customers' personal data.
+When a lift breaks, it re-plans the day. A human confirms every change. The agents never see customers' names, emails or plates; one server-side agent sees a phone number, only for WhatsApp updates the customer confirmed twice and can stop at any time.
 Built in 48 hours at PoliHack v.20 (WebDev with AI category, Dec 4–6, 2026).
 
 > [!TIP]
-> **Try it in 2 minutes** on a local build: see [Run locally](#run-locally).
+> **A 2-minute tour, once it runs locally:** see [Run locally](#run-locally).
 >
 > Demo accounts, one click each on `/sign-in`: **Demo customer · Dorin** (a Ford Focus), **Mechanic · Andrei P.**, **Lead mechanic · Ioana M.**
 >
@@ -18,7 +18,7 @@ Built in 48 hours at PoliHack v.20 (WebDev with AI category, Dec 4–6, 2026).
 >
 > A re-plan (`Lift 2 is broken until Thursday` in the workshop chat, then **Approve**) changes the shared demo day for everyone. If you try it, click **Undo** under the applied change, or put the whole day back with **Reset demo data** on `/account` (lead mechanic only).
 
-**Contents:** [Purpose](#purpose) · [Capability mapping](#capability-mapping) · [Agent execution](#agent-execution) · [Interoperability: AG-UI and A2UI](#interoperability-ag-ui-and-a2ui) · [Architecture](#architecture) · [GDPR by design](#gdpr-by-design) · [Testing](#testing) · [Tech stack](#tech-stack) · [Run locally](#run-locally)
+**Contents:** [Purpose](#purpose) · [Capability mapping](#capability-mapping) · [Agent execution](#agent-execution) · [Interoperability: AG-UI, A2UI and MCP](#interoperability-ag-ui-a2ui-and-mcp) · [Architecture](#architecture) · [GDPR by design](#gdpr-by-design) · [Testing](#testing) · [Tech stack](#tech-stack) · [Run locally](#run-locally)
 
 <!-- screenshot: board after re-plan -->
 
@@ -33,13 +33,15 @@ Small independent workshops often have no front desk. The phone is answered by a
 
 ### What the app does
 
-- **Customers** start on the home page (`/`), sign in (`/sign-in`) and land on the **Assistant** tab (`/assistant`): they describe the problem in their own words to the front-desk agent (or click a suggestion), then pick a time on its card and click **Confirm**. If the problem is too vague to sort, the agent may first ask up to 2 short questions about what they notice, never a cause, part or price. A booking or a move can be undone from the card for 15 minutes. Asking for the status shows a **car status card** (Booked, In the workshop, Waiting for parts, Ready). Each booking also has a **live timeline** on the server: booked, moved, started, waiting for a part, the mechanic's updates, ready. `car_status` returns its newest steps, and `GET /api/bookings/[id]/timeline` returns all of them (My car and the status card draw it). On **My car** (`/my-car`) they see their bookings and the workshop's messages, ask for another time, or **Cancel** a booking (with **Undo**).
-- **Mechanics** see their own jobs in a panel on `/workshop`, mark them started, **Waiting for parts** or done (done queues a "ready for pickup" message; **Undo** steps a status back one step), send the customer an update (**Update the customer**), and report a problem from a dialog ("Lift 2 is broken", "running 30 minutes late", "parts didn't arrive") that goes to the workshop agent. After a re-plan, their panel says which of their own jobs moved, from where to where, and why. On a job that isn't a diagnostic, **Parts** shows the parts it needs, our stock for that car and, for a part we don't have, new offers from parts shops (eMAG, PieseAuto) and second-hand ads (OLX, Publi24, Autovit) with links; on a diagnostic, **Agent's suggestions** shows the agent's suggestions and, after the safety note, what the customer told the front desk, with its questions and their answers when it asked any. They can also ask the workshop agent to find a part, to **suggest** what to check on a job (`job_brief`: likely causes, checks, parts we stock to have ready, the best-suited mechanic; staff only, the customer never sees it) or to **read the diagnostic tester** (`read_tester`: the fault codes in plain words and what is likely to fail soon, each prediction tied to readings in the report). The board marks jobs **waiting for parts**.
+- **Customers** start on the home page (`/`), sign in (`/sign-in`) and land on the **Assistant** tab (`/assistant`): they describe the problem in their own words to the front-desk agent (or click a suggestion), then pick a time on its card and click **Confirm**. If the problem is too vague to sort, the agent may first ask up to 2 short questions about what they notice, never a cause, part or price. A booking or a move can be undone from the card for 15 minutes. Asking for the status shows a **car status card** (Booked, In the workshop, Waiting for parts, Ready). Each booking also has a **live timeline** on the server: booked, moved, started, waiting for a part, the mechanic's updates, ready. `car_status` returns its newest steps, and `GET /api/bookings/[id]/timeline` returns all of them (My car and the status card draw it). On **My car** (`/my-car`) they see their bookings and the workshop's messages, ask for another time, or **Cancel** a booking (with **Undo**). When their car is ready, **Pay N RON online** opens a dialog: in the live version the customer pays on the payment provider's own page, so card details never reach the workshop; the demo moves no money and records `pay_online` in the activity log. The agent never pays: it only points to the button.
+- **WhatsApp updates** (a paid add-on for the workshop, free for customers): an optional, unticked box at sign-up (or **Turn on** in **Account**) sends a WhatsApp message with a link; a tap and **Confirm** turn the updates on. From then on, the workshop's messages (ready for pickup, a mechanic's update, a moved booking after a re-plan) also arrive on WhatsApp, each with a stop link. **Turn off** in Account or the stop link ends them at once; My car still shows every update.
+- **Mechanics** see their own jobs in a panel on `/workshop`, mark them started, **Waiting for parts** or done (done queues a "ready for pickup" message; **Undo** steps a status back one step), send the customer an update (**Update the customer**), and report a problem from a dialog ("Lift 2 is broken", "running 30 minutes late", "parts didn't arrive") that goes to the workshop agent. After a re-plan, their panel says which of their own jobs moved, from where to where, and why. On a job that isn't a diagnostic, **Parts** shows the parts it needs, our stock for that car and, for a part we don't have, new offers from parts shops (eMAG, PieseAuto) and second-hand ads (OLX, Publi24, Autovit) with links; on a diagnostic, **Agent's suggestions** shows the agent's suggestions and, after the safety note, the customer's words; when the front desk asked questions, the brief shows the customer's words with its questions and their answers. They can also ask the workshop agent to find a part, to **suggest** what to check on a job (`job_brief`: likely causes, checks, parts we stock to have ready, the best-suited mechanic; staff only, the customer never sees it) or to **read the diagnostic tester** (`read_tester`: the fault codes in plain words and what is likely to fail soon, each prediction tied to readings in the report). The board marks jobs **waiting for parts**.
 - **The lead mechanic** sees the whole board, including customers' names, approves or rejects every re-plan the agent proposes, and can **Undo** an applied re-plan, in the chat or on the board's "What changed" strip. "Lift 2 is fixed" ends an outage the same way: a proposal, an approval, and an undo. The **Agent's view** switch on the board shows the same day as the agent receives it (see [GDPR by design](#gdpr-by-design)).
 - **Everyone on staff** can read the **activity log** (`/activity`): every proposal, approval, change and refusal, by references only, with filters for All, Agent, People and Refused. Staff also get the workshop agent full-page on the **Assistant** tab.
 - **The lead mechanic's Account** (`/account` → **Demo settings**) has **Reset demo data** and the switch to a **scripted fallback** with no AI model, if the model API fails during the demo (see [Agent execution](#agent-execution)).
 - **Judges and visitors** can read [How it works](docs/how-it-works.md) (the agents, the protocols, the approval flow, GDPR) and [Who may do what](docs/capabilities.md) (the capability table and how each rule is enforced).
-- **The agent** does the front desk's work: it sorts requests, finds free slots, re-plans the day, drafts the customer messages and searches for parts. For mechanics it suggests what to check and reads the diagnostic tester. It never gives a customer a diagnosis, never orders or cancels, and never sees personal data.
+- **The agent** does the front desk's work: it sorts requests, finds free slots, re-plans the day, drafts the customer messages and searches for parts. For mechanics it suggests what to check and reads the diagnostic tester. It never gives a customer a diagnosis, never orders, cancels or takes a payment, and never sees personal data.
+- **The notifier agent** (server-side, never in a chat) turns each of the workshop's messages into a WhatsApp update for a customer who confirmed twice, and sends it through Infobip's WhatsApp MCP server. It is the only agent that ever gets a phone number, one send at a time.
 
 #### Workflow 1: a customer request, with the diagnosis failsafe
 
@@ -48,7 +50,7 @@ Small independent workshops often have no front desk. The phone is answered by a
 3. **Too vague to sort** ("it makes a weird noise"): the agent may ask up to 2 short questions, one at a time, about what the customer notices (what, where, when, since when), never a cause, part or price, and then sorts again. A safety problem gets no questions.
 4. **Complex, safety-related, or still vague after the questions** (a noise, a smell, a warning light, several problems at once): the agent gives **no diagnosis and no price**. It calls `redirect_to_mechanic` and offers a diagnostic appointment. If brakes, steering, smoke, fuel smell, overheating or red warning lights are mentioned, the app shows fixed safety advice that the model doesn't write.
 5. The customer picks a time, then clicks **Confirm** (the button names the chosen day and time). Only that click books the job; the agent has no booking tool. If the booking fails, the card says so and offers **Try again**. If none of the times work, the agent looks for later ones.
-6. The mechanic is ready before the car arrives: a diagnostic's brief shows the customer's words and, if the front desk asked any, its questions and their answers; any other job gets a parts report (stock, and where to buy what's missing). Nothing is bought in the app.
+6. The mechanic is ready before the car arrives: a diagnostic's brief shows the customer's words (when the front desk asked questions, the brief shows the customer's words with its questions and their answers); any other job gets a parts report (stock, and where to buy what's missing). Nothing is bought in the app.
 
 #### Workflow 2: a disruption, a re-plan, an approval, the customer told
 
@@ -62,7 +64,7 @@ Small independent workshops often have no front desk. The phone is answered by a
 
 ## Capability mapping
 
-Who may do what: 18 capabilities. The agent is **allowed** 2, **needs approval** for 7 and may **never** do 9. **Own only** = only their own car, booking or job. **Needs approval** = the agent may only propose; a human confirms.
+Who may do what: 20 capabilities. The agent is **allowed** 3, **needs approval** for 7 and may **never** do 10. **Own only** = only their own car, booking or job. **Needs approval** = the agent may only propose; a human confirms.
 
 | Capability | Customer | Mechanic | Lead mechanic | Agent |
 | --- | --- | --- | --- | --- |
@@ -78,10 +80,12 @@ Who may do what: 18 capabilities. The agent is **allowed** 2, **needs approval**
 | Mark a job as started, waiting for parts or done | No | Own only | Yes | **Needs approval** (the mechanic tells it in the chat and confirms on a card; the customer sees each step live) |
 | Send the customer an update on their car | No | Own only | Yes | **Needs approval** (in the mechanic's own words; they confirm the exact text on a card) |
 | Re-plan the workshop's jobs | No | No | Yes | **Needs approval** (the lead mechanic approves) |
-| Buy a part from a second-hand ad | No | Yes | Yes | **Never** (finds parts in our stock and second-hand ads and links to them; a person buys on the seller's site, and the app records it for the lead mechanic) |
+| Buy a part from a second-hand ad | No | Yes | Yes | **Never** (finds parts in our stock, new offers in parts shops and second-hand ads, and links to them; a person buys on the seller's site, and the app records a second-hand buy for the lead mechanic) |
 | Send a customer message | No | No | Yes | **Needs approval** (drafts with `{{customer_name}}`; sent when the change is approved) |
+| Send WhatsApp status updates | Own only | No | No | **Allowed** (only after the customer confirmed twice; gets the phone number for that one send; stops on opt-out) |
 | Change an estimate the customer accepted | No | No | Yes | **Never** |
 | Cancel a booking | Own only | No | Yes | **Never** (only a person's click cancels; it can be undone for 15 minutes) |
+| Pay online for a car that is ready | Own only | No | No | **Never** (only points to the **Pay online** button on My car) |
 | Approve a re-plan of the workshop's day | No | No | Yes | **Never** |
 | Reset the demo data to the starting day | No | No | Yes | **Never** |
 
@@ -98,7 +102,7 @@ The table lives in one file, [`src/lib/capabilities.ts`](src/lib/capabilities.ts
 
 ## Agent execution
 
-There are two agents. Each is built per request from the signed session cookie, so its tools are bound to who is asking: staff get the workshop agent, a customer gets the front desk bound to their own customer id, and a visitor who isn't signed in only gets a prompt to sign in ([`route.ts`](src/app/api/copilotkit/%5B%5B...slug%5D%5D/route.ts)).
+There are two chat agents, plus a third that never chats (the notifier, below). Each chat agent is built per request from the signed session cookie, so its tools are bound to who is asking: staff get the workshop agent, a customer gets the front desk bound to their own customer id, and a visitor who isn't signed in only gets a prompt to sign in ([`route.ts`](src/app/api/copilotkit/%5B%5B...slug%5D%5D/route.ts)).
 
 **Workshop agent** (staff, [`src/lib/agent.ts`](src/lib/agent.ts)):
 
@@ -156,16 +160,19 @@ Both chats also offer **suggestions** (CopilotKit's suggestion chips), such as `
 
 **If the model fails: the scripted fallback.** A live demo can't depend on a model API answering. The lead mechanic can click **AI agent** on `/account` → **Demo settings** to switch their own browser to **Scripted fallback on** (a cookie; `AGENT_FALLBACK=scripted` does it for everyone if the API is down). The workshop chat then runs a scripted agent with no AI model ([`scripted-agent.ts`](src/lib/scripted-agent.ts)). It handles one disruption, a lift out of service ("Lift 2 is broken until Thursday"), by calling the same server tools in a fixed order: `plan_around_outage`, `propose_replan`, `request_approval`, `apply_proposal`, then one more proposal with the earliest real slot for each job that didn't fit, approved the same way. It speaks AG-UI like the real agent, so the chat shows the same tool lines and approval cards and the board moves the same way, and the server enforces the same permissions. The switch reads "Scripted fallback on", every plan it proposes says "Scripted fallback, no AI model", and one click switches the AI agent back on.
 
-## Interoperability: AG-UI and A2UI
+**The notifier agent** (server-side, [`notifier.ts`](src/lib/notifier.ts), sending in [`whatsapp.ts`](src/lib/whatsapp.ts)): after a status change, a mechanic's update or an approved re-plan is saved, each fresh queued message for a customer who confirmed WhatsApp updates goes to this agent with `{{customer_name}}` in place of the name. It has two tools: `get_whatsapp_recipient` (ours: reads consent again and only then returns the number) and Infobip's `send_whatsapp_text_message`, behind a guard. The guard sends only to the released number, reads consent once more, allows one send per update, and replaces a text that has personal data, a link or a number with the workshop's own text; the server fills in the first name and always adds the stop link. If the model doesn't answer (or the scripted fallback is on), the server sends the workshop's own text through the same MCP tool.
+
+## Interoperability: AG-UI, A2UI and MCP
 
 | Protocol | Its role in the app |
 | --- | --- |
 | **AG-UI** | The event stream between the agents and the browser, through the CopilotKit runtime at `/api/copilotkit`. It carries the chat messages and every tool call as it happens (both chats show each call as a readable line), and the human-in-the-loop pause: `request_approval`, `confirm_booking` and `confirm_move` are browser tools, so the agent's run waits until a person clicks. Frontend tools (`show_on_board`, `set_agent_view`, `open_my_car`) let the agent change what the person's own browser shows, and nothing else. |
 | **A2UI** | Agent-built UI from our own component catalog (`polihack-v20/workshop@1`: a `JobCard` plus A2UI's basic `Column`, `Row`, `Text`, `Button`). When a job can't fit today, the agent draws the job and up to 3 real options as buttons; the click goes back to the agent as a `choose_option` event. The agent can only use components we registered ([`a2ui-catalog.tsx`](src/components/a2ui-catalog.tsx)). |
+| **MCP** | The notifier agent's connection to an external server: Infobip's hosted WhatsApp MCP server (`https://mcp.infobip.com/whatsapp`). Of the tools it lists we keep one, `send_whatsapp_text_message`, and wrap it in a guard (see [Agent execution](#agent-execution)). This is plain MCP tool use, not MCP Apps: no UI comes from the server. |
 
-**Why not A2A:** our two agents serve different people and never need to talk to each other, so an agent-to-agent protocol would add a network hop without changing anything a user sees.
+**Why not A2A:** our agents serve different people and never need to talk to each other, so an agent-to-agent protocol would add a network hop without changing anything a user sees.
 
-Both protocols are marked in the two diagrams under [Architecture](#architecture): where AG-UI and A2UI run, and the step where a re-plan pauses for approval.
+AG-UI and A2UI are marked in the two diagrams under [Architecture](#architecture): where AG-UI and A2UI run, and the step where a re-plan pauses for approval.
 
 ## Architecture
 
@@ -242,13 +249,14 @@ sequenceDiagram
 
 With the scripted fallback switched on, the same sequence runs without the model: it calls the same tools in the same order and replaces the options card with a second approval card proposing each job's earliest real slot ([`scripted-agent.ts`](src/lib/scripted-agent.ts)).
 
-**API routes:** `/api/copilotkit` (both agents, AG-UI), `/api/proposals/[id]` and `/api/proposals/[id]/decision` (the approval card), `/api/bookings`, `/api/bookings/[id]/move`, `/api/bookings/[id]/cancel` and `/api/bookings/[id]/undo` (the customer's Confirm, Cancel and Undo), `GET /api/bookings/[id]/timeline` (a booking's live timeline: the customer's own, or any for staff), `/api/proposals/[id]/undo` and `/api/proposals/last-applied` (the lead's Undo), `/api/board` (the staff board), `/api/board/agent-view` (the board's Agent's view: the day as the agent's tools receive it), `/api/jobs/[id]/status` (the mechanic panel: started, waiting for parts, done), `POST /api/jobs/[id]/note` (a mechanic's update to the customer), `GET /api/jobs/[id]/brief` (the suggestions for the mechanic, staff only), `GET /api/jobs/[id]/parts` (a job's parts report: stock and where to buy, staff only), `POST /api/parts/purchases` (records a part a mechanic bought from an ad, for the lead mechanic), `/api/my-car`, `/api/activity`, `/api/session` and `/api/demo/reset`.
+**API routes:** `/api/copilotkit` (both agents, AG-UI), `/api/proposals/[id]` and `/api/proposals/[id]/decision` (the approval card), `/api/bookings`, `/api/bookings/[id]/move`, `/api/bookings/[id]/cancel` and `/api/bookings/[id]/undo` (the customer's Confirm, Cancel and Undo), `GET /api/bookings/[id]/timeline` (a booking's live timeline: the customer's own, or any for staff), `/api/proposals/[id]/undo` and `/api/proposals/last-applied` (the lead's Undo), `/api/board` (the staff board), `/api/board/agent-view` (the board's Agent's view: the day as the agent's tools receive it), `/api/jobs/[id]/status` (the mechanic panel: started, waiting for parts, done), `POST /api/jobs/[id]/note` (a mechanic's update to the customer), `GET /api/jobs/[id]/brief` (the suggestions for the mechanic, staff only), `GET /api/jobs/[id]/parts` (a job's parts report: stock and where to buy, staff only), `POST /api/parts/purchases` (records a part a mechanic bought from an ad, for the lead mechanic), `POST /api/bookings/[id]/pay` (Pay online for a ready car: a demo, no money moves), `/api/whatsapp` (turn WhatsApp updates on or off from Account), `/api/whatsapp/confirm` and `/api/whatsapp/stop` (the links in the WhatsApp messages), `/api/my-car`, `/api/activity`, `/api/session` and `/api/demo/reset`.
 
 ## GDPR by design
 
-- **The agent receives references only.** Its tools return customer references (`C-1042`), job references (`J-118`) and make, model and year. No agent tool returns customer data: the workshop agent's job queries never select names, phones, emails or plates (`agentDayPlan` in [`workshop.ts`](src/lib/workshop.ts)).
+- **The agent receives references only.** Its tools return customer references (`C-1042`), job references (`J-118`) and make, model and year. No chat agent's tool returns customer data (the WhatsApp notifier's phone number is the one exception, below): the workshop agent's job queries never select names, phones, emails or plates (`agentDayPlan` in [`workshop.ts`](src/lib/workshop.ts)).
 - **See it live: the Agent's view.** On `/workshop`, the lead mechanic can click **Agent's view** in the board's header. The board is redrawn from `GET /api/board/agent-view`, which returns `agentDayPlan`, the same function the agent's `get_day_plan` and the re-plan planner read. Customers' names turn into references like `C-1001`, and **Show raw data** opens one job's JSON exactly as the agent receives it. The route asks the capability table (`board.view`), so a mechanic, who may see only their own jobs, gets 403.
 - **Names are filled in on the server, after approval.** The agent writes customer messages with `{{customer_name}}`. The server reads a customer's first name only to fill in a message the lead mechanic approved: when `apply_proposal` runs, it puts the first name in and queues the message. What the tool returns to the agent is the moved job references and counts, never the name. When `my_bookings` reads those messages back for the front desk, it strips the greeting with the name.
+- **The one exception: a phone number for WhatsApp updates.** It goes only to the notifier agent, one send at a time, and only after the customer confirmed twice: an unticked box at sign-up (or **Turn on** in Account), then a tap on the link in the first WhatsApp message. They can stop at any time from Account or the stop link in every message. The two chat agents never see a phone number. Seeded demo customers are never sent to, and with no `WHATSAPP_TEST_TO` nobody gets messages (the trial list fails closed). The number goes to Anthropic's model (for that one message), Infobip and WhatsApp (Meta), which deliver it; the model gets the draft with `{{customer_name}}`, never the name. `/terms` says the same.
 - **Personal data is filtered out of what agents can read.** Proposal texts with phone numbers, emails or Romanian plates are refused. A booking description that contains them is stored as "details withheld".
 - **The parts search sends no customer data.** `find_part` and each job's parts report give the web search only the part and the car's make, model and year, never a customer, plate or job detail, and drop sellers' phone numbers and emails from the results. The card links out to the ad; we don't copy listings ([`parts.ts`](src/lib/parts.ts)).
 - **Suggestions and tester readings stay with staff and carry no personal data.** `job_brief` sends the model only the customer's description and the car's make, model and year, and writes nothing when the description was withheld for personal data ([`brief.ts`](src/lib/brief.ts)). `read_tester` removes any VIN before the report reaches the model ([`tester.ts`](src/lib/tester.ts)). Neither reaches the customer or the front-desk agent.
@@ -304,7 +312,8 @@ Needs Node.js 20.9+, an Anthropic API key and a Supabase project.
    ```sh
    npm run dev
    ```
-6. On `/sign-in`, pick a demo account (the customer Dorin with a Ford Focus, the mechanic Andrei P. or the lead mechanic Ioana M.) or register a new customer.
+6. Optional, WhatsApp updates: set `INFOBIP_API_KEY`, `WHATSAPP_SENDER` and `WHATSAPP_TEST_TO` (the test phones) in `.env.local`, plus `PUBLIC_SITE_URL` (an address the phone can open). `WHATSAPP_DRY_RUN=1` logs each message instead of sending it. Databases created before WhatsApp need [`supabase/migrations/002-whatsapp.sql`](supabase/migrations/002-whatsapp.sql).
+7. On `/sign-in`, pick a demo account (the customer Dorin with a Ford Focus, the mechanic Andrei P. or the lead mechanic Ioana M.) or register a new customer.
 
 ## Team
 

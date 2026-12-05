@@ -1,4 +1,4 @@
-# Q&A bank: the 27 hardest judge questions
+# Q&A bank: the 31 hardest judge questions
 
 Issue #64. For Sunday's two Q&A rounds: 1:30 after the tech demo (14:05) and 2:00 after the pitch (17:30). Drill these on Saturday. Issue #95 added questions 11 (mistakes and undo) and 12 (is the parts search scraping?) and updated what is now 20 (what next) now that the parts search is built. Issue #130 added question 13 (suggestions to the mechanic are not a diagnosis). Issue #164 folded "why not an OLX MCP server?" into 12, added who buys a part, and the Undo after a reload in 11. Issue #169 rewrote 4 as "Do your agents use A2A or MCP Apps?". Issue #178 added 14 (the front desk's clarifying questions), 15 (why second-hand parts) and 16 (does the agent buy parts?), added the new-part shops to 12 and 20, and renumbered the rest.
 
@@ -7,9 +7,9 @@ Issue #64. For Sunday's two Q&A rounds: 1:30 after the tech demo (14:05) and 2:0
 - **Show:** the page or tab to point at, when there is one.
 - **Shared wording:** "(also in demo-script Q3)" means the same question is answered in [`demo-script.md`](demo-script.md) or [`pitch-deck.md`](pitch-deck.md). Keep one wording; if you change an answer, change it in both places.
 
-**Grouping:** by judging criterion, weighted as in [`brief.md`](brief.md): technical 50% (16 questions), pitch 25% (4), validation 12.5% (3), market 12.5% (4, with the competition).
+**Grouping:** by judging criterion, weighted as in [`brief.md`](brief.md): technical 50% (16 questions, plus 28–31 on WhatsApp updates and paying online, added by #187 at the end so the numbers above don't change), pitch 25% (4), validation 12.5% (3), market 12.5% (4, with the competition).
 
-**Length:** the 27 answers come to about 1,330 spoken words, about 8:55 at 150 words a minute, counting only the answer lines (with 12's "Who buys the part?") without the brackets and **Show:** lines. Nobody has read them aloud with a stopwatch yet.
+**Length:** the 31 answers come to about 1,620 spoken words, about 10:50 at 150 words a minute, counting only the answer lines (with 12's "Who buys the part?") without the brackets and **Show:** lines. Nobody has read them aloud with a stopwatch yet.
 
 ## Technical (50%)
 
@@ -22,7 +22,7 @@ The server refuses: every change the agent makes to jobs calls the capability ch
 **Show:** [`docs/capabilities.md`](capabilities.md) → How each rule is enforced → `changeEstimate`; `/activity` → Refused.
 
 **3. What does GDPR compliance actually mean here?** (also in demo-script Q4)
-The model gets references like C-1042 and the car, never names, phones, emails or plates; the server adds a first name after approval [`README.md`, GDPR by design]. Known limit: what a customer types reaches the model as typed [same].
+The model gets references like C-1042 and the car, never names, emails or plates; the server adds a first name after approval [`README.md`, GDPR by design]. It sees a phone number only for WhatsApp updates the customer confirmed twice and can stop at any time (28–30); known limit: what a customer types reaches the model as typed [same].
 **Show:** the Agent's view on `/workshop` (Show raw data); [`docs/how-it-works.md`](how-it-works.md) §7.
 
 **4. Do your agents use A2A or MCP Apps?** (A2A also in demo-script Q5 and pitch-outline Q10)
@@ -68,7 +68,7 @@ Then the job goes to a mechanic: for a vague problem the agent asks at most two 
 **Show:** in the Assistant, `my car makes a weird noise` (the 0:30 beat in [`demo-script.md`](demo-script.md)).
 
 **15. Why show second-hand parts at all?**
-You suggested it on Friday: for an older car a used part can be the cheaper or the faster one, so for a part we don't have, the mechanic sees new offers from eMAG and PieseAuto and second-hand ads from OLX, Publi24 and Autovit side by side, and chooses [`pitch-deck.md` slide 9b; `src/lib/parts.ts`, `buyOptions`]. Each result is a live link labelled "Live web results; check the offer before buying", and in the parts report an ad for a catalog part must name it (an oil pan is not engine oil) [`src/components/mechanic-panel/job-parts.tsx`; `src/lib/parts.ts`, `namesPart`].
+You suggested it on Friday: for an older car a used part can be the cheaper or the faster one, so for a part we don't have, the mechanic sees new offers from eMAG and PieseAuto and second-hand ads from OLX, Publi24 and Autovit side by side, and chooses [`pitch-deck.md` slide 9b; `src/lib/parts.ts`, `buyOptions`]. Each result is a live link, with one note under the offers (the chat card says "Live web results, searched at …. Check the ad before buying."), and in the parts report an ad for a catalog part must name it (an oil pan is not engine oil) [`src/components/mechanic-panel/job-parts.tsx`; `src/lib/parts.ts`, `namesPart`].
 **Show:** `Find front shock absorbers for J-110.` in the workshop chat (the part is out of stock).
 
 **16. Does the agent buy parts?**
@@ -88,7 +88,7 @@ It can't do anything risky alone: it never diagnoses, cancels or approves, and e
 Yes: Allo's AI receptionist has "never diagnose" in its example setup, which each shop writes for itself [`market.md` §4]. Ours is built in for every workshop (no diagnosis tool, prices only from the catalog) and measured at 0 diagnoses in 30 messages, inside a front desk that also re-plans the day [`pitch-deck.md` slide 11].
 
 **20. What would you build next?**
-The parts finder the judges suggested is built: our stock, new offers from eMAG and PieseAuto and second-hand ads on OLX, Publi24 and Autovit, on a card in the workshop chat and in a parts report on each job in My jobs [`src/lib/parts.ts`]. The mechanic buys on the seller's site; for a second-hand ad, the card's **Buy on** button also records the purchase for the lead mechanic under Purchases in Activity (shop offers get **Open on…** only) [`src/lib/purchases.ts`]. The agent never buys [`src/lib/capabilities.ts`, `part.order`]. Ordering through a partner is next, and Ovoko Pro is the first one we'd approach [`market.md` §5].
+The parts finder the judges suggested is built: our stock, new offers from eMAG and PieseAuto and second-hand ads on OLX, Publi24 and Autovit, on a card in the workshop chat and in a parts report on each job that isn't a diagnostic [`src/lib/parts.ts`]. The mechanic buys on the seller's site; for a second-hand ad, the card's **Buy on** button also records the purchase for the lead mechanic under Purchases in Activity (shop offers get **Open on…** only) [`src/lib/purchases.ts`]. The agent never buys [`src/lib/capabilities.ts`, `part.order`]. Ordering through a partner is next, and Ovoko Pro is the first one we'd approach [`market.md` §5].
 
 ## Validation (12.5%)
 
@@ -105,7 +105,7 @@ We haven't yet: we did no interviews or survey, so we say so; the judges' feedba
 ## Market (12.5%)
 
 **24. Who pays, and why would a 3-mechanic shop pay 499 RON a month?** (price also in pitch-deck slide 12)
-The workshop: 249, 499 or 899 RON a month; AutoLeap's AI receptionist alone is $99 [`market.md` §3]. One or two extra bookings a month cover it (an oil service is 350–750 RON in our demo catalog); a pilot with a real workshop would test the price [`validation.md` §3.4].
+The workshop: 249, 499 or 899 RON a month, plus WhatsApp updates as a paid add-on (_price: team lead_), free for its customers, because the trade runs on WhatsApp and the phone; AutoLeap's AI receptionist alone is $99 [`market.md` §3; `research.md`]. One or two extra bookings a month cover it (an oil service is 350–750 RON in our demo catalog); a pilot with a real workshop would test the price [`validation.md` §3.4].
 
 **25. How big is the market, really?** (also in pitch-deck slide 10)
 About 3,170 independent workshops with a team in Romanian cities: about 19 million RON a year [`market.md` §2]. We start with about 240 in Cluj and aim for 90 paying in two years [same].
@@ -116,3 +116,19 @@ On Claude Haiku, about 6.5–10.2 RON of AI a month per workshop, about 2% of th
 **27. Who is your biggest competitor, and why would a workshop pick you?** (also in pitch-deck Q&A 7–8)
 The phone and the notebook, because they're free; the closest product is Allo, an AI phone receptionist that hands the hard calls to a service advisor [`research.md` §2]. We are the front desk for a workshop with no advisor, and no product we found re-plans the day with a person's approval [`pitch-deck.md` slide 11].
 **Show:** slide 11's table, or `/workshop` after a re-plan.
+
+## WhatsApp updates and paying online (technical, added by #187)
+
+**28. Why does an agent see the customer's phone number at all?**
+Only for WhatsApp updates the customer asked for, and only after two confirmations: an unticked box at sign-up, then a tap on the link in the first WhatsApp message [`src/lib/whatsapp.ts`; `/terms`]. One purpose, one send at a time: the server-side notifier gets the number after reading consent again, the chat agents never do, and the stop link in every message (or Account) withdraws it at once [`src/lib/notifier.ts`; `docs/capabilities.md`, `notify.whatsapp`].
+**Show:** `/terms`, "What the AI assistant sees".
+
+**29. Where does the number go?**
+For each update, to Anthropic's model for that one message, and to Infobip and WhatsApp (Meta), which deliver it; the model gets the draft with `{{customer_name}}`, never the name [`src/lib/whatsapp.ts`, `deliverOne`; `/terms`]. Nothing writes the number to a log, the activity log or the console, the seeded demo customers are never sent to, and with no trial list nobody is [`src/lib/whatsapp.ts`, `deliverable`].
+
+**30. What changes in production?**
+Three things: our own WhatsApp sender number instead of the trial sender, Meta-approved message templates (the trial only reaches a phone that wrote to the sender in the last 24 hours, WhatsApp's window), and no trial allow-list, so every confirmed customer gets updates [`.env.example`, `WHATSAPP_TEST_TO`]. The consent steps, the guard and the stop link stay as they are [`src/lib/whatsapp.ts`].
+
+**31. Can customers pay online?**
+Yes, once their car is ready: My car shows **Pay N RON online**, and in the live version the customer pays on the payment provider's own page, so card details never reach us; the demo moves no money and records `pay_online` in the activity log [`src/app/api/bookings/[id]/pay/route.ts`]. The agent may never pay (`job.pay` is "never"): the front desk only points to the button [`src/lib/capabilities.ts`; `src/lib/frontdesk.ts`].
+**Show:** `/my-car` on a booking that is Ready.

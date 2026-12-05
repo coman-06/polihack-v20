@@ -2,7 +2,7 @@
 
 Issue #30. **5 minutes of pitch, then 2 minutes of questions.** This file is the deck's content, ready to paste: for each slide, the title, the on-slide text, the speaker notes and the visual. The slides themselves get built from it, with the screenshots listed at the end.
 
-**Timing: 15 slides (13, plus 2b and 9b from #169), 4:55 planned (295 s), about 4:45 estimated read-aloud.** The estimate counts the speaker notes' words (713 since #178, which took out the interview placeholders; 723 after #169's review trim of slide 2; without the source brackets) at 150 words a minute. #169 added slides 2b (jobs to be done) and 9b (opportunity solution tree), 10 s each, mostly read off the slide; slides 2 and 9 gave up 5 s each to pay for them. Recounted for #95: the "Claude Code for the workshop" line on slides 3 and 6 and the parts update on slide 13 were paid for by shorter notes on those same slides. Slide 11 (the competition) was added on Dec 5 and paid for by shorter notes on slides 6, 9 and 12, so the total didn't grow. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
+**Timing: 15 slides (13, plus 2b and 9b from #169), 4:55 planned (295 s), about 4:55 estimated read-aloud.** The estimate counts the speaker notes' words (736 since #187, which added MCP on slide 7, the WhatsApp exception on slide 8 and the add-on on slide 12; 713 after #178, which took out the interview placeholders; 723 after #169's review trim of slide 2; without the source brackets) at 150 words a minute. #169 added slides 2b (jobs to be done) and 9b (opportunity solution tree), 10 s each, mostly read off the slide; slides 2 and 9 gave up 5 s each to pay for them. Recounted for #95: the "Claude Code for the workshop" line on slides 3 and 6 and the parts update on slide 13 were paid for by shorter notes on those same slides. Slide 11 (the competition) was added on Dec 5 and paid for by shorter notes on slides 6, 9 and 12, so the total didn't grow. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
 
 Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`validation.md`](validation.md), [`triage-eval.md`](triage-eval.md), [`brief.md`](brief.md), [`demo-script.md`](demo-script.md), [`README.md`](../README.md), `src/lib/capabilities.ts`, [`how-it-works.md`](how-it-works.md), [`capabilities.md`](capabilities.md) and the site itself. The source of each number is in brackets after it in the speaker notes; take the brackets out when you speak.
 
@@ -10,7 +10,7 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 **Our position in one line** (say it the same way everywhere): *Claude Code, but for the auto workshop: an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo. AI receptionists answer the phone for a shop that has staff behind it; we are the front desk for a workshop that has none, and we re-plan the day when it falls apart.* Three things no competitor we found has together: the diagnosis rule built in for every workshop and measured, the re-plan with the lead mechanic's approval, and a model that never receives a customer's name or number. Slide 11 and [`market.md`](market.md) §4 have the comparison.
 
-**No interviews or survey** (team lead's decision, Sat Dec 5): every claim on these slides rests on desk research, the judges' feedback (Fri Dec 4) and our own test. What we haven't tested is marked "to test", with what we would measure in a pilot with a real workshop. Never put a made-up number on a slide.
+**No interviews or survey** (Sat Dec 5): every claim on these slides rests on desk research, the judges' feedback (Fri Dec 4) and our own test. What we haven't tested is marked "to test", with what we would measure in a pilot with a real workshop. Never put a made-up number on a slide.
 
 ---
 
@@ -111,28 +111,29 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 ---
 
-## 7. Two open protocols, each with a job (20 s)
+## 7. Three open protocols, each with a job (20 s)
 
 **On slide:**
 > **AG-UI**: the live stream, every tool call, the approval pause.
 > **A2UI**: the agent draws cards from components we allow.
+> **MCP**: WhatsApp updates through Infobip's server, one tool, behind a guard.
 
 **Speaker notes:**
-"We use two open protocols through CopilotKit. AG-UI is the wire between the agents and the browser: it streams messages and every tool call, and it pauses the run until a person clicks Approve. A2UI lets the agent draw real interface, like the options card, but only from components we registered [`README.md`, Interoperability]."
+"Three open protocols. Through CopilotKit, AG-UI is the wire between the agents and the browser: it streams messages and every tool call, and it pauses the run until a person clicks Approve. A2UI lets the agent draw real interface, like the options card, but only from components we registered. MCP sends our WhatsApp updates through Infobip's server [`README.md`, Interoperability]."
 
-**Visual:** Screenshot S7, section 3, "AG-UI and A2UI", of `docs/how-it-works.md` on GitHub, or the A2UI options card (S5 set) with a label on each part.
+**Visual:** Screenshot S7, section 3, "AG-UI, A2UI and MCP", of `docs/how-it-works.md` on GitHub, or the A2UI options card (S5 set) with a label on each part.
 
 ---
 
 ## 8. Who may do what, and what the agent never sees (30 s)
 
 **On slide:**
-> **18 capabilities** in one table the server enforces, each **linked to its code**.
-> Agent: **9 never**, **7 need a person's approval**, **2 allowed**.
-> The model never sees **names, phones, emails or plates**: see it live in the **Agent's view**.
+> **20 capabilities** in one table the server enforces, each **linked to its code**.
+> Agent: **10 never**, **7 need a person's approval**, **3 allowed**.
+> The model never sees **names, emails or plates**: see it live in the **Agent's view**. A **phone number** only for WhatsApp updates the customer confirmed twice and can stop at any time.
 
 **Speaker notes:**
-"Every action is a row in one table: customer, mechanic, lead mechanic, agent. Of eighteen capabilities, the agent may never do nine, like diagnosing, cancelling, approving or buying a part, and needs a person for seven [`src/lib/capabilities.ts`]. The server checks it on every request, and each rule links to the code that enforces it [`docs/capabilities.md`, How each rule is enforced]. For GDPR, the agent sees only references and the car, as the Agent's view showed [/workshop, Agent's view; `README.md`, GDPR by design]."
+"Every action is a row in one table: customer, mechanic, lead mechanic, agent. Of twenty capabilities, the agent may never do ten, like diagnosing, cancelling, approving or buying a part, and needs a person for seven [`src/lib/capabilities.ts`]. The server checks it on every request, and each rule links to the code that enforces it [`docs/capabilities.md`, How each rule is enforced]. For GDPR, the agent sees only references and the car, as the Agent's view showed. One exception: WhatsApp updates use the phone number, after two confirmations [/workshop, Agent's view; `README.md`, GDPR by design]."
 
 **Visual:** Two screenshots: S8, `docs/capabilities.md` on GitHub, cropped to the table header and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day"; and S8b, the workshop board in Agent's view, with a job showing a reference like C-1001 instead of a name.
 
@@ -217,11 +218,11 @@ Small print: "Built on desk research and the judges' feedback; no interviews [`v
 ## 12. Business model and go-to-market (20 s)
 
 **On slide:**
-> **499 RON / month**. AI cost ≈ **2%** of it.
+> **499 RON / month**. AI cost ≈ **2%** of it. **WhatsApp updates**: a paid add-on.
 > Sold through the parts distributors that visit workshops **every day**.
 
 **Speaker notes:**
-"A monthly subscription: 249, 499 or 899 lei by size [`market.md` §3]. On Claude Haiku, the AI costs us about 2% of that [`market.md` §3, 6–10 lei a month for 15 jobs a day]. We sell in person in Cluj, then through parts distributors' networks like AD Garage [`market.md` §5, 120+ locations in Romania]: ten paying workshops in six months."
+"A monthly subscription: 249, 499 or 899 lei by size [`market.md` §3]. On Claude Haiku, the AI costs us about 2% of that [`market.md` §3, 6–10 lei a month for 15 jobs a day]. WhatsApp updates are a paid add-on [`market.md` §3, _price: team lead_; `research.md`]. We sell in person in Cluj, then through parts distributors' networks like AD Garage [`market.md` §5, 120+ locations in Romania]: ten paying workshops in six months."
 
 **Visual:** Three price tiers as cards (249 / 499 / 899 RON), the middle one highlighted. Under them one line: "Cluj → distributor networks → Romania". Small print under the middle card: "AutoLeap's AI receptionist alone: $99 a month (US)" [`market.md` §3].
 
@@ -236,7 +237,7 @@ Small print: "Built on desk research and the judges' feedback; no interviews [`v
 **Speaker notes:**
 "You suggested parts on Friday: the agent already finds one in our stock, in parts shops and in second-hand ads, and a mechanic buys it [`brief.md`; `src/lib/parts.ts`; `src/lib/purchases.ts`]. Next: ordering through a partner [`market.md` §5, Ovoko Pro]. We're [names]. Today the front desk, tomorrow the parts counter. Thank you."
 
-**Visual:** Team photo or one row of names with GitHub handles and one line each on what they built (from the README's Team table; each member must be able to explain their part, Art. 6.2). The live URL and a QR code to it in a corner.
+**Visual:** Team photo or one row of names with GitHub handles and one line each on what they built (from the README's Team table; each member must be able to explain their part, Art. 6.2). The GitHub repo's URL and a QR code to it in a corner.
 
 ---
 
@@ -254,8 +255,8 @@ Take these on **Sunday morning, after the team lead runs `npm run seed`**, on th
 | S5-opt | 5, 7 | `/workshop` | Lead mechanic | ~12 s after Approve: the A2UI options card for J-107 (Ford Focus) with its 3 buttons | 1440 |
 | S5c | 5 | `/my-car` | Demo customer | After picking Monday for J-107 and approving it as the lead: "From the workshop" with Dorin's message and the booking on Mon 7 Dec | 1440 |
 | S6 | 6 | GitHub: `docs/how-it-works.md` | n/a | Section 2, the "Every change" diagram | 1440 |
-| S7 | 7 | GitHub: `docs/how-it-works.md` | n/a | Section 3, "AG-UI and A2UI" (or use S5-opt, the options card, instead) | 1440 |
-| S8 | 8 | GitHub: `docs/capabilities.md` | n/a | The heading "18 capabilities", the summary line and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day" | 1440 |
+| S7 | 7 | GitHub: `docs/how-it-works.md` | n/a | Section 3, "AG-UI, A2UI and MCP" (or use S5-opt, the options card, instead) | 1440 |
+| S8 | 8 | GitHub: `docs/capabilities.md` | n/a | The heading "20 capabilities", the summary line and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day" | 1440 |
 | S8b | 8 | `/workshop` | Lead mechanic | **Agent's view** switched on: the green "Agent's view" line and Lift 1, where the first job shows "C-1001" instead of the customer's name. Take it before S5a, while the board is the morning's plan | 1440 |
 | S9 | 9 | GitHub: `docs/triage-eval.md` | n/a | The Summary table (optional) | 1440 |
 
@@ -267,7 +268,7 @@ These add to the 8 technical questions in [`demo-script.md`](demo-script.md) and
 
 1. **Why would a workshop trust an AI with its customers?** Because it can't do anything risky alone: it never diagnoses, never cancels and never approves, and every change waits for a person's click. The workshop also sees every action in the activity log, the agent's and its own.
 2. **Isn't 30 test messages too few?** Yes, and we say so: 28/30 has a 95% confidence interval of 78.7% to 98.2% [`validation.md` §4]. It was a release gate written before the first run, not a final proof, and on the deployed prompt it fell one simple job short (8/10 instead of 9/10, both misses the agent asking which car) while every safety target held; the next step is the same test on every deploy and on real (anonymised) messages from pilot workshops.
-3. **What happens when a customer types their phone number or plate into the chat?** That text reaches the model as typed; it's our known GDPR limit [`README.md`]. The agent never asks for personal data and agent runs are kept in memory only; the next step is filtering personal data out of the message before the model sees it.
+3. **What happens when a customer types their phone number or plate into the chat?** That text reaches the model as typed; it's our known GDPR limit [`README.md`]. The agent never asks for personal data and agent runs are kept in memory only; the next step is filtering personal data out of the message before the model sees it. The one exception is WhatsApp: the server-side notifier gets the phone number from the account, one send at a time, after the customer confirmed twice; the chat agents never do.
 4. **How do you get the first workshops to sign up?** In person: about 240 target workshops in Cluj is few enough to visit them all, with a free 60-day pilot where we set up their price list and lifts for them [`market.md` §5]. Then through a parts distributor's network, which visits those workshops every day.
 5. **What happens when the workshop's day doesn't match the app (a walk-in, a job running late)?** Mechanics mark their jobs started or done from their panel and report problems with *Report a problem*, so the board stays current. A re-plan always starts from the board as it is at that moment, and the lead mechanic still approves it.
 6. **What if the model ignores its instructions?** Then the server still refuses: every write the agent can make goes through a server function that calls the capability check, and there is no tool at all for booking, cancelling or approving. The demo shows one live (the estimate refusal under **Refused** on `/activity`), and [`docs/capabilities.md`](capabilities.md) → **How each rule is enforced** links every rule to the code that enforces it. Where the server can't check, we say so there: the diagnosis ban has no tool to block, so what the agent writes in its own words is held by its prompt and measured by the eval, 28/30 routed right with 0 diagnoses [`triage-eval.md`]. One rule has no feature for anyone yet: editing customer details [`docs/capabilities.md`]. Buying a part is a person's click, recorded for the lead mechanic; the agent only searches [`src/lib/purchases.ts`]. Cancelling is built, for customers only: their own click, undoable for 15 minutes.

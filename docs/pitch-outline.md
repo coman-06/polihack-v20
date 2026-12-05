@@ -114,21 +114,22 @@ Validation and market each get a full slide, sized to their weight. Don't cut sl
 
 **Headline:** One table decides what the customer, the mechanic, the lead mechanic and the agent may each do, and the server enforces exactly that table.
 
-- 18 capabilities; humans get `yes`, `own` (only their own car, booking or job) or `no`. The agent gets `allowed`, `needs_approval` or `never`.
-- Shared by agent and user: seeing the board (agent sees references only) and suggesting checks to the mechanic (staff only); with a human's approval: booking a job or a diagnostic, moving appointments, re-planning, messaging customers, marking a job started, waiting for parts or done, and sending the customer an update (the mechanic confirms on a card in the chat). User only: diagnosing, reporting a disruption, buying a part (the agent only finds it and links to the ad), cancelling, approving re-plans, changing an accepted estimate, seeing or editing personal data, resetting the demo.
+- 20 capabilities; humans get `yes`, `own` (only their own car, booking or job) or `no`. The agent gets `allowed`, `needs_approval` or `never`.
+- Shared by agent and user: seeing the board (agent sees references only), suggesting checks to the mechanic (staff only) and sending WhatsApp updates (only to a customer who confirmed twice); with a human's approval: booking a job or a diagnostic, moving appointments, re-planning, messaging customers, marking a job started, waiting for parts or done, and sending the customer an update (the mechanic confirms on a card in the chat). User only: diagnosing, reporting a disruption, buying a part (the agent only finds it and links to the ad), cancelling, paying online, approving re-plans, changing an accepted estimate, seeing or editing personal data, resetting the demo.
 - The same file (`capabilities.ts`) is checked by the server and copied into [`docs/capabilities.md`](capabilities.md), the document we open at the tech demo, with how each rule is enforced. (The Capabilities page that rendered it was removed in #88.)
 
 **Speaker note:** "This is the brief's Capability Mapping: which capabilities both agent and user can exercise, which only the user, and the rights of every role, in one table that is also the code."
 
 **Covers:** Capability Mapping.
 
-### 7. Interoperability: AG-UI and A2UI (20 s)
+### 7. Interoperability: AG-UI, A2UI and MCP (20 s)
 
-**Headline:** We use two open protocols: AG-UI connects the agent to the app, and A2UI lets the agent draw real interface instead of text.
+**Headline:** We use three open protocols: AG-UI connects the agent to the app, A2UI lets the agent draw real interface instead of text, and MCP connects our WhatsApp notifier to Infobip's server.
 
 - **AG-UI** (via CopilotKit): streams the agent's messages and tool calls to the browser, so you see each step, and pauses the run on the approval card until the lead mechanic decides.
 - **A2UI:** the agent composes UI from a catalog we control (a JobCard plus basic rows, text and buttons); a button press returns to the agent as the user's choice.
-- No A2A and no MCP Apps: our two agents (front desk and workshop) never talk to each other, and our cards are our own components or A2UI from our catalog, not UI served by an MCP server (qa-bank Q4). A2A is the route to a parts supplier's agent later.
+- **MCP:** the server-side notifier agent sends WhatsApp updates through Infobip's hosted WhatsApp MCP server, using one tool (send a text message) behind our guard.
+- No A2A and no MCP Apps: our agents never talk to each other, and our cards are our own components or A2UI from our catalog, not UI served by an MCP server (qa-bank Q4). A2A is the route to a parts supplier's agent later.
 
 **Speaker note:** "AG-UI is the wire between agent and interface; A2UI is the agent's vocabulary of components, limited to the ones we allow."
 
@@ -136,9 +137,10 @@ Validation and market each get a full slide, sized to their weight. Don't cut sl
 
 ### 8. GDPR by design (20 s)
 
-**Headline:** The agent never sees a customer's name, phone, email or number plate; it works only with references like C-1042.
+**Headline:** The agent never sees a customer's name, email or number plate; it works only with references like C-1042. It sees a phone number only for WhatsApp updates the customer confirmed twice and can stop at any time.
 
 - Agent tools return job and customer references and the car's make, model and year, nothing personal.
+- The one exception: the server-side WhatsApp notifier gets the phone number for one send, after two confirmations; every message has a stop link. The chat agents never see it.
 - Customer messages are drafted as "Hello {{customer_name}}"; the server fills in the name only after the lead mechanic approves.
 - All demo data is fictional, and the database is hosted in the EU.
 
@@ -179,7 +181,7 @@ Two columns, one number each (built from [`validation.md`](validation.md) sectio
 **Headline:** A 499 RON monthly subscription for a market of about 3,200 independent Romanian workshops, starting with 240 in Cluj, and our AI costs about 2% of the price.
 
 - **Market:** TAM: 20,848 Romanian repair businesses ≈ 125M RON a year (≈€23M). SAM: ≈3,170 independent workshops with a team (2–19 people) in cities ≈ 19M RON (≈€3.6M). SOM: 90 paying workshops in 2 years, starting in Cluj ≈ 0.52M RON a year. Every line and assumption is in [`market.md`](market.md).
-- **Pricing:** Start 249, Workshop 499, Pro 899 RON a month. For comparison: AutoLeap's AI receptionist alone costs $99 a month in the US, and US shop software $179–215.
+- **Pricing:** Start 249, Workshop 499, Pro 899 RON a month, plus WhatsApp status updates as a paid add-on (_price: team lead_; free for customers, because the trade runs on WhatsApp and the phone, `research.md`). For comparison: AutoLeap's AI receptionist alone costs $99 a month in the US, and US shop software $179–215.
 - **Unit economics:** on Claude Haiku 5.5 a customer conversation costs $0.0025–0.004; a workshop with 15 jobs a day costs us ≈10 RON a month in AI, a gross margin of about 90% at 499 RON. The failsafe test passed on that same model.
 - **Go-to-market:** Cluj first, through the parts distributors' workshop networks (AD Garage has 120+ locations in Romania; Unix Auto opened its first Romanian branch in Cluj), 10 paying workshops in 6 months.
 
@@ -215,7 +217,7 @@ The agent can't do anything the capability table forbids, and the server checks 
 Many small independent workshops don't have one: Romania's 20,848 repair businesses have three people each on average (Eurostat 2024), so whoever is free answers the phone, often a mechanic between repairs. Even large US service brands with staff on the phones drop nearly 30% of service calls (Marchex), so we don't replace a person; we give the workshop a front desk that is always on, and the mechanics keep every real decision.
 
 **5. How is GDPR handled?**
-The model only ever receives references (C-1042, J-118) and make, model and year; names, phones, emails and plates stay on our server. Messages use a {{customer_name}} placeholder that the server fills in after approval, and the demo data is fictional.
+The model only ever receives references (C-1042, J-118) and make, model and year; names, emails and plates stay on our server. It sees a phone number only for WhatsApp updates the customer confirmed twice and can stop at any time: the server-side notifier gets it for one send, never the chat agents. Messages use a {{customer_name}} placeholder that the server fills in after approval, and the demo data is fictional.
 
 **6. What did you build versus use off the shelf?**
 Off the shelf: Next.js, shadcn, CopilotKit's agent runtime and its AG-UI and A2UI support, Claude, Supabase and Vercel. We built the capability table and its server enforcement, the workshop logic that validates every plan (skills, shifts, lift kinds, outages, overlaps), the agent's tools and rules, the approval flow, the A2UI JobCard and the board.
@@ -230,7 +232,7 @@ The server checks every proposed change against mechanics' skills and shifts, li
 The workshop still works by hand: the lead mechanic has every capability the agent has, without needing approval. The app falls back to the demo data so no screen is ever blank.
 
 **10. Why AG-UI and A2UI and not A2A?**
-Our two agents, the front desk and the workshop agent, serve different people and never talk to each other, so the protocols that matter are agent-to-interface ones: AG-UI for the live stream and the approval pause, A2UI for the cards the agent draws. A2A connects agents to other agents; we'd add it when the parts finder talks to a supplier's agent. MCP Apps serve UI from an MCP server in an iframe; our cards are our own components or A2UI from our catalog (qa-bank Q4).
+Our two chat agents, the front desk and the workshop agent, serve different people and never talk to each other, so the protocols that matter are agent-to-interface ones: AG-UI for the live stream and the approval pause, A2UI for the cards the agent draws. A2A connects agents to other agents; we'd add it when the parts finder talks to a supplier's agent. MCP Apps serve UI from an MCP server in an iframe; our cards are our own components or A2UI from our catalog (qa-bank Q4). We do use plain MCP: the WhatsApp notifier calls Infobip's hosted MCP server.
 
 **11. What if the lead mechanic is the one who's absent?**
 Today the re-plan waits for their approval, which is the safe failure: nothing changes without a human. The fix is a named deputy approver, which is one row in the capability table.
@@ -242,7 +244,7 @@ The workshop, per month: 249, 499 or 899 RON depending on size. US shop software
 Romania has 20,848 repair businesses (Eurostat 2024). We count as reachable only the ≈3,170 independent ones with 2–19 people in cities, about 19M RON a year at our core price; that's 0.12% of the sector's €2.85 billion turnover. The EU has 514,712 such businesses, so Romania is a test market, not the ceiling.
 
 **14. Why would a small workshop pay 499 RON a month?**
-One recovered oil change (350–750 RON in our catalog) or two diagnostic appointments pay for it. And if the phone and re-planning take a mechanic one hour a day, that's about 22 hours a month of workshop time. A pilot with a real workshop would measure the real minutes.
+One recovered oil change (350–750 RON in our catalog) or two diagnostic appointments pay for it. And if the phone and re-planning take a mechanic one hour a day, that's about 22 hours a month of workshop time. A pilot with a real workshop would measure the real minutes. WhatsApp updates are a paid add-on on top (_price: team lead_), free for the workshop's customers.
 
 **15. What does the AI cost you, and does it scale?**
 Under half a US cent per customer conversation on Claude Haiku 5.5 ($0.0025–0.004 for 15–30k input and 2k output tokens), about 10 RON a month for a workshop doing 15 jobs a day. On Opus for everything it would be up to 407 RON, which is why we tested the failsafe on Haiku and it passed.
@@ -264,11 +266,11 @@ Some claims depend on work that isn't on `main` yet. Before the deck is built, c
 - [ ] A mechanic reporting a disruption in the app (slide 5)
 - [ ] Ownership taken from the session, not from the agent's arguments (Q3); see the capability review in `docs/research.md`
 - [ ] Personal data typed into the problem description stripped before it reaches the model (slide 8, Q5); flagged as the biggest GDPR gap in `docs/research.md`
-- [x] MCP Apps shipped or not (slide 7): not used, and not claimed (qa-bank Q4)
+- [x] MCP Apps shipped or not (slide 7): not used, and not claimed (qa-bank Q4). Plain MCP is used, for WhatsApp (#185)
 - [ ] The Supabase project's region is the EU (slide 8)
 - [ ] The fallback to demo data when the AI call fails (Q9)
 - [ ] Team names and contributions for the team slide (slide 13 of the deck; each member explains their own part, Art. 6.2)
 - [ ] The research numbers are US data (Marchex); say "in the US" out loud on slide 1
-- [ ] No `_to fill_` left on a slide (no interviews or survey: team lead's decision, Sat Dec 5)
+- [ ] No `_to fill_` left on a slide (no interviews or survey, Sat Dec 5)
 - [ ] The triage eval re-run on the deployed commit after the prompt changes in `e8c3d61`, and slide 9 updated if the numbers moved
 - [ ] The activity log cleared of the rows the triage eval wrote for C-1006 (the **Reset demo data** button clears them), if the feed is on screen in the demo
