@@ -10,6 +10,7 @@ import { shortDay } from "@/components/board/model";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useWaitingCard } from "@/components/waiting-card";
 
 interface ProposalView {
   id: string;
@@ -51,6 +52,7 @@ function ApprovalCard({
     respondRef.current = respond;
   });
   const toldAgent = useRef(false);
+  useWaitingCard(!!respond && !needsLead);
 
   useEffect(() => {
     let alive = true;

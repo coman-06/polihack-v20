@@ -7,6 +7,7 @@ import { AlertTriangle, CalendarCheck, CalendarClock, Check, CheckCircle2, Loade
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { CATALOG, priceLabel } from "@/lib/catalog";
+import { useWaitingCard } from "@/components/waiting-card";
 
 // The customer-facing agent's browser tools and tool-call renderings, shared by
 // /assistant and /my-car. Bookings and moves happen ONLY through the customer's
@@ -43,6 +44,7 @@ function SlotPicker({
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  useWaitingCard(!!respond && !done);
   const [undo, setUndo] = useState<Undo | null>(null);
   const doneRef = useRef<HTMLParagraphElement>(null);
   const chosen = slots.find((s) => slotKey(s) === selected) ?? null;
