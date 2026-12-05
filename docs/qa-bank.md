@@ -1,6 +1,6 @@
 # Q&A bank: the 24 hardest judge questions
 
-Issue #64. For Sunday's two Q&A rounds: 1:30 after the tech demo (14:05) and 2:00 after the pitch (17:30). Drill these on Saturday. Issue #95 added questions 11 (mistakes and undo) and 12 (is the parts search scraping?) and updated what is now 17 (what next) now that the parts search is built. Issue #130 added question 13 (suggestions to the mechanic are not a diagnosis).
+Issue #64. For Sunday's two Q&A rounds: 1:30 after the tech demo (14:05) and 2:00 after the pitch (17:30). Drill these on Saturday. Issue #95 added questions 11 (mistakes and undo) and 12 (is the parts search scraping?) and updated what is now 17 (what next) now that the parts search is built. Issue #130 added question 13 (suggestions to the mechanic are not a diagnosis). Issue #164 folded "why not an OLX MCP server?" into 12, added who buys a part, and the Undo after a reload in 11.
 
 **How to use it:**
 - **Sources:** each answer is at most two sentences, with its source in brackets, as in [`pitch-deck.md`](pitch-deck.md). Drop the brackets when you speak.
@@ -9,7 +9,7 @@ Issue #64. For Sunday's two Q&A rounds: 1:30 after the tech demo (14:05) and 2:0
 
 **Grouping:** by judging criterion, weighted as in [`brief.md`](brief.md): technical 50% (13 questions), pitch 25% (4), validation 12.5% (3), market 12.5% (4, with the competition).
 
-**Length:** the 24 answers come to about 924 spoken words, about 6:10 at 150 words a minute, counting only the answer lines without the brackets and **Show:** lines. Nobody has read them aloud with a stopwatch yet.
+**Length:** the 24 answers come to about 1,005 spoken words, about 6:40 at 150 words a minute, counting only the answer lines (with 12's "Who buys the part?") without the brackets and **Show:** lines. Nobody has read them aloud with a stopwatch yet.
 
 ## Technical (50%)
 
@@ -26,7 +26,7 @@ The model gets references like C-1042 and the car, never names, phones, emails o
 **Show:** the Agent's view on `/workshop` (Show raw data); [`docs/how-it-works.md`](how-it-works.md) §7.
 
 **4. Why not A2A or MCP?** (A2A also in demo-script Q5)
-Our two agents never talk to each other, so A2A would add a hop for nothing [`README.md`, Interoperability]. MCP Apps was only an option; we shipped AG-UI and A2UI [`brief.md`, Decisions].
+Our two agents never talk to each other, so A2A would add a hop for nothing [`README.md`, Interoperability]. MCP Apps was only an option; we shipped AG-UI and A2UI [`brief.md`, Decisions]. For an OLX MCP server, see 12.
 **Show:** [`docs/how-it-works.md`](how-it-works.md) §3.
 
 **5. What happens when the API is down?**
@@ -52,10 +52,11 @@ It reaches the model as typed: our known GDPR limit [`README.md`, GDPR by design
 
 **11. What if the agent makes a mistake?**
 It can't change anything alone: every re-plan waits for the lead's approval, and an applied one can be undone with one click, which puts the board back, withdraws the messages not yet sent and sends a correction to customers already told [`src/lib/workshop.ts`, `undoProposal`]. What can't be undone: a message that already went out (it gets a correction instead), a re-plan whose jobs have moved again since (the server refuses and names them), and a customer's booking, move or cancel after 15 minutes [same; `src/lib/undo-token.ts`].
-**Show:** the **Undo** button under "Applied" in the workshop chat, or on the board's "What changed" strip.
+**Show:** the **Undo** button under "Applied" in the workshop chat, or on the board's "What changed" strip, which comes back after a reload for 30 minutes [`src/components/board/change-strip.tsx`, `RestoredChangeStrip`].
 
-**12. Isn't searching OLX scraping?**
-No: the parts card shows web search results and links out to the ad; we never copy listings or buy anything, and we keep only the title, price and link, with sellers' contact details removed [`src/lib/parts.ts`; `src/lib/ai.ts`]. The search receives only the part and the car's make, model and year, never a customer or a plate [same].
+**12. Isn't searching OLX scraping? Why not connect an OLX MCP server?** (MCP also in 4)
+No: we search the web index limited to olx.ro, publi24.ro and autovit.ro and link to the ad, keeping only the title, price and link, with sellers' contact details removed; the search gets only the part and the car's make, model and year [`src/lib/parts.ts`; `src/lib/ai.ts`]. An MCP server wouldn't help: OLX's only official API manages your own adverts and can't search others', the community OLX servers scrape the pages or call the internal API that olx.ro's `robots.txt` disallows (`Disallow: /api/`) and mostly run only on a laptop, and Publi24 and Autovit have none for parts [`research.md`, OLX, Publi24 and Autovit].
+**Who buys the part?** The mechanic: one click on **Buy on OLX** opens the ad and records the choice for the lead mechanic under Purchases in Activity; they buy on the seller's site. The agent never buys: `part.order` is "never" for it [`src/lib/capabilities.ts`; `src/lib/purchases.ts`].
 **Show:** the parts card: `Find front shock absorbers for J-110.` in the workshop chat.
 
 **13. You say the AI never diagnoses, so why does it suggest causes to the mechanic?**
@@ -75,7 +76,7 @@ It can't do anything risky alone: it never diagnoses, cancels or approves, and e
 Yes: Allo's AI receptionist has "never diagnose" in its example setup, which each shop writes for itself [`market.md` §4]. Ours is built in for every workshop (no diagnosis tool, prices only from the catalog) and measured at 0 diagnoses in 30 messages, inside a front desk that also re-plans the day [`pitch-deck.md` slide 11].
 
 **17. What would you build next?**
-The parts finder the judges suggested is built: our stock plus second-hand ads on OLX, Publi24 and Autovit, on a card in the workshop chat [`src/lib/parts.ts`]. The mechanic buys on the seller's site with the card's Buy button, and the purchase is recorded for the lead mechanic under Purchases in Activity [`src/lib/purchases.ts`]. The agent never buys. Ordering through a partner is next, and Ovoko Pro is the first one we'd approach [`market.md` §5].
+The parts finder the judges suggested is built: our stock plus second-hand ads on OLX, Publi24 and Autovit, on a card in the workshop chat [`src/lib/parts.ts`]. The mechanic buys on the seller's site with the card's Buy button, and the purchase is recorded for the lead mechanic under Purchases in Activity [`src/lib/purchases.ts`]. The agent never buys [`src/lib/capabilities.ts`, `part.order`]. Ordering through a partner is next, and Ovoko Pro is the first one we'd approach [`market.md` §5].
 
 ## Validation (12.5%)
 

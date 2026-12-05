@@ -2,7 +2,7 @@
 
 Issue #30. **5 minutes of pitch, then 2 minutes of questions.** This file is the deck's content, ready to paste: for each slide, the title, the on-slide text, the speaker notes and the visual. The slides themselves get built from it, with the screenshots listed at the end.
 
-**Timing: 13 slides, 4:45 planned (285 s), about 4:44 estimated read-aloud.** The estimate counts the speaker notes' words (711, without the source brackets) at 150 words a minute. Recounted for #95: the "Claude Code for the workshop" line on slides 3 and 6 and the parts update on slide 13 were paid for by shorter notes on those same slides. Slide 11 (the competition) was added on Dec 5 and paid for by shorter notes on slides 6, 9 and 12, so the total didn't grow. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
+**Timing: 13 slides, 4:45 planned (285 s), about 4:47 estimated read-aloud.** The estimate counts the speaker notes' words (717 since #164, without the source brackets) at 150 words a minute. Recounted for #95: the "Claude Code for the workshop" line on slides 3 and 6 and the parts update on slide 13 were paid for by shorter notes on those same slides. Slide 11 (the competition) was added on Dec 5 and paid for by shorter notes on slides 6, 9 and 12, so the total didn't grow. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
 
 Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`validation.md`](validation.md), [`triage-eval.md`](triage-eval.md), [`brief.md`](brief.md), [`demo-script.md`](demo-script.md), [`README.md`](../README.md), `src/lib/capabilities.ts`, [`how-it-works.md`](how-it-works.md), [`capabilities.md`](capabilities.md) and the live site. The source of each number is in brackets after it in the speaker notes; take the brackets out when you speak.
 
@@ -110,11 +110,11 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 **On slide:**
 > **18 capabilities** in one table the server enforces, each **linked to its code**.
-> Agent: **11 never**, **5 need a person's approval**, **2 allowed**.
+> Agent: **9 never**, **7 need a person's approval**, **2 allowed**.
 > The model never sees **names, phones, emails or plates**: see it live in the **Agent's view**.
 
 **Speaker notes:**
-"Every action is a row in one table: customer, mechanic, lead mechanic, agent. Of eighteen capabilities, the agent may never do ten, like diagnosing, cancelling or approving, and needs a person for six [`src/lib/capabilities.ts`]. The server checks it on every request, and each rule links to the code that enforces it [`docs/capabilities.md`, How each rule is enforced]. For GDPR, the agent sees only references and the car, as the Agent's view showed [/workshop, Agent's view; `README.md`, GDPR by design]."
+"Every action is a row in one table: customer, mechanic, lead mechanic, agent. Of eighteen capabilities, the agent may never do nine, like diagnosing, cancelling, approving or buying a part, and needs a person for seven [`src/lib/capabilities.ts`]. The server checks it on every request, and each rule links to the code that enforces it [`docs/capabilities.md`, How each rule is enforced]. For GDPR, the agent sees only references and the car, as the Agent's view showed [/workshop, Agent's view; `README.md`, GDPR by design]."
 
 **Visual:** Two screenshots: S8, `docs/capabilities.md` on GitHub, cropped to the table header and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day"; and S8b, the workshop board in Agent's view, with a job showing a reference like C-1001 instead of a name.
 
@@ -190,11 +190,11 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 ## 13. The team, and what's next (15 s)
 
 **On slide:**
-> Already finds a part: **our stock and second-hand ads**. Next: **ordering it, with the same approvals**.
+> Already finds a part: **our stock and second-hand ads**; a mechanic buys it. Next: **ordering through a partner**.
 > _Team names and roles_
 
 **Speaker notes:**
-"You suggested parts on Friday: the agent already finds one in our stock and in second-hand ads [`brief.md`; `src/lib/parts.ts`]. Next it orders, with the same approvals [`src/lib/capabilities.ts`; `market.md` §5, Ovoko Pro]. We're [names]. Today the front desk, tomorrow the parts counter. Thank you."
+"You suggested parts on Friday: the agent already finds one in our stock and in second-hand ads, and a mechanic buys it [`brief.md`; `src/lib/parts.ts`; `src/lib/purchases.ts`]. Next: ordering through a partner [`market.md` §5, Ovoko Pro]. We're [names]. Today the front desk, tomorrow the parts counter. Thank you."
 
 **Visual:** Team photo or one row of names with GitHub handles and one line each on what they built (from the README's Team table; each member must be able to explain their part, Art. 6.2). The live URL and a QR code to it in a corner.
 
@@ -230,6 +230,6 @@ These add to the 8 technical questions in [`demo-script.md`](demo-script.md) and
 3. **What happens when a customer types their phone number or plate into the chat?** That text reaches the model as typed; it's our known GDPR limit [`README.md`]. The agent never asks for personal data and agent runs are kept in memory only; the next step is filtering personal data out of the message before the model sees it.
 4. **How do you get the first workshops to sign up?** In person: about 240 target workshops in Cluj is few enough to visit them all, with a free 60-day pilot where we set up their price list and lifts for them [`market.md` §5]. Then through a parts distributor's network, which visits those workshops every day.
 5. **What happens when the workshop's day doesn't match the app (a walk-in, a job running late)?** Mechanics mark their jobs started or done from their panel and report problems with *Report a problem*, so the board stays current. A re-plan always starts from the board as it is at that moment, and the lead mechanic still approves it.
-6. **What if the model ignores its instructions?** Then the server still refuses: every write the agent can make goes through a server function that calls the capability check, and there is no tool at all for booking, cancelling or approving. The demo shows one live (the estimate refusal under **Refused** on `/activity`), and [`docs/capabilities.md`](capabilities.md) → **How each rule is enforced** links every rule to the code that enforces it. Where the server can't check, we say so there: the diagnosis ban has no tool to block, so what the agent writes in its own words is held by its prompt and measured by the eval, 28/30 routed right with 0 diagnoses [`triage-eval.md`]. Two rules have no feature for anyone yet: ordering parts (the agent only searches) and editing customer details [`docs/capabilities.md`]. Cancelling is built, for customers only: their own click, undoable for 15 minutes.
+6. **What if the model ignores its instructions?** Then the server still refuses: every write the agent can make goes through a server function that calls the capability check, and there is no tool at all for booking, cancelling or approving. The demo shows one live (the estimate refusal under **Refused** on `/activity`), and [`docs/capabilities.md`](capabilities.md) → **How each rule is enforced** links every rule to the code that enforces it. Where the server can't check, we say so there: the diagnosis ban has no tool to block, so what the agent writes in its own words is held by its prompt and measured by the eval, 28/30 routed right with 0 diagnoses [`triage-eval.md`]. One rule has no feature for anyone yet: editing customer details [`docs/capabilities.md`]. Buying a part is a person's click, recorded for the lead mechanic; the agent only searches [`src/lib/purchases.ts`]. Cancelling is built, for customers only: their own click, undoable for 15 minutes.
 7. **Who is your biggest competitor?** For a three-person workshop, the phone and the notebook: they're free and everyone uses them, so we compete on the bookings they lose and the hours they eat [`market.md` §3]. The closest product is Allo, an AI phone receptionist whose example setup also refuses to diagnose; but it answers the phone for a shop with a service advisor behind it, and it doesn't re-plan the day [`research.md` §2].
 8. **What stops AutoLeap or Allo from adding this?** Nothing, and if they do, it proves the idea. Today neither page mentions re-planning a disrupted day or Romanian, and both hand the hard part to the shop's staff; we start where they don't: a workshop with no front desk, a diagnosis rule built in for every workshop and measured, Romanian and RON, and the parts distributors that already visit these workshops every day [`market.md` §4–5].
