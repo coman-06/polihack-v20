@@ -47,10 +47,8 @@ export function BoardError({ message, onRetry }: { message: string; onRetry: () 
       <TriangleAlert className="size-8 text-destructive" />
       <div>
         <p className="font-medium">The board couldn&apos;t load</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          We couldn&apos;t reach the workshop plan. Check the connection and try again.
-        </p>
-        <p className="mt-1 font-mono text-xs text-muted-foreground/80">{message}</p>
+        {/* `message` is already a friendly sentence (see failures.ts), never the server's raw text. */}
+        <p className="mt-1 text-sm text-muted-foreground">{message} Try again in a moment.</p>
       </div>
       <Button variant="outline" size="sm" onClick={onRetry}>
         <RotateCw data-icon="inline-start" />

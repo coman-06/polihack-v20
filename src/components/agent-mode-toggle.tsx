@@ -29,6 +29,15 @@ export function AgentModeToggle() {
       ? `${COOKIE}=scripted; path=/; max-age=${60 * 60 * 24}; samesite=lax`
       : `${COOKIE}=; path=/; max-age=0; samesite=lax`;
     listeners.forEach((l) => l());
+    // Writing a cookie can't hang, but a browser that blocks cookies drops it silently:
+    // then the switch hasn't moved, so say why instead of pretending it worked.
+    if (readOn() !== next) {
+      toast.error("The switch didn't change", {
+        id: "agent-mode",
+        description: "This browser blocks cookies for the site, so the chat stays as it was. Allow cookies and try again.",
+      });
+      return;
+    }
     toast(next ? "Scripted fallback on" : "AI agent back on", {
       id: "agent-mode",
       description: next

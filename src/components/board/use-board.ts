@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { FriendlyError, SignedOutError, asFriendly, httpFailure } from "./failures";
 import type { ViewPlan } from "./model";
 
 const POLL_MS = 4000;
@@ -21,14 +22,15 @@ async function loadSample(name: SampleName): Promise<ViewPlan> {
   return mod.default as ViewPlan;
 }
 
-/** The board API answered 401: the staff session has ended. */
-class SignedOutError extends Error {}
-
+/** Throws a SignedOutError (401) or a FriendlyError: never the server's raw text. */
 async function fetchBoard(source: BoardSource): Promise<ViewPlan> {
-  const r = await fetch(SOURCE_URL[source], { cache: "no-store" });
-  if (r.status === 401) throw new SignedOutError("Signed out");
+  const r = await fetch(SOURCE_URL[source], { cache: "no-store" }).catch((e) => {
+    throw asFriendly(e);
+  });
+  if (r.status === 401) throw new SignedOutError();
+  if (!r.ok) throw new FriendlyError(httpFailure(r.status));
   const body = await r.json().catch(() => null);
-  if (!r.ok || !body || !Array.isArray(body.jobs)) throw new Error(body?.error ?? `HTTP ${r.status}`);
+  if (!body || !Array.isArray(body.jobs)) throw new FriendlyError("The workshop server sent an unreadable plan.");
   return body as ViewPlan;
 }
 
@@ -44,6 +46,8 @@ export function useBoard(onBeforeChange: (prev: ViewPlan | null, next: ViewPlan)
   const [signedOut, setSignedOut] = useState(false);
   const [sample, setSample] = useState<SampleName | null>(null);
   const [attempt, setAttempt] = useState(0);
+  /** When a poll fails after a good one: the time of the plan still on screen. */
+  const [staleSince, setStaleSince] = useState<Date | null>(null);
 
   // Switching the view is not a change: drop the plan (the board shows its loading state)
   // and draw the other view from scratch, without the move animation or "What changed".
@@ -53,9 +57,13 @@ export function useBoard(onBeforeChange: (prev: ViewPlan | null, next: ViewPlan)
     setPlan(null);
     setError(null);
     setSignedOut(false);
+    setStaleSince(null);
   }
   const sourceRef = useRef(source);
   const quiet = useRef(false);
+  /** The last poll failed: the next good plan is a recovery, not a change. */
+  const failing = useRef(false);
+  const lastOkAt = useRef<Date | null>(null);
 
   const planRef = useRef<ViewPlan | null>(null);
   const sigRef = useRef("");
@@ -67,9 +75,11 @@ export function useBoard(onBeforeChange: (prev: ViewPlan | null, next: ViewPlan)
 
   const show = useCallback((next: ViewPlan) => {
     const sig = JSON.stringify(next);
+    // Taken before the check below, so an unchanged plan also uses up the quiet turn.
+    const silent = quiet.current;
+    quiet.current = false;
     if (sig === sigRef.current) return; // nothing changed: no re-render, no animation
-    if (quiet.current) quiet.current = false;
-    else beforeChange.current(planRef.current, next);
+    if (!silent) beforeChange.current(planRef.current, next);
     sigRef.current = sig;
     planRef.current = next;
     setPlan(next);
@@ -82,13 +92,21 @@ export function useBoard(onBeforeChange: (prev: ViewPlan | null, next: ViewPlan)
       planRef.current = null;
       sigRef.current = "";
       quiet.current = true;
+      failing.current = false;
+      lastOkAt.current = null;
     }
     const load = async () => {
       if (sampleRef.current) return; // on sample data, only the sample switch changes the plan
       try {
         const next = await fetchBoard(source);
         if (!alive) return;
+        // Back after failed polls: whatever changed meanwhile is drawn quietly, without
+        // the move animation or "What changed" (the lead didn't see it happen).
+        if (failing.current) quiet.current = true;
+        failing.current = false;
         show(next);
+        lastOkAt.current = new Date();
+        setStaleSince(null);
         setError(null);
         setSignedOut(false);
       } catch (e) {
@@ -99,8 +117,11 @@ export function useBoard(onBeforeChange: (prev: ViewPlan | null, next: ViewPlan)
           show(await loadSample("before"));
           return;
         }
+        failing.current = true;
+        // Keep the last plan on screen and say how old it is.
+        if (planRef.current) setStaleSince(lastOkAt.current);
         setSignedOut(e instanceof SignedOutError);
-        setError(e instanceof Error ? e.message : String(e));
+        setError(asFriendly(e).message);
       }
     };
     load();
@@ -125,5 +146,5 @@ export function useBoard(onBeforeChange: (prev: ViewPlan | null, next: ViewPlan)
     [show],
   );
 
-  return { plan, error, signedOut, retry, sample, switchSample };
+  return { plan, error, signedOut, staleSince, retry, sample, switchSample };
 }

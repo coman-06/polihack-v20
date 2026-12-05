@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { ToolCallStatus, useHumanInTheLoop } from "@copilotkit/react-core/v2";
 import { z } from "zod";
-import { ArrowRight, Ban, Check, CheckCircle2, ChevronRight, ClipboardCheck, Loader2, MessageSquareText, TriangleAlert } from "lucide-react";
+import { ArrowRight, Ban, Check, CheckCircle2, ChevronRight, ClipboardCheck, Loader2, MessageSquareText, RotateCw, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { FriendlyError, OFFLINE, asFriendly, httpFailure } from "@/components/board/failures";
 import { shortDay } from "@/components/board/model";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,29 +36,60 @@ function ApprovalCard({
   respond?: (result: unknown) => Promise<void>;
 }) {
   const [proposal, setProposal] = useState<ProposalView | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  /** Loading the proposal failed: shown instead of the card, with a retry. */
+  const [loadError, setLoadError] = useState<string | null>(null);
+  /** Saving Approve/Reject failed: shown on the card, the buttons stay usable. */
+  const [decideError, setDecideError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    let alive = true;
     fetch(`/api/proposals/${proposalId}`)
-      .then(async (r) => (r.ok ? r.json() : Promise.reject((await r.json()).error)))
-      .then(setProposal)
-      .catch((e) => setError(String(e)));
-  }, [proposalId]);
+      .then(async (r) => {
+        if (!r.ok) throw new FriendlyError(r.status === 404 ? "This proposal no longer exists." : httpFailure(r.status));
+        const body = await r.json().catch(() => null);
+        if (!body || !Array.isArray(body.changes)) throw new FriendlyError("The workshop server sent an unreadable proposal.");
+        return body as ProposalView;
+      })
+      .then((p) => {
+        if (!alive) return;
+        setProposal(p);
+        setLoadError(null);
+      })
+      .catch((e) => alive && setLoadError(asFriendly(e).message));
+    return () => {
+      alive = false;
+    };
+  }, [proposalId, attempt]);
 
   async function decide(approve: boolean) {
     setBusy(true);
-    const res = await fetch(`/api/proposals/${proposalId}/decision`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ approve, rejectedChangeIds: [...excluded] }),
-    });
-    const body = await res.json();
-    setBusy(false);
-    if (!res.ok) {
-      setError(body.error ?? "The decision could not be saved.");
+    setDecideError(null);
+    try {
+      const res = await fetch(`/api/proposals/${proposalId}/decision`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ approve, rejectedChangeIds: [...excluded] }),
+      });
+      if (!res.ok) {
+        // Nothing was decided: say so, keep the buttons, and tell the agent nothing.
+        const body = await res.json().catch(() => null);
+        setDecideError(
+          res.status >= 500
+            ? "The workshop server couldn't save your decision, so nothing changed. Try again."
+            : res.status === 401
+              ? "You've been signed out, so nothing was decided. Sign in again."
+              : readableRefusal(body?.error) ?? `${httpFailure(res.status)} Nothing was decided.`,
+        );
+        return;
+      }
+    } catch {
+      setDecideError(`${OFFLINE} Nothing was decided; try again.`);
       return;
+    } finally {
+      setBusy(false);
     }
     await respond?.({
       decision: approve ? "approved" : "rejected",
@@ -66,12 +98,27 @@ function ApprovalCard({
     });
   }
 
-  if (error)
+  if (loadError)
     return (
-      <p role="alert" className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-400">
-        <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <span>Couldn&apos;t load the proposal: {error}</span>
-      </p>
+      <div role="alert" className="flex flex-wrap items-start gap-x-2 gap-y-2 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-sm">
+        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-red-700 dark:text-red-400" aria-hidden />
+        <p className="min-w-0 flex-1">
+          <span className="font-medium text-red-700 dark:text-red-400">Couldn&apos;t load the new plan.</span>{" "}
+          <span className="text-muted-foreground">{loadError} Nothing has been decided.</span>
+        </p>
+        <Button
+          size="sm"
+          variant="outline"
+          className="max-sm:h-11"
+          onClick={() => {
+            setLoadError(null);
+            setAttempt((n) => n + 1);
+          }}
+        >
+          <RotateCw data-icon="inline-start" aria-hidden />
+          Try again
+        </Button>
+      </div>
     );
   if (!proposal) return <ApprovalSkeleton />;
 
@@ -168,6 +215,13 @@ function ApprovalCard({
         })}
       </ul>
 
+      {decideError && (
+        // Explicit reds, as on the outage badge: CopilotKit redefines --destructive in the sidebar.
+        <p role="alert" className="flex items-start gap-2 border-t border-red-500/30 bg-red-500/5 px-3.5 py-2 text-sm text-red-700 dark:text-red-400">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>{decideError}</span>
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-2 border-t bg-muted/30 px-3.5 py-2.5">
         {respond ? (
           <>
@@ -194,6 +248,15 @@ function ApprovalCard({
       </div>
     </div>
   );
+}
+
+/**
+ * The decision route answers 403 for any failure, database errors included, so only
+ * show its text when it's one of the refusals written for people.
+ */
+function readableRefusal(error: unknown): string | null {
+  if (typeof error !== "string") return null;
+  return /^(A .+ may not:|The agent may never:|Proposal is already )/.test(error) ? error : null;
 }
 
 function ApprovalSkeleton() {
