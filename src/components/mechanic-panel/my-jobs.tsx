@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Clock, Loader2, PackageOpen, Play, Wrench } from "lucide-react";
+import { ArrowRightLeft, CalendarX2, Check, Clock, Loader2, PackageOpen, Play, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,9 +19,15 @@ const STATUS_TONE: Record<string, string> = {
 export function MyJobsList({
   jobs,
   onStatus,
+  movedIds,
+  stuckIds,
 }: {
   jobs: BoardJob[];
   onStatus: (jobId: string, status: JobStatus) => Promise<string | null>;
+  /** Moved by the last re-plan: marked "Moved" while its notice shows. */
+  movedIds?: Set<string>;
+  /** On a lift that's out of service today. */
+  stuckIds?: Set<string>;
 }) {
   if (jobs.length === 0) {
     return (
@@ -37,13 +43,23 @@ export function MyJobsList({
   return (
     <ul className="@container max-h-64 divide-y overflow-y-auto overscroll-contain" aria-label="My jobs today">
       {jobs.map((j) => (
-        <JobRow key={j.id} job={j} onStatus={onStatus} />
+        <JobRow key={j.id} job={j} onStatus={onStatus} moved={movedIds?.has(j.id)} stuck={stuckIds?.has(j.id)} />
       ))}
     </ul>
   );
 }
 
-function JobRow({ job, onStatus }: { job: BoardJob; onStatus: (jobId: string, status: JobStatus) => Promise<string | null> }) {
+function JobRow({
+  job,
+  onStatus,
+  moved,
+  stuck,
+}: {
+  job: BoardJob;
+  onStatus: (jobId: string, status: JobStatus) => Promise<string | null>;
+  moved?: boolean;
+  stuck?: boolean;
+}) {
   const [pending, setPending] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const action: { next: JobStatus; label: string; icon: typeof Play } | null =
@@ -94,6 +110,19 @@ function JobRow({ job, onStatus }: { job: BoardJob; onStatus: (jobId: string, st
         >
           {statusLabel(job.status)}
         </span>
+        {/* Icon and word, like the board's job blocks: not colour alone. */}
+        {moved && (
+          <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-amber-700 px-2.5 text-xs font-semibold text-white dark:bg-amber-400 dark:text-amber-950">
+            <ArrowRightLeft className="size-3.5" aria-hidden />
+            Moved
+          </span>
+        )}
+        {stuck && (
+          <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-red-700 px-2.5 text-xs font-semibold text-white dark:bg-red-400 dark:text-red-950">
+            <CalendarX2 className="size-3.5" aria-hidden />
+            Needs a new time
+          </span>
+        )}
         {/* Sized to its label on phones, so time, status and the button share one line. */}
         <div className="ml-auto shrink-0 text-right @xl:w-24">
           {action && Icon && (
