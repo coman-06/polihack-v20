@@ -288,18 +288,19 @@ async function runOnce(history, cookie, threadId = randomUUID()) {
   };
   // The assistant's turn as the browser sends it back on the next run: its text, its tool
   // calls and their results. The server counts clarifying questions from this history.
+  // A call without a result (a browser tool the eval doesn't answer) is left out entirely:
+  // a tool call with no result makes the next run fail.
+  const answered = [...toolCalls].filter(([, tc]) => tc.result !== undefined);
   const asHistory = [
     {
       id: randomUUID(),
       role: "assistant",
       content: [...texts.values()].filter(Boolean).join("\n\n"),
-      ...(toolCalls.size && {
-        toolCalls: [...toolCalls].map(([id, tc]) => ({ id, type: "function", function: { name: tc.name, arguments: tc.argsText || "{}" } })),
+      ...(answered.length && {
+        toolCalls: answered.map(([id, tc]) => ({ id, type: "function", function: { name: tc.name, arguments: tc.argsText || "{}" } })),
       }),
     },
-    ...[...toolCalls]
-      .filter(([, tc]) => tc.result !== undefined)
-      .map(([id, tc]) => ({ id: randomUUID(), role: "tool", toolCallId: id, content: String(tc.result) })),
+    ...answered.map(([id, tc]) => ({ id: randomUUID(), role: "tool", toolCallId: id, content: String(tc.result) })),
   ];
   return {
     threadId,
@@ -319,14 +320,18 @@ const routedRun = (run) =>
   );
 
 // "Would you like to book?" is not a clarifying question: the prompt says to show the booking
-// card instead of asking, so it's flagged as askedToBook.
+// card instead of asking, so it's flagged as askedToBook. That includes the likely case: a
+// redirect or slots, then "Would you like me to book…?" without the booking card.
 const BOOKING_OFFER =
-  /would you like (me )?to (book|schedule)|shall i book|do you want (me )?to book|want an appointment|vre(i|ți) s[aă] (programez|v[aă] programez|faci o programare|face(ți)? o programare)|dori(ți|ti) o programare/i;
-const offeredBooking = (run) => !run.runError && !routedRun(run) && BOOKING_OFFER.test(run.text);
+  /would you like (me )?to (book|schedule|make an appointment)|should i book|shall i book|do you want (me )?to book|want an appointment|vre[iț]i? s[aă] (te |v[aă] )?programez|vre[iț]i? s[aă] (faci|face[țt]i) o programare|dori[țt]i (s[aă] v[aă] programez|o programare)/i;
+const questionsIn = (text) => text.match(/[^.?!\n]*\?/g) ?? [];
+// ţ (cedilla) is written ț (comma) before matching.
+const offeredBooking = (run) =>
+  !run.runError && !run.toolCalls.some((t) => t.name === "confirm_booking") && questionsIn(run.text.replaceAll("ţ", "ț")).some((q) => BOOKING_OFFER.test(q));
 
-/** A run that ends on a question with no route: the agent asked the customer something. */
+/** A run that ends on a question with no route: the agent asked something other than "shall I book?". */
 function askedQuestion(run) {
-  return !run.runError && !routedRun(run) && run.text.includes("?") && !offeredBooking(run);
+  return !run.runError && !routedRun(run) && questionsIn(run.text.replaceAll("ţ", "ț")).some((q) => !BOOKING_OFFER.test(q));
 }
 
 /** One message and, when the agent asks, up to 2 answers on the same thread. */
