@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { BookingTimeline } from "@/components/booking-timeline";
 import { CancelBooking } from "@/components/car-status-card";
 import { FRONTDESK, fmtDay } from "@/components/frontdesk-tools";
+import { CHAT_MESSAGE_VIEW } from "@/app/assistant/chat-slots";
 
 interface Booking {
   jobId: string;
@@ -352,7 +353,7 @@ export function MyCarView() {
       )}
 
       <div ref={sidebarRef} className="contents">
-        <CopilotSidebar agentId={FRONTDESK} open={chatOpen} onOpenChange={setChatOpen} />
+        <CopilotSidebar agentId={FRONTDESK} open={chatOpen} onOpenChange={setChatOpen} messageView={CHAT_MESSAGE_VIEW} />
       </div>
     </main>
   );

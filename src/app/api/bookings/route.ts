@@ -18,6 +18,27 @@ const Body = z.object({
   symptoms: z.string().max(600).optional(),
 });
 
+/**
+ * The job's title on the board, My car and the status card: "Diagnostic: " and the problem in the
+ * customer's words, tidied. A closing question ("what is it?", "ce poate fi?") is dropped, the first
+ * letter is capitalised and it is cut at a word near 110 characters. The brief reads the symptoms back
+ * from after the prefix, so the prefix stays.
+ */
+function diagnosticTitle(symptoms: string | undefined) {
+  if (!symptoms || containsPersonalData(symptoms)) return "Diagnostic: customer request (details withheld)";
+  let text = symptoms.replace(/\s+/g, " ").trim();
+  // A short question that ends the text as its own sentence (after a dot, colon or dash) adds
+  // nothing for the mechanic. After a comma it is the symptom itself: "When I brake, why does it squeal?"
+  // Punctuation must be followed by a space and a hyphen preceded by one, so "check-engine light?"
+  // and "2.5 thousand rpm?" are not cut at the hyphen or the decimal point.
+  const parts = text.match(/^(.*\S)\s*(?:[.;:!?]+\s+|\s+[–—-]+\s*|[–—]+\s*)([^,.;:!?–—-]+\?+)\s*$/u);
+  if (parts && parts[2].trim().split(/\s+/).length <= 6) text = parts[1];
+  text = text.replace(/[\s,.;:–—-]+$/u, "");
+  if (text.length > 110) text = `${text.slice(0, 110).replace(/\s+\S*$/u, "")}…`;
+  if (!text) return "Diagnostic: customer request";
+  return `Diagnostic: ${text[0].toLocaleUpperCase("ro-RO")}${text.slice(1)}`;
+}
+
 // A customer confirms a booking with their own click. The agent cannot call this:
 // it has no booking tool, and this route only accepts a signed-in customer's session.
 export async function POST(request: Request) {
@@ -55,9 +76,7 @@ export async function POST(request: Request) {
     id: jobId,
     vehicle_id: vehicleId,
     // Agents read job descriptions, so customer text with personal data is never stored there.
-    work: isDiag
-      ? `Diagnostic: ${symptoms && !containsPersonalData(symptoms) ? symptoms.slice(0, 160) : "customer request (details withheld)"}`
-      : entry.name,
+    work: isDiag ? diagnosticTitle(symptoms) : entry.name,
     skill: entry.skill,
     needs_lift_kind: entry.needsLiftKind,
     duration_min: entry.durationMin,

@@ -580,6 +580,20 @@ export async function applyProposal(id: string): Promise<ApplyResult> {
     if (e6) return { ok: false, reason: "Could not read the board, so nothing changed. Try apply_proposal again." };
     if (!still) return { ok: false, reason: `${payload.endOutage.liftId}'s outage was already ended, so there is nothing to apply. Check the board.` };
   }
+  // A second plan for the same outage (an options card after the first re-plan) must not record it again:
+  // two identical rows would leave the lift out of service after "Lift 2 is fixed" ends one of them.
+  let outageAlreadyRecorded = false;
+  if (outage) {
+    const { data: cover, error: e7 } = await db()
+      .from("lift_outages")
+      .select("id")
+      .eq("lift_id", outage.liftId)
+      .lte("from_day", today())
+      .gte("until_day", outage.untilDay)
+      .limit(1);
+    if (e7) return { ok: false, reason: "Could not read the board, so nothing changed. Try apply_proposal again." };
+    outageAlreadyRecorded = Boolean(cover?.length);
+  }
   const changes: ChangeInput[] = approved.map((r) => ({
     jobId: r.job_id, day: r.new_day, start: r.new_start.slice(0, 5), liftId: r.new_lift_id, mechanicId: r.new_mechanic_id,
   }));
@@ -616,7 +630,7 @@ export async function applyProposal(id: string): Promise<ApplyResult> {
 
   const reverse: Reverse[] = [() => db().from("proposals").update({ status: "approved", payload }).eq("id", id)];
   try {
-    if (outage) {
+    if (outage && !outageAlreadyRecorded) {
       const row = await must<{ id: number }>(
         "record the outage",
         db().from("lift_outages").insert({ lift_id: outage.liftId, from_day: today(), until_day: outage.untilDay, reason: outage.reason }).select("id").single(),
@@ -649,7 +663,11 @@ export async function applyProposal(id: string): Promise<ApplyResult> {
     // and a retry of this proposal looks it up by the old one.
     if (payload.endOutage) {
       const eo = payload.endOutage;
-      const ended = await must<unknown[]>(`end the ${eo.liftId} outage`, db().from("lift_outages").delete().eq("id", eo.outageId).select("id"));
+      // Exact copies of the row go too (older data could hold two), so the lift really is back.
+      const ended = await must<unknown[]>(
+        `end the ${eo.liftId} outage`,
+        db().from("lift_outages").delete().eq("lift_id", eo.liftId).eq("from_day", eo.fromDay).eq("until_day", eo.untilDay).select("id"),
+      );
       if (!ended.length) throw new Error(`the ${eo.liftId} outage was already ended`);
     }
   } catch (e) {
@@ -668,7 +686,7 @@ export async function applyProposal(id: string): Promise<ApplyResult> {
     ok: true,
     proposalId: id,
     applied: approved.map((r) => r.job_id),
-    outageRecorded: Boolean(outage),
+    outageRecorded: Boolean(outage) && !outageAlreadyRecorded,
     outageEnded: Boolean(payload.endOutage),
     messagesQueued: undo.messageIds.length,
     undoable: true,
