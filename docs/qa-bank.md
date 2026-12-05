@@ -30,7 +30,7 @@ No: the front desk and the workshop agent serve different people and never talk 
 **Show:** [`docs/how-it-works.md`](how-it-works.md) §3.
 
 **5. What happens when the API is down?**
-The workshop chat switches to a scripted fallback with no AI model, for broken lifts, with the same approvals [`README.md`, Agent execution]. The customer chat has none: it says so, and nothing is booked [`src/app/providers.tsx`].
+The workshop chat switches to a scripted fallback with no AI model, for broken lifts and mechanics' job updates, with the same approvals and confirm cards [`README.md`, Agent execution]. The customer chat has none: it says so, and nothing is booked [`src/app/providers.tsx`].
 **Show:** the **AI agent** switch on `/account` → **Demo settings** (lead mechanic); [`docs/how-it-works.md`](how-it-works.md) §5.
 
 **6. What if the agent books a complex problem as a simple job?**

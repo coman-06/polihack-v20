@@ -263,7 +263,8 @@ export function SignInForm({ next, whatsapp: wa }: { next: string; whatsapp?: Wh
           </h2>
           <p className="flex items-start gap-2 text-sm text-pretty text-muted-foreground">
             <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
-            Use made-up details: this is a demo. The chat assistant never sees your name, phone, email or plate. A
+            Use made-up details: this is a demo. The chat assistant never gets your name, phone, email or plate from your account; what you type in
+            the chat reaches it as typed. A
             separate WhatsApp notifier gets your phone number only if you turn on updates and confirm them.
           </p>
         </header>

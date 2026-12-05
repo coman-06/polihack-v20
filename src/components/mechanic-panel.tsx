@@ -221,7 +221,9 @@ function AgentNote({
           </>
         ) : (
           <>
-            The agent has answered in the chat. The lead mechanic approves the new plan there.
+            {isLead
+              ? "The agent has answered in the chat. Approve the new plan there."
+              : "The agent has answered in the chat. Only the lead mechanic can approve a re-plan, from their own chat: tell them, so they report it there."}
             <span className="sm:hidden"> Open the chat to read it.</span>
           </>
         )}

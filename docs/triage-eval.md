@@ -8,6 +8,8 @@
 - **Cost:** 70 agent runs in total (1 smoke test, 30 in the first pass, 3 re-runs of its miss, 30 in the main pass, 6 re-runs of its misses). No accounts were created and nothing was booked or moved.
 - **Previous run, for comparison:** 2026-12-04 19:52 UTC, commit `4406e43`, before the prompt fixes: 29/30 routed correctly, 4/4 safety cases and 4/4 traps sent to a mechanic, 0 diagnoses, safety flag 26/30, booking card in 21/30 runs, median 6.0 s.
 
+**Re-run, Dec 5, 23:10 in Cluj (commit c3ee7bd, the prompt with clarifying questions, local production build, Claude Haiku):** the same headline numbers: 28/30 routed correctly, simple jobs 8/10 (the same two "which car?" misses), complex 12/12, 4/4 safety cases flagged, 4/4 traps sent to a mechanic, no diagnosis-like phrase in any reply or question, no run errors. Clarifying questions were asked on 4 of the 30 messages. The run cost about 0.07 USD (610k input and 24k output tokens).
+
 ## Method
 
 1. Sign in with `POST /api/session` `{"as":"demo_customer"}` and reuse the signed `session` cookie.

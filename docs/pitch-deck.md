@@ -133,7 +133,7 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 > The model never sees **names, emails or plates**: see it live in the **Agent's view**. A **phone number** only for WhatsApp updates the customer confirmed twice and can stop at any time.
 
 **Speaker notes:**
-"Every action is a row in one table: customer, mechanic, lead mechanic, agent. Of twenty capabilities, the agent may never do ten, like diagnosing, cancelling, approving or buying a part, and needs a person for seven [`src/lib/capabilities.ts`]. The server checks it on every request, and each rule links to the code that enforces it [`docs/capabilities.md`, How each rule is enforced]. For GDPR, the agent sees only references and the car, as the Agent's view showed. One exception: WhatsApp updates use the phone number, after two confirmations [/workshop, Agent's view; `README.md`, GDPR by design]."
+"Every action is a row in one table: customer, mechanic, lead mechanic, agent. Of twenty capabilities, the agent may never do ten, like diagnosing, cancelling, approving or buying a part, and needs a person for seven [`src/lib/capabilities.ts`]. The server checks it in code, not in the prompt, and each rule links to the code that enforces it [`docs/capabilities.md`, How each rule is enforced]. For GDPR, the agent sees only references and the car, as the Agent's view showed. One exception: WhatsApp updates use the phone number, after two confirmations [/workshop, Agent's view; `README.md`, GDPR by design]."
 
 **Visual:** Two screenshots: S8, `docs/capabilities.md` on GitHub, cropped to the table header and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day"; and S8b, the workshop board in Agent's view, with a job showing a reference like C-1001 instead of a name.
 
@@ -146,7 +146,7 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 > Next: a pilot with a real workshop.
 
 **Speaker notes:**
-"The design, with experts: your Friday feedback made 'never diagnose' a rule in our capability table. The product, with a test: thirty labelled messages through the deployed site on Dec 4, 28 routed correctly, all 4 safety cases and 4 traps sent to a mechanic, no diagnosis [`triage-eval.md`]. No interviews yet: the next step is a pilot with a real workshop [`validation.md` §3.4]."
+"The design, with experts: your Friday feedback made 'never diagnose' a rule in our capability table. The product, with a test: thirty labelled messages through the deployed site on the first night, 28 routed correctly, all 4 safety cases and 4 traps sent to a mechanic, no diagnosis [`triage-eval.md`]. No interviews yet: the next step is a pilot with a real workshop [`validation.md` §3.4]."
 
 **Visual:** Three columns, one big number each: "28/30", "4/4", "0". Under them, one line: "Next: a pilot with a real workshop." Optional small screenshot S9 of the eval table in `docs/triage-eval.md` on GitHub.
 
@@ -160,7 +160,7 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 | Opportunity | Solution (built) | Riskiest assumption | Its test |
 | --- | --- | --- | --- |
-| Missed calls; risky guesses about faults | The triage agent, with the diagnostic redirect | It sends every vague or risky problem to a mechanic and never diagnoses | **Done:** 30 labelled messages on the deployed site on Dec 4, 28/30 routed right, 4/4 safety cases and 4/4 traps to a mechanic, 0 diagnoses [`triage-eval.md`] |
+| Missed calls; risky guesses about faults | The triage agent, with the diagnostic redirect | It sends every vague or risky problem to a mechanic and never diagnoses | **Done:** 30 labelled messages on the deployed site on Dec 5 (00:44 in Cluj), 28/30 routed right, 4/4 safety cases and 4/4 traps to a mechanic, 0 diagnoses [`triage-eval.md`] |
 | Customers phoning to ask "is my car ready?" | My car's live timeline, fed by the mechanics' job updates in the chat | Drivers look at a page instead of phoning | **To test:** in a pilot, do customers' "is my car ready?" calls drop? |
 | A broken lift wrecks the day | The re-plan, approved by the lead mechanic, with undo | A lead mechanic trusts a plan they approve change by change | **To test:** in a pilot, how often is a plan approved unchanged, and how often undone? |
 | Finding the cheapest or closest second-hand part (the judges' suggestion, Fri Dec 4) | The parts finder: our stock, then new offers from parts shops (eMAG, PieseAuto) and second-hand ads (OLX, Publi24, Autovit) | Shop offers and second-hand ads find a usable part faster than phoning suppliers and scrapyards | **To test** [`validation.md` §2.1] |

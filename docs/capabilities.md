@@ -3,7 +3,7 @@
 > The reference for the tech demo: every action in the workshop desk, and who can take it. It replaces the old Capabilities page and mirrors [`src/lib/capabilities.ts`](../src/lib/capabilities.ts), the one table the server's `check()` reads.
 
 - **The agent never sees names, emails or plates.** It works with references like C-1042 and a car's make, model and year; names and plates stay on staff screens. It sees a phone number only for WhatsApp updates the customer confirmed twice and can stop at any time: the server-side notifier agent gets it for one send, and the two chat agents never do.
-- **The server enforces this table.** The table below is the same file the server's `check()` reads, so the rules and the checks can't drift apart. [How each rule is enforced](#how-each-rule-is-enforced) shows how each rule holds.
+- **The server enforces this table.** The table below is copied by hand from the file the server's `check()` reads, [`src/lib/capabilities.ts`](../src/lib/capabilities.ts). If the two differ, the file is what runs. [How each rule is enforced](#how-each-rule-is-enforced) shows how each rule holds.
 
 ## 20 capabilities
 
@@ -31,7 +31,7 @@
 | Send WhatsApp status updates | Own only | No | No | **Allowed**: only after the customer confirmed twice; gets the phone number for that one send; stops on opt-out |
 | Change an estimate the customer accepted | No | No | Yes | **Never** |
 | Cancel a booking | Own only | No | Yes | **Never**: only a person's click cancels; it can be undone for 15 minutes |
-| Pay online for a car that is ready | Own only | No | No | **Never**: only points to the Pay online button on My car |
+| Pay online for a car that is ready | Own only | No | No | **Never**: only the customer's own click pays; card details stay with the payment provider and never reach the agent |
 | Approve a re-plan of the workshop's day | No | No | Yes | **Never** |
 | Reset the demo data to the starting day | No | No | Yes | **Never** |
 
@@ -66,7 +66,7 @@ This is the table the judges asked every team to fill in. It has the same rows a
 | Send a customer message | No | **Yes, with confirmation** | Drafts say `{{customer_name}}`, never a real name. They are sent only when the lead mechanic approves the change, and the server fills in the name. | Inside `propose_replan`. Human-in-the-loop: `request_approval` |
 | Send WhatsApp status updates | No | **Yes** | Only the server-side notifier agent, only for a customer who confirmed twice, one message per update, with the workshop's facts only. It gets the phone number for that one send; a stop link in every update ends it at once. The chat agents never get these tools. | Backend: `get_whatsapp_recipient`. MCP: Infobip's `send_whatsapp_text_message`, behind a guard |
 | Change an estimate the customer accepted | **Yes** | No | The lead mechanic only, with the customer. | Backend: `change_estimate` exists so the demo can show the server refusing it and logging the attempt |
-| Cancel a booking | **Yes** | No | The customer's own bookings; the lead mechanic, any booking. It can be undone for 15 minutes. | None: the Cancel button on My car and on the status card |
+| Cancel a booking | **Yes** | No | The customer's own bookings, before work starts. It can be undone for 15 minutes. The table also allows the lead mechanic, but staff have no cancel screen or route yet. | None: the Cancel button on My car and on the status card |
 | Pay online for a car that is ready | **Yes** | No | The customer only, for their own car once it is ready. In the live version they pay on the payment provider's page, so card details never reach us; the demo moves no money. | None: the Pay online button on My car |
 | Approve a re-plan of the workshop's day | **Yes** | No | The lead mechanic only. | The lead mechanic's answer on the `request_approval` card |
 | Reset the demo data to the starting day | **Yes** | No | The lead mechanic only, from Account. | None |
@@ -97,7 +97,7 @@ Almost never by the prompt. A rule holds because the server calls `check()`, bec
 ### See jobs and the workshop board · agent: Allowed
 
 - **People:** The board API answers only to staff, and advisorBoard calls check() for board.view, then keeps a mechanic to their own jobs; customers see their own bookings on My car.
-- **The agent:** Allowed, without personal data: get_day_plan reads the day through agentDayPlan, which selects AGENT_JOB_COLUMNS only.
+- **The agent:** Allowed, without personal data: get_day_plan reads the day through agentDayPlan, which selects AGENT_JOB_COLUMNS only. It returns every job to whoever asks, so in the chat a mechanic can read the whole day as references; “own only” for a mechanic holds on the board and in My jobs.
 - **Code:** `GET` in [`src/app/api/board/route.ts`](../src/app/api/board/route.ts) · `advisorBoard` in [`src/lib/workshop.ts`](../src/lib/workshop.ts) · `agentDayPlan` in [`src/lib/workshop.ts`](../src/lib/workshop.ts)
 
 ### Book a simple job from the service catalog · agent: Needs approval
@@ -138,7 +138,7 @@ Almost never by the prompt. A rule holds because the server calls `check()`, bec
 
 ### Mark a job as started, waiting for parts or done · agent: Needs approval
 
-- **People:** setJobStatus calls check() for job.update_status with “own” set only when the job is the mechanic's; refusals are logged. The part a job waits for is at most 80 characters and is refused if it contains a phone number, email or plate. Each step appears in the customer's timeline, which the timeline route shows only to the booking's own customer, or to staff. The mechanic panel has only Start and Done for now; the waiting-for-parts button is not built yet.
+- **People:** setJobStatus calls check() for job.update_status with “own” set only when the job is the mechanic's; refusals are logged. The part a job waits for is at most 80 characters and is refused if it contains a phone number, email or plate. Each step appears in the customer's timeline, which the timeline route shows only to the booking's own customer, or to staff. The mechanic panel has Start, Done, Resume and Undo, and on a job in progress a Waiting for parts button that asks which part (optional).
 - **The agent:** It has no tool that changes a job. When a mechanic gives it an update in the chat, it shows the `confirm_job_update` card; the mechanic's Confirm calls the same `PATCH` route as the buttons in My jobs, with the mechanic's own session, so `setJobStatus` applies every rule above.
 - **Code:** `setJobStatus` in [`src/lib/workshop.ts`](../src/lib/workshop.ts) · `PATCH` in [`src/app/api/jobs/[id]/status/route.ts`](../src/app/api/jobs/%5Bid%5D/status/route.ts) · `GET` in [`src/app/api/bookings/[id]/timeline/route.ts`](../src/app/api/bookings/%5Bid%5D/timeline/route.ts)
 
@@ -150,7 +150,7 @@ Almost never by the prompt. A rule holds because the server calls `check()`, bec
 
 ### Re-plan the workshop's jobs · agent: Needs approval
 
-- **People:** A mechanic can report the problem, but a re-plan reaches the board only after the lead mechanic approves it, through decideProposal.
+- **People:** A mechanic can report the problem, but a re-plan reaches the board only after the lead mechanic approves it, through decideProposal. The approval card works only in the lead mechanic's own chat: the proposal route asks for proposal.approve, so a proposal that starts in a mechanic's chat can't be opened there, and there is no list of waiting proposals yet.
 - **The agent:** createReplanProposal and applyProposal call check() for job.replan, the server validates every change, and applyProposal refuses any proposal that isn't approved in the database.
 - **Code:** `createReplanProposal`, `applyProposal` and `decideProposal` in [`src/lib/workshop.ts`](../src/lib/workshop.ts)
 
@@ -162,7 +162,7 @@ Almost never by the prompt. A rule holds because the server calls `check()`, bec
 
 ### Send a customer message · agent: Needs approval
 
-- **People:** No one types customer messages in the app: the server queues the agent's approved drafts when a re-plan is applied, and a fixed “ready for pickup” message when a job is marked done.
+- **People:** Customer messages come from three places. The server queues the agent's approved drafts when a re-plan is applied, and a correction when one is undone. It queues a fixed message when a job is started, waits for a part or is marked done. And a mechanic can type one for their own job with **Update the customer** (the job.note row above): up to 200 characters, refused if it has a phone number, email or plate.
 - **The agent:** It only drafts, with `{{customer_name}}`: drafts with phone numbers, emails or plates are refused, and applyProposal queues them only after approval, filling in the name on the server.
 - **Code:** `containsPersonalData` and `applyProposal` in [`src/lib/workshop.ts`](../src/lib/workshop.ts)
 
