@@ -38,7 +38,10 @@ export function WorkshopView({ user }: { user: MechanicPanelProps }) {
         !chatReady && "max-md:[&_[data-copilot-sidebar]]:hidden!",
       )}
     >
-      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      {/* On short laptop screens (the 1152x720 demo) the title is for screen readers only: the active
+          "Workshop" tab and the board's own day title already say where you are, and its 36 px let the
+          last lift and the legend fit with the "What changed" strip open. */}
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 [@media(max-height:820px)_and_(min-width:640px)]:sr-only">
         <div className="flex flex-wrap items-baseline gap-x-2">
           <h1 className="text-xl font-semibold">Workshop</h1>
           <p className="text-sm text-muted-foreground">Today&apos;s plan, by lift</p>
