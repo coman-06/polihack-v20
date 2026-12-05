@@ -4,7 +4,7 @@ import { z } from "zod";
 import { agentModel } from "./ai";
 import { CATALOG, catalogEntry, DIAGNOSTIC_ID, priceLabel } from "./catalog";
 import { db } from "./db";
-import { customerBooking, customerBookings, customerMessages } from "./mycar";
+import { clashesWith, customerBooking, customerBookings, customerMessages } from "./mycar";
 import { findSlots } from "./slots";
 import { logActivity, today } from "./workshop";
 
@@ -26,7 +26,7 @@ Then book:
 - Call list_my_cars. If the customer has more than one car, ask which one (by make and model). If they name a car that isn't on their account, say which car their account has and ask whether to book for it. Cars are added only when an account is created: never tell the customer to add a car on My car or anywhere else.
 - For a simple job: find_slots with its catalogId. For a redirect: find_slots with "${DIAGNOSTIC_ID}".
 - Right after find_slots, in the same turn, call confirm_booking with the catalogId, the vehicleId and the slots exactly as find_slots returned them (for a diagnostic appointment, also pass the customer's message word for word as symptoms). Never list the times in your text instead, and never mention a card you haven't shown. The only reason to stop before the card is asking which car. The customer picks a time and confirms in the card; nothing is booked before that. If they answer that none of the times work, call find_slots again and offer later times.
-- When the card answers booked: true, the CUSTOMER chose and confirmed that time themselves; it is not a mistake. Confirm it in one sentence (service, weekday, date, time) and say what happens next (for a diagnostic appointment: a mechanic looks at the car and the customer gets a price before any repair). Use the weekday from find_slots; never work out weekdays yourself.
+- When the card answers booked: true, the CUSTOMER chose and confirmed that time themselves; it is not a mistake. Confirm it in one sentence (service, weekday, date, time) and say what happens next (for a diagnostic appointment: a mechanic looks at the car and the customer gets a price before any repair). Use the weekday from find_slots; never work out weekdays yourself. That reply contains nothing else, in any language: no apology, and no remark about the card, the search or the order they came in.
 Moving a booking (for example after the workshop had to change the day):
 - Call my_bookings to see the customer's bookings and the workshop's messages. If they mean more than one booking, ask which.
 - Call find_new_times with that jobId, then confirm_move with the jobId and the slots exactly as returned. The customer picks a time in the card; nothing changes before that.
@@ -97,7 +97,9 @@ export function createFrontDeskAgent(customerId: string) {
     execute: async ({ catalogId }) => {
       const entry = catalogEntry(catalogId);
       if (!entry) return { error: `Unknown catalogId ${catalogId}. Use get_service_catalog.` };
-      const found = await findSlots(entry);
+      // Never offer a time that clashes with one of the customer's own bookings.
+      const [all, mine] = await Promise.all([findSlots(entry, 6), customerBookings(customerId)]);
+      const found = all.filter((s) => !clashesWith(mine, s)).slice(0, 4);
       return {
         service: entry.name,
         price: priceLabel(entry),
@@ -141,8 +143,12 @@ export function createFrontDeskAgent(customerId: string) {
       const b = await customerBooking(customerId, jobId);
       if (!b) return { error: "That booking isn't on this customer's account." };
       // The booking's own slot looks free when the job itself is excluded: never offer it as a new time.
-      const found = (await findSlots({ skill: b.skill, needsLiftKind: b.needsLiftKind as "any", durationMin: b.durationMin }, 5, jobId))
-        .filter((s) => !(s.day === b.day && s.start === b.start))
+      const [all, mine] = await Promise.all([
+        findSlots({ skill: b.skill, needsLiftKind: b.needsLiftKind as "any", durationMin: b.durationMin }, 6, jobId),
+        customerBookings(customerId),
+      ]);
+      const found = all
+        .filter((s) => !(s.day === b.day && s.start === b.start) && !clashesWith(mine, s, jobId))
         .slice(0, 4);
       return {
         jobId,
