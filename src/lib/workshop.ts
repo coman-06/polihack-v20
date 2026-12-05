@@ -22,6 +22,8 @@ export interface Mechanic {
 }
 
 export interface Outage {
+  /** The lift_outages row id; absent for an outage a plan only assumes. */
+  id?: number;
   liftId: string;
   fromDay: string;
   untilDay: string;
@@ -140,7 +142,7 @@ async function readStatic() {
   const [lifts, mechanics, outages] = await Promise.all([
     db().from("lifts").select("id, name, kind").order("id"),
     db().from("mechanics").select("id, name, skills, shift_start, shift_end").order("id"),
-    db().from("lift_outages").select("lift_id, from_day, until_day, reason"),
+    db().from("lift_outages").select("id, lift_id, from_day, until_day, reason"),
   ]);
   for (const r of [lifts, mechanics, outages]) if (r.error) throw r.error;
   return {
@@ -152,7 +154,8 @@ async function readStatic() {
       shiftStart: m.shift_start.slice(0, 5),
       shiftEnd: m.shift_end.slice(0, 5),
     })),
-    outages: (outages.data ?? []).map((o) => ({
+    outages: (outages.data ?? []).map((o): Outage => ({
+      id: Number(o.id),
       liftId: o.lift_id,
       fromDay: o.from_day,
       untilDay: o.until_day,
@@ -230,8 +233,15 @@ export interface OutageInput {
   reason: string;
 }
 
-/** Problems that make a plan impossible, one line each, phrased for the agent. */
-export async function validatePlan(changes: ChangeInput[], outage?: OutageInput): Promise<string[]> {
+/**
+ * Problems that make a plan impossible, one line each, phrased for the agent.
+ * `ignoreOutageId` treats that recorded outage as gone (an undo checks the old plan this way).
+ */
+export async function validatePlan(
+  changes: ChangeInput[],
+  outage?: OutageInput,
+  opts: { ignoreOutageId?: number | null } = {},
+): Promise<string[]> {
   const problems: string[] = [];
   const jobIds = changes.map((c) => c.jobId);
   const { data: changedRows, error } = await db().from("jobs").select(AGENT_JOB_COLUMNS).in("id", jobIds);
@@ -246,7 +256,7 @@ export async function validatePlan(changes: ChangeInput[], outage?: OutageInput)
 
   const days = [...new Set(changes.map((c) => c.day ?? changed.get(c.jobId)!.day))];
   const stat = await readStatic();
-  const outages = [...stat.outages];
+  const outages = stat.outages.filter((o) => opts.ignoreOutageId == null || o.id !== opts.ignoreOutageId);
   if (outage) outages.push({ liftId: outage.liftId, fromDay: today(), untilDay: outage.untilDay, reason: outage.reason });
 
   for (const day of days) {
@@ -423,10 +433,55 @@ export async function decideProposal(id: string, role: Role, decision: { approve
   return { status };
 }
 
+// ---------------------------------------------------------------------------
+// Applying and undoing. There's no transaction across PostgREST calls, so each
+// write records how to reverse itself, and a failure part-way reverses them all.
+// ---------------------------------------------------------------------------
+
+/** What applying saves in proposals.payload.undo, before the first change, so the lead can undo. */
+export interface UndoSnapshot {
+  appliedAt: string;
+  /** Each moved job as it was before the proposal. */
+  jobs: { jobId: string; day: string; start: string | null; liftId: string | null; mechanicId: string | null }[];
+  /** The lift_outages row the proposal recorded. */
+  outageId: number | null;
+  /** The messages_outbox rows the proposal queued. */
+  messageIds: string[];
+  undoneAt?: string;
+  undoneBy?: string;
+}
+
+type ProposalPayload = { outage?: OutageInput; endOutage?: unknown; undo?: UndoSnapshot } & Record<string, unknown>;
+
+type DbError = { message: string } | null;
+/** A write that reverses one already made. */
+type Reverse = () => PromiseLike<{ error: DbError }>;
+
+/** Awaits a query and throws on error, so a failed write stops the sequence. */
+async function must<T>(what: string, query: PromiseLike<{ data: unknown; error: DbError }>): Promise<T> {
+  const { data, error } = await query;
+  if (error) throw new Error(`${what}: ${error.message}`);
+  return data as T;
+}
+
+/** Reverses the writes made so far, newest first. A failed reversal is logged and the rest still run. */
+async function reverseAll(steps: Reverse[], what: string) {
+  for (const step of [...steps].reverse()) {
+    try {
+      const { error } = await step();
+      if (error) console.error(`${what}: a rollback step failed`, error.message);
+    } catch (e) {
+      console.error(`${what}: a rollback step failed`, (e as Error).message);
+    }
+  }
+}
+
+export type ApplyResult =
+  | { ok: true; proposalId: string; applied: string[]; outageRecorded: boolean; messagesQueued: number; undoable: boolean }
+  | { ok: false; reason: string };
+
 /** The agent applies an approved proposal. The server refuses anything not approved. */
-export async function applyProposal(
-  id: string,
-): Promise<{ ok: true; applied: string[]; outageRecorded: boolean; messagesQueued: number } | { ok: false; reason: string }> {
+export async function applyProposal(id: string): Promise<ApplyResult> {
   const perm = check("agent", "job.replan");
   if (!perm.ok) return { ok: false, reason: perm.reason };
 
@@ -443,9 +498,11 @@ export async function applyProposal(
     .eq("proposal_id", id)
     .eq("approved", true);
   if (e2) throw e2;
+  const approved = rows ?? [];
 
-  const outage = (p.payload as { outage?: OutageInput })?.outage;
-  const changes: ChangeInput[] = (rows ?? []).map((r) => ({
+  const payload = (p.payload ?? {}) as ProposalPayload;
+  const outage = payload.outage;
+  const changes: ChangeInput[] = approved.map((r) => ({
     jobId: r.job_id, day: r.new_day, start: r.new_start.slice(0, 5), liftId: r.new_lift_id, mechanicId: r.new_mechanic_id,
   }));
   const problems = await validatePlan(changes, outage);
@@ -454,41 +511,333 @@ export async function applyProposal(
     return { ok: false, reason: `The board changed since the proposal: ${problems.join(" ")}` };
   }
 
-  if (outage) {
-    await db().from("lift_outages").insert({ lift_id: outage.liftId, from_day: today(), until_day: outage.untilDay, reason: outage.reason });
+  // Where each job is now: the undo puts them back here.
+  const { data: before, error: e3 } = await db()
+    .from("jobs")
+    .select("id, day, start_time, lift_id, mechanic_id")
+    .in("id", approved.map((r) => r.job_id));
+  if (e3) throw e3;
+  const undo: UndoSnapshot = {
+    appliedAt: new Date().toISOString(),
+    jobs: (before ?? []).map((j) => ({ jobId: j.id, day: j.day, start: hhmm(j.start_time), liftId: j.lift_id, mechanicId: j.mechanic_id })),
+    outageId: null,
+    messageIds: [],
+  };
+
+  // The claim: only one apply wins, and the snapshot is saved before anything changes.
+  const { data: claimed, error: e4 } = await db()
+    .from("proposals")
+    .update({ status: "applied", payload: { ...payload, undo } })
+    .eq("id", id)
+    .eq("status", "approved")
+    .select("id");
+  if (e4) return { ok: false, reason: "Could not save the re-plan, so nothing changed. Try apply_proposal again." };
+  if (!claimed?.length) return { ok: false, reason: "The proposal was applied or changed a moment ago. Check the board before trying again." };
+
+  const reverse: Reverse[] = [() => db().from("proposals").update({ status: "approved", payload }).eq("id", id)];
+  try {
+    if (outage) {
+      const row = await must<{ id: number }>(
+        "record the outage",
+        db().from("lift_outages").insert({ lift_id: outage.liftId, from_day: today(), until_day: outage.untilDay, reason: outage.reason }).select("id").single(),
+      );
+      undo.outageId = Number(row.id);
+      reverse.push(() => db().from("lift_outages").delete().eq("id", row.id));
+    }
+    for (const r of approved) {
+      const was = undo.jobs.find((j) => j.jobId === r.job_id);
+      const moved = await must<unknown[]>(
+        `move ${r.job_id}`,
+        db().from("jobs").update({ day: r.new_day, start_time: r.new_start, lift_id: r.new_lift_id, mechanic_id: r.new_mechanic_id }).eq("id", r.job_id).select("id"),
+      );
+      if (!was || !moved.length) throw new Error(`move ${r.job_id}: the job is gone`);
+      reverse.push(() => db().from("jobs").update({ day: was.day, start_time: was.start, lift_id: was.liftId, mechanic_id: was.mechanicId }).eq("id", r.job_id));
+      if (r.message_draft) {
+        const messageId = await queueMessage(r.job_id, r.message_draft);
+        if (!messageId) throw new Error(`queue the message for ${r.job_id}`);
+        undo.messageIds.push(messageId);
+        reverse.push(() => db().from("messages_outbox").delete().eq("id", messageId));
+      }
+    }
+    await must("save the undo record", db().from("proposals").update({ payload: { ...payload, undo } }).eq("id", id));
+  } catch (e) {
+    await reverseAll(reverse, `apply ${id}`);
+    await logActivity({ actor: "agent", action: "apply_proposal", target: id, allowed: false, detail: `Failed and rolled back: ${(e as Error).message}` });
+    return { ok: false, reason: "Saving the re-plan failed part-way, so every change was rolled back and the board is as it was. Try apply_proposal again." };
   }
-  let messagesQueued = 0;
-  for (const r of rows ?? []) {
-    await db().from("jobs").update({
-      day: r.new_day, start_time: r.new_start, lift_id: r.new_lift_id, mechanic_id: r.new_mechanic_id,
-    }).eq("id", r.job_id);
-    if (r.message_draft && (await queueMessage(r.job_id, r.message_draft))) messagesQueued++;
+
+  for (const r of approved) {
     await logActivity({ actor: "agent", action: "reschedule_job", target: r.job_id, allowed: true, detail: `${r.new_day} ${r.new_start.slice(0, 5)} on ${r.new_lift_id} with ${r.new_mechanic_id} (approved)` });
   }
-  await db().from("proposals").update({ status: "applied" }).eq("id", id);
-  return { ok: true, applied: (rows ?? []).map((r) => r.job_id), outageRecorded: Boolean(outage), messagesQueued };
+  return {
+    ok: true,
+    proposalId: id,
+    applied: approved.map((r) => r.job_id),
+    outageRecorded: Boolean(outage),
+    messagesQueued: undo.messageIds.length,
+    undoable: true,
+  };
 }
 
-/** Renders a message draft server-side: the customer's name is filled in here, never by the model. */
-async function queueMessage(jobId: string, draft: string): Promise<boolean> {
+/** Statuses a job can be in and still be put back where it was. */
+const UNDOABLE_STATUSES = ["scheduled", "waiting_parts"];
+
+const JOB_STATE_WORDS: Record<string, string> = {
+  in_progress: "has started",
+  done: "is done",
+  cancelled: "was cancelled",
+  draft: "is back to a draft",
+};
+
+/** "Saturday 5 December", for messages to customers. */
+const longDay = (day: string) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+
+/** The server-written correction for one customer whose booking an undo put back. */
+function correctionText(items: { car: string; day: string; start: string | null }[]): string {
+  const parts = items.map((i) => `your ${i.car} is back on ${longDay(i.day)}${i.start ? ` at ${i.start}` : ""}`);
+  return `Hello {{customer_name}}, we reversed a change to your booking: ${parts.join(", and ")}, as first booked. If you saw a message about a new time, please ignore it.`;
+}
+
+export type UndoResult =
+  | { ok: true; restored: string[]; outageRemoved: boolean; messagesWithdrawn: number; correctionsQueued: number }
+  | { ok: false; code: 403 | 404 | 409 | 500; reason: string; blockers?: string[] };
+
+/**
+ * The lead mechanic undoes an applied proposal, all or nothing: the jobs go back, the
+ * outage it recorded is removed, its still-queued messages are withdrawn, and each
+ * customer whose time had changed gets a correction. Refused if any job moved, started
+ * or was cancelled since, or if the old plan no longer fits.
+ */
+export async function undoProposal(id: string, user: { role: Role }): Promise<UndoResult> {
+  const refuse = async (code: 403 | 404 | 409 | 500, reason: string, blockers?: string[]): Promise<UndoResult> => {
+    await logActivity({ actor: user.role, action: "undo_proposal", target: id, allowed: false, detail: `Refused: ${reason}` });
+    return blockers ? { ok: false, code, reason, blockers } : { ok: false, code, reason };
+  };
+
+  const perm = check(user.role, "job.replan");
+  if (!perm.ok) return refuse(403, perm.reason);
+
+  const { data: p, error } = await db().from("proposals").select("id, status, payload").eq("id", id).maybeSingle();
+  if (error || !p) return refuse(404, `No proposal ${id}.`);
+  const payload = (p.payload ?? {}) as ProposalPayload;
+  const undo = payload.undo;
+  if (undo?.undoneAt) return refuse(409, "This change was already undone.");
+  if (p.status !== "applied") return refuse(409, `The proposal is ${p.status}; only an applied change can be undone.`);
+  if (!undo) return refuse(409, "This change was applied before undo existed, so there is no record of the old plan.");
+
+  const ids = undo.jobs.map((j) => j.jobId);
+  const [changes, jobs] = await Promise.all([
+    db().from("proposal_changes").select("job_id, new_day, new_start, new_lift_id, new_mechanic_id").eq("proposal_id", id).eq("approved", true),
+    db().from("jobs").select("id, day, start_time, lift_id, mechanic_id, status, vehicle:vehicles(make, model, customer_id)").in("id", ids),
+  ]);
+  if (changes.error || jobs.error) return refuse(500, "Could not read the board, so nothing changed. Try again.");
+  type Target = { job_id: string; new_day: string; new_start: string; new_lift_id: string; new_mechanic_id: string };
+  type Now = { id: string; day: string; start_time: string | null; lift_id: string | null; mechanic_id: string | null; status: string;
+    vehicle: { make: string; model: string; customer_id: string } };
+  const target = new Map((changes.data as Target[]).map((c) => [c.job_id, c]));
+  const now = new Map((jobs.data as unknown as Now[]).map((j) => [j.id, j]));
+
+  // Every job must still be exactly where the proposal put it.
+  const blocked: string[] = [];
+  for (const was of undo.jobs) {
+    const job = now.get(was.jobId);
+    const to = target.get(was.jobId);
+    let why: string | null = null;
+    if (!job || !to) why = "is no longer on the board";
+    else if (!UNDOABLE_STATUSES.includes(job.status)) why = JOB_STATE_WORDS[job.status] ?? `is ${job.status}`;
+    else if (job.day !== to.new_day || hhmm(job.start_time) !== hhmm(to.new_start) || job.lift_id !== to.new_lift_id || job.mechanic_id !== to.new_mechanic_id)
+      why = "was moved";
+    if (why) blocked.push(`${was.jobId} ${why}`);
+  }
+  if (blocked.length) {
+    return refuse(409, `Can't undo: since the re-plan, ${blocked.join(", ")}. Nothing was changed.`, blocked.map((b) => b.split(" ")[0]));
+  }
+
+  // The old plan must still fit, as if this proposal's outage were gone.
+  const placed = undo.jobs.filter((j) => j.start && j.liftId && j.mechanicId);
+  const problems = await validatePlan(
+    placed.map((j) => ({ jobId: j.jobId, day: j.day, start: j.start!, liftId: j.liftId!, mechanicId: j.mechanicId! })),
+    undefined,
+    { ignoreOutageId: undo.outageId },
+  );
+  if (problems.length) {
+    const blockers = [...new Set(problems.map((pr) => /^(\S+?):/.exec(pr)?.[1]).filter((x): x is string => Boolean(x)))];
+    return refuse(409, `Can't undo: the old times are no longer free. ${problems.join(" ")} Nothing was changed.`, blockers);
+  }
+
+  // The claim: only one undo wins.
+  const undoneAt = new Date().toISOString();
+  const { data: claimed, error: e2 } = await db()
+    .from("proposals")
+    .update({ status: "rejected", payload: { ...payload, undo: { ...undo, undoneAt, undoneBy: user.role } } })
+    .eq("id", id)
+    .eq("status", "applied")
+    .select("id");
+  if (e2) return refuse(500, "Could not save the undo, so nothing changed. Try again.");
+  if (!claimed?.length) return refuse(409, "This change was undone or changed a moment ago. Nothing was changed.");
+
+  const reverse: Reverse[] = [() => db().from("proposals").update({ status: "applied", payload }).eq("id", id)];
+  let raced: string | null = null;
+  let messagesWithdrawn = 0;
+  let correctionsQueued = 0;
+  let outageRemoved = false;
+  try {
+    for (const was of undo.jobs) {
+      const to = target.get(was.jobId)!;
+      // Only if it's still where the proposal put it: a customer may have moved it a moment ago.
+      const restored = await must<unknown[]>(
+        `restore ${was.jobId}`,
+        db()
+          .from("jobs")
+          .update({ day: was.day, start_time: was.start, lift_id: was.liftId, mechanic_id: was.mechanicId })
+          .eq("id", was.jobId)
+          .eq("day", to.new_day)
+          .eq("start_time", to.new_start)
+          .eq("lift_id", to.new_lift_id)
+          .eq("mechanic_id", to.new_mechanic_id)
+          .in("status", UNDOABLE_STATUSES)
+          .select("id"),
+      );
+      if (!restored.length) {
+        raced = was.jobId;
+        throw new Error(`${was.jobId} changed during the undo`);
+      }
+      reverse.push(() =>
+        db().from("jobs").update({ day: to.new_day, start_time: to.new_start, lift_id: to.new_lift_id, mechanic_id: to.new_mechanic_id }).eq("id", was.jobId),
+      );
+    }
+
+    if (undo.messageIds.length) {
+      const withdrawn = await must<Record<string, unknown>[]>(
+        "withdraw the messages",
+        db().from("messages_outbox").delete().in("id", undo.messageIds).eq("status", "queued").select("id, job_id, customer_id, body, status, created_at"),
+      );
+      messagesWithdrawn = withdrawn.length;
+      if (withdrawn.length) reverse.push(() => db().from("messages_outbox").insert(withdrawn));
+    }
+
+    // One correction per customer whose day or start had changed (a new lift or mechanic isn't news to them).
+    const byCustomer = new Map<string, { jobId: string; car: string; day: string; start: string | null }[]>();
+    for (const was of undo.jobs) {
+      const to = target.get(was.jobId)!;
+      if (was.day === to.new_day && was.start === hhmm(to.new_start)) continue;
+      const v = now.get(was.jobId)!.vehicle;
+      const list = byCustomer.get(v.customer_id) ?? [];
+      list.push({ jobId: was.jobId, car: `${v.make} ${v.model}`, day: was.day, start: was.start });
+      byCustomer.set(v.customer_id, list);
+    }
+    for (const [customerId, items] of byCustomer) {
+      const messageId = await queueMessage(items[0].jobId, correctionText(items));
+      if (!messageId) throw new Error(`queue the correction for ${customerId}`);
+      correctionsQueued++;
+      reverse.push(() => db().from("messages_outbox").delete().eq("id", messageId));
+    }
+
+    // Last, because a deleted outage can't be put back under the same id.
+    if (undo.outageId != null) {
+      const removed = await must<unknown[]>("remove the outage", db().from("lift_outages").delete().eq("id", undo.outageId).select("id"));
+      outageRemoved = removed.length > 0;
+    }
+  } catch (e) {
+    await reverseAll(reverse, `undo ${id}`);
+    if (raced) return refuse(409, `Can't undo: ${raced} was changed a moment ago. Nothing was changed.`, [raced]);
+    console.error(`undo ${id} failed`, (e as Error).message);
+    return refuse(500, "The undo failed part-way, so it was rolled back and the board is as it was. Try again.");
+  }
+
+  for (const was of undo.jobs) {
+    await logActivity({
+      actor: user.role,
+      action: "reschedule_job",
+      target: was.jobId,
+      allowed: true,
+      detail: was.start ? `${was.day} ${was.start} on ${was.liftId} with ${was.mechanicId} (undo)` : `${was.day} without a time (undo)`,
+    });
+  }
+  await logActivity({
+    actor: user.role,
+    action: "undo_proposal",
+    target: id,
+    allowed: true,
+    detail: `${ids.length} jobs restored${outageRemoved ? ", outage removed" : ""}, ${messagesWithdrawn} messages withdrawn, ${correctionsQueued} corrections queued`,
+  });
+  return { ok: true, restored: ids, outageRemoved, messagesWithdrawn, correctionsQueued };
+}
+
+export interface LastApplied {
+  proposalId: string;
+  kind: "replan" | "end_outage" | "part_order";
+  summary: string;
+  appliedAt: string;
+  undoable: boolean;
+  undoneAt: string | null;
+}
+
+/** The most recently applied proposal (undone or not), for the staff's Undo buttons. */
+export async function lastAppliedProposal(): Promise<LastApplied | null> {
+  const { data, error } = await db()
+    .from("proposals")
+    .select("id, kind, summary, status, payload, decided_at, created_at")
+    .in("status", ["applied", "rejected"])
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  const applied: LastApplied[] = [];
+  for (const p of data ?? []) {
+    const undo = ((p.payload ?? {}) as ProposalPayload).undo;
+    // A rejected proposal counts only if it was applied and then undone.
+    if (p.status === "rejected" && !undo?.undoneAt) continue;
+    applied.push({
+      proposalId: p.id,
+      kind: (p.payload as ProposalPayload)?.endOutage ? "end_outage" : p.kind === "part_order" ? "part_order" : "replan",
+      summary: p.summary,
+      appliedAt: undo?.appliedAt ?? p.decided_at ?? p.created_at,
+      undoable: p.status === "applied" && Boolean(undo) && !undo?.undoneAt,
+      undoneAt: undo?.undoneAt ?? null,
+    });
+  }
+  applied.sort((a, b) => Date.parse(b.appliedAt) - Date.parse(a.appliedAt));
+  return applied[0] ?? null;
+}
+
+/** Renders a message draft server-side: the customer's name is filled in here, never by the model. Returns the message id. */
+async function queueMessage(jobId: string, draft: string): Promise<string | null> {
   const { data } = await db().from("jobs").select("vehicle:vehicles(customer:customers(id, name))").eq("id", jobId).single();
   const customer = (data as unknown as { vehicle: { customer: { id: string; name: string } } } | null)?.vehicle.customer;
-  if (!customer) return false;
+  if (!customer) return null;
   const first = customer.name.split(" ")[0];
-  const { error } = await db().from("messages_outbox").insert({
-    job_id: jobId,
-    customer_id: customer.id,
-    body: draft.replaceAll("{{customer_name}}", first),
-  });
-  return !error;
+  const { data: row, error } = await db()
+    .from("messages_outbox")
+    .insert({
+      job_id: jobId,
+      customer_id: customer.id,
+      body: draft.replaceAll("{{customer_name}}", first),
+    })
+    .select("id")
+    .single();
+  return error || !row ? null : (row.id as string);
 }
 
 export type JobStatus = "scheduled" | "in_progress" | "done";
 
+/** A job's status moves one step at a time along this line, forward or back. */
+const STATUS_STEPS: readonly JobStatus[] = ["scheduled", "in_progress", "done"];
+
+const STATUS_WORDS: Record<string, string> = {
+  scheduled: "not started",
+  in_progress: "in progress",
+  done: "done",
+  waiting_parts: "waiting for parts",
+  cancelled: "cancelled",
+  draft: "a draft",
+};
+
 /**
- * A mechanic (own jobs) or the lead mechanic marks a job started or done.
- * When it's done, the customer gets a "ready for pickup" message on My car,
- * written by the server (the agent is not involved).
+ * A mechanic (own jobs) or the lead mechanic moves a job one step: started, done, or
+ * back one step. When it's done, the customer gets a "ready for pickup" message on
+ * My car, written by the server (the agent is not involved). Stepping back from done
+ * withdraws that message if it's still queued, or else tells the customer it isn't ready.
  */
 export async function setJobStatus(
   jobId: string,
@@ -508,13 +857,35 @@ export async function setJobStatus(
     return { ok: false, reason: perm.reason, code: 403 };
   }
 
-  const { error: e2 } = await db().from("jobs").update({ status }).eq("id", jobId);
+  const from = STATUS_STEPS.indexOf(job.status as JobStatus);
+  const to = STATUS_STEPS.indexOf(status);
+  const word = (s: string) => STATUS_WORDS[s] ?? s;
+  if (from === -1) return { ok: false, reason: `${jobId} is ${word(job.status)}, so its status can't be changed here.`, code: 409 };
+  if (from === to) return { ok: false, reason: `${jobId} is already ${word(status)}.`, code: 409 };
+  if (Math.abs(to - from) !== 1) {
+    return { ok: false, reason: `${jobId} is ${word(job.status)}: a job moves one step at a time, so it can't go straight to ${word(status)}.`, code: 409 };
+  }
+
+  // Only from the status we checked: a second click a moment later gets a 409, not a double step.
+  const { data: saved, error: e2 } = await db().from("jobs").update({ status }).eq("id", jobId).eq("status", job.status).select("id");
   if (e2) return { ok: false, reason: "Could not save the status.", code: 500 };
+  if (!saved?.length) return { ok: false, reason: `${jobId} changed a moment ago. Refresh and try again.`, code: 409 };
   await logActivity({ actor: user.role, action: "update_job_status", target: jobId, allowed: true, detail: `${job.status} -> ${status}` });
 
+  const car = (job as unknown as { vehicle: { make: string; model: string } }).vehicle;
   if (status === "done") {
-    const car = (job as unknown as { vehicle: { make: string; model: string } }).vehicle;
     await queueMessage(jobId, `Hello {{customer_name}}, your ${car.make} ${car.model} is ready for pickup.`);
+  } else if (job.status === "done") {
+    const { data: withdrawn, error: e3 } = await db()
+      .from("messages_outbox")
+      .delete()
+      .eq("job_id", jobId)
+      .eq("status", "queued")
+      .ilike("body", "%ready for pickup%")
+      .select("id");
+    if (e3 || !withdrawn?.length) {
+      await queueMessage(jobId, `Hello {{customer_name}}, sorry, your ${car.make} ${car.model} is not ready yet after all. We'll message you as soon as it is.`);
+    }
   }
   return { ok: true };
 }
