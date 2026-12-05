@@ -148,42 +148,40 @@ The front desk has no tool that books, moves, prices outside the catalog or diag
 
 ## Architecture
 
-How the parts talk. Each arrow is labelled with its protocol: **AG-UI** is the agents' event stream, **A2UI** the cards the agent draws, **HTTP** a person's click or a page loading data. The dashed line is where personal data stops: agent tools read the day through `agentDayPlan`, which returns references (`C-1042`, `J-107`) and make, model and year, never names, phones, emails or plates.
+How the parts talk. Each arrow is labelled with its protocol: **AG-UI** is the agents' event stream, **A2UI** the cards the agent draws, **HTTP** a person's click or a page loading data. The "references only" arrow is where personal data stops: agent tools read the day through `agentDayPlan`, which returns references (`C-1042`, `J-107`) and make, model and year, never names, phones, emails or plates.
 
 ```mermaid
-flowchart TB
+flowchart LR
   subgraph Browser
     CC["Customer chat<br/>/request, /my-car"]
     WC["Workshop chat<br/>approval and options cards"]
-    BD["Workshop board<br/>/workshop"]
+    BD["Workshop board"]
   end
 
   subgraph Server["Server (Vercel, Dublin)"]
     RT["CopilotKit runtime<br/>/api/copilotkit"]
-    FD["Front-desk agent<br/>frontdesk.ts"]
-    WA["Workshop agent<br/>agent.ts"]
-    SF["Scripted fallback<br/>scripted-agent.ts, no model"]
-    AI["Shared AI module<br/>src/lib/ai.ts"]
-    TL["Server tools<br/>find_slots, plan_around_outage,<br/>propose_replan, apply_proposal …"]
-    ADP["agentDayPlan<br/>references, make, model, year"]
-    API["API routes<br/>/api/bookings, /api/proposals/[id]/decision,<br/>/api/board, /api/board/agent-view …"]
+    FD["Front-desk agent"]
+    WA["Workshop agent"]
+    SF["Scripted fallback<br/>(no model)"]
+    AI["src/lib/ai.ts"]
+    TL["Server tools<br/>plan_around_outage,<br/>propose_replan, apply_proposal …"]
+    API["API routes<br/>/api/bookings, /api/proposals,<br/>/api/board …"]
     PC{"Permission check<br/>capabilities.ts"}
+    ADP["agentDayPlan<br/>references, make, model, year"]
   end
 
-  CL["Claude API<br/>(Anthropic)"]
-  DB[("Supabase Postgres<br/>EU, Ireland")]
+  CL["Claude API"]
+  DB[("Supabase Postgres<br/>EU")]
 
-  CC <-->|"AG-UI events"| RT
-  WC <-->|"AG-UI events"| RT
-  RT -.->|"A2UI cards (render_a2ui)"| WC
-  RT --> FD & WA
-  RT -->|"fallback switched on"| SF
+  Browser <-->|"AG-UI events"| RT
+  RT -.->|"A2UI cards"| WC
+  RT --> FD & WA & SF
   FD & WA --> AI -->|"HTTPS"| CL
-  FD & WA & SF --> TL
-  TL -.->|"references only"| ADP --> DB
-  TL --> PC
-  CC & WC & BD -->|"HTTP: Confirm, Approve, load"| API --> PC
+  FD & WA & SF --> TL --> PC
+  TL -.->|"references only"| ADP
+  Browser -->|"HTTP: Confirm, Approve, page data"| API --> PC
   PC --> DB
+  ADP --> DB
 ```
 
 ### A re-plan, step by step
