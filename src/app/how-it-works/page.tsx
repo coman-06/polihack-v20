@@ -3,8 +3,10 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
+  Bot,
   Check,
   EyeOff,
+  FlaskConical,
   Hand,
   MessagesSquare,
   Minus,
@@ -48,9 +50,9 @@ const AGENTS = [
     who: "For customers, on Request a repair and My car",
     does: [
       "Matches the problem against the service catalog",
-      "Simple job: a price range and real free slots",
+      "Simple job: a price range and real free slots; the customer picks a time, then clicks Confirm",
       "Complex, vague or safety-related: no diagnosis, no price, a diagnostic appointment with a mechanic",
-      "Finds new times when a customer wants to move a booking",
+      "Finds new times when a customer wants to move a booking, never the time it already has",
     ],
     never: "Diagnoses, prices outside the catalog, or books and moves by itself",
     tools: [
@@ -138,6 +140,19 @@ const FALLBACK_DIFFERENT = [
   "No AI model: a script reads the message and runs the steps",
   "Lift outages only, such as “Lift 2 is broken until Thursday”, in English or Romanian",
   "No A2UI options card: jobs that don’t fit get a second approval card proposing their earliest real slots",
+];
+
+/** Rules the table states but no code enforces yet; /capabilities says the same. */
+const NOT_ENFORCED = [
+  { rule: "Ordering a part, cancelling a booking, editing customer details", why: "Not built yet, for anyone: no screen, route or agent tool does them." },
+  { rule: "Changing an accepted estimate, for people", why: "No estimate editor yet. The agent's attempt is refused and logged." },
+  { rule: "Never diagnosing", why: "No agent has a diagnosis tool, but what it writes in its own words is held by its instructions. The eval below measures it." },
+];
+
+const AGENT_VIEW_STEPS = [
+  <>Sign in as <span className="font-medium text-foreground">Lead mechanic · Ioana M.</span> and open{" "}<Link href="/workshop" className="font-medium text-foreground underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">Workshop</Link>.</>,
+  <>Click <span className="font-medium text-foreground">Agent&apos;s view</span> in the board&apos;s header: customers&apos; names turn into references like <Code>C-1001</Code>; the car stays.</>,
+  <><span className="font-medium text-foreground">Show raw data</span> opens one job exactly as the agent&apos;s tools receive it.</>,
 ];
 
 const AGENT_SEES = ["C-1042 (a customer reference)", "J-107 (a job reference)", "Ford Focus 2015 (make, model, year)"];
@@ -324,7 +339,7 @@ export default function HowItWorksPage() {
         id="approval"
         number={4}
         title="The agent proposes, a person decides"
-        lead="No change reaches the board, a booking or a customer without a person's click. Bookings and moves happen only when the customer picks a time on their own card."
+        lead="No change reaches the board, a booking or a customer without a person's click. Bookings and moves happen only when the customer picks a time on their own card, then clicks Confirm."
         files={[
           "src/lib/workshop.ts",
           "src/app/api/proposals/[id]/decision/route.ts",
@@ -450,7 +465,7 @@ export default function HowItWorksPage() {
         number={6}
         title="One permissions table, enforced by the server"
         lead="Who may do what (customer, mechanic, lead mechanic, agent) lives in a single file. The API routes and the agent's write tools call its check(), and the Capabilities page renders the same file, so what judges read is what runs."
-        files={["src/lib/capabilities.ts", "src/components/capability-table.tsx"]}
+        files={["src/lib/capabilities.ts", "src/components/capability-table.tsx", "src/app/capabilities/enforcement.ts"]}
       >
         <div className="flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
@@ -467,14 +482,51 @@ export default function HowItWorksPage() {
             <ArrowRight aria-hidden data-icon="inline-end" />
           </Link>
         </div>
+        <div className="flex flex-col gap-3 rounded-lg border p-4">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <FlaskConical aria-hidden className="size-4 text-sky-600 dark:text-sky-400" />
+            Every rule links to the code that enforces it
+          </p>
+          <p className="max-w-2xl text-sm text-pretty text-muted-foreground">
+            Under the table,{" "}
+            <Link
+              href="/capabilities#enforcement-title"
+              className="font-medium text-foreground underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              How each rule is enforced
+            </Link>{" "}
+            says what stops people and what stops the agent for each capability, with links to the functions on
+            GitHub. Its Try it box breaks one rule live: ask the workshop agent to lower an accepted estimate, and
+            the server refuses and logs it under Refused.
+          </p>
+          <div className="flex flex-col gap-2">
+            <p className="text-xs text-muted-foreground">What the table states but the code doesn&apos;t enforce yet</p>
+            <ul className="flex flex-col gap-2 text-sm">
+              {NOT_ENFORCED.map((n) => (
+                <li key={n.rule} className="flex gap-2">
+                  <Minus aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                  <span className="text-pretty">
+                    <span className="font-medium">{n.rule}:</span>{" "}
+                    <span className="text-muted-foreground">{n.why}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </Section>
 
       <Section
         id="gdpr"
         number={7}
         title="GDPR: the agents never see customers' personal data"
-        lead="Agent tools return references and the car's make, model and year. No agent tool returns data from the customers table. When an approved re-plan is applied, the server fills the customer's first name into the agent's draft message."
-        files={["src/lib/workshop.ts", "src/lib/agent.ts", "src/lib/frontdesk.ts"]}
+        lead="Agent tools return references and the car's make, model and year. No agent tool returns customer data. The server reads a customer's first name only to fill it into a message the lead mechanic approved."
+        files={[
+          "src/lib/workshop.ts",
+          "src/lib/agent.ts",
+          "src/lib/frontdesk.ts",
+          "src/app/api/board/agent-view/route.ts",
+        ]}
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-3 rounded-lg border p-4">
@@ -509,6 +561,22 @@ export default function HowItWorksPage() {
               the EU, and all demo data is fictional.
             </p>
           </div>
+        </div>
+        <div className="flex flex-col gap-3 rounded-lg border border-emerald-600/25 bg-emerald-50/70 p-4 dark:border-emerald-400/20 dark:bg-emerald-950/30">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <Bot aria-hidden className="size-4 text-emerald-700 dark:text-emerald-400" />
+            See it live: the Agent&apos;s view
+          </p>
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-pretty text-neutral-700 dark:text-neutral-300">
+            {AGENT_VIEW_STEPS.map((step, i) => (
+              <li key={i}>{step}</li>
+            ))}
+          </ol>
+          <p className="text-xs text-pretty text-neutral-600 dark:text-neutral-300">
+            The board then reads <Code>/api/board/agent-view</Code>, which returns <Code>agentDayPlan</Code>: the
+            same function the agent&apos;s <Code>get_day_plan</Code> and the re-plan planner read. The route asks
+            the permissions table, so a mechanic, who may see only their own jobs, gets a 403.
+          </p>
         </div>
         <p className="max-w-2xl text-sm text-pretty text-muted-foreground">
           <span className="font-medium text-foreground">Known limit:</span> what a customer types
