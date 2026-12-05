@@ -25,7 +25,7 @@ export interface TimelineEvent {
 
 export interface Timeline {
   events: TimelineEvent[];
-  /** When the newest event happened, or null if there is none yet. */
+  /** When the timeline last changed (a new step, or a step taken back), or null if never. */
   updatedAt: string | null;
   /** Work on the car has started (and wasn't stepped back): the customer can no longer move or cancel. */
   started: boolean;
@@ -52,15 +52,21 @@ function build(rows: Row[]): Timeline {
   const events: TimelineEvent[] = [];
   let slot: string | null = null; // the day and time the customer knows, to skip lift-only changes
   let started = false;
+  // When the timeline last changed, corrections included: a step taken back is a change
+  // too, so updatedAt never goes back in time and pollers notice it.
+  let now = "";
+  let changedAt: string | null = null;
 
   const push = (e: TimelineEvent) => {
     events.push(e);
+    changedAt = now;
   };
   /** Removes the newest event that matches (a correction or an undo takes back one step). */
   const dropLast = (match: (e: TimelineEvent) => boolean) => {
     for (let i = events.length - 1; i >= 0; i--) {
       if (match(events[i])) {
         events.splice(i, 1);
+        changedAt = now;
         return;
       }
     }
@@ -68,6 +74,7 @@ function build(rows: Row[]): Timeline {
   const WORK: TimelineKind[] = ["started", "resumed", "waiting_parts", "ready"];
 
   for (const r of rows) {
+    now = r.at;
     const detail = r.detail ?? "";
     switch (r.action) {
       case "book_job": {
@@ -116,7 +123,12 @@ function build(rows: Row[]): Timeline {
           else if (from === "waiting_parts" && !started) dropLast((e) => e.kind === "waiting_parts");
           else {
             // Back to "not started", also from a pause after work began: every work step goes.
-            for (let i = events.length - 1; i >= 0; i--) if (WORK.includes(events[i].kind)) events.splice(i, 1);
+            for (let i = events.length - 1; i >= 0; i--) {
+              if (WORK.includes(events[i].kind)) {
+                events.splice(i, 1);
+                changedAt = now;
+              }
+            }
             started = false;
           }
           break;
@@ -162,7 +174,7 @@ function build(rows: Row[]): Timeline {
         break;
     }
   }
-  return { events, updatedAt: events.at(-1)?.at ?? null, started };
+  return { events, updatedAt: changedAt, started };
 }
 
 /** Timelines for several jobs in one query, oldest event first. */
