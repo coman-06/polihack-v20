@@ -27,10 +27,11 @@ const Body = z.object({
 function diagnosticTitle(symptoms: string | undefined) {
   if (!symptoms || containsPersonalData(symptoms)) return "Diagnostic: customer request (details withheld)";
   let text = symptoms.replace(/\s+/g, " ").trim();
-  // A short question at the end, after a comma, dot or dash, adds nothing for the mechanic.
+  // A short question that ends the text as its own sentence (after a dot, colon or dash) adds
+  // nothing for the mechanic. After a comma it is the symptom itself: "When I brake, why does it squeal?"
   // Punctuation must be followed by a space and a hyphen preceded by one, so "check-engine light?"
   // and "2.5 thousand rpm?" are not cut at the hyphen or the decimal point.
-  const parts = text.match(/^(.*\S)\s*(?:[,.;:!?]+\s+|\s+[–—-]+\s*|[–—]+\s*)([^,.;:!?–—-]+\?+)\s*$/u);
+  const parts = text.match(/^(.*\S)\s*(?:[.;:!?]+\s+|\s+[–—-]+\s*|[–—]+\s*)([^,.;:!?–—-]+\?+)\s*$/u);
   if (parts && parts[2].trim().split(/\s+/).length <= 6) text = parts[1];
   text = text.replace(/[\s,.;:–—-]+$/u, "");
   if (text.length > 110) text = `${text.slice(0, 110).replace(/\s+\S*$/u, "")}…`;
