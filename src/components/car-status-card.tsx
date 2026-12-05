@@ -166,6 +166,8 @@ function StatusCard({ data }: { data: CarStatus }) {
                     return rest;
                   });
                 }}
+                // A click on Cancel or Undo: show it in the timeline now, and resume after an Undo.
+                wake={cancelled[b.jobId]}
                 className="border-t pt-3"
               />
 

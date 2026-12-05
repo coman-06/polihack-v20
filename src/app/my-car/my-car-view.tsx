@@ -302,6 +302,8 @@ export function MyCarView() {
                       onChange={(l) => {
                         if (l.status && l.status !== b.status) load();
                       }}
+                      // This page's own refresh saw a new status (e.g. "Not done yet"): look again.
+                      wake={b.status}
                       className="border-t px-4 py-3"
                     />
                     {(b.canMove || b.canCancel) && (

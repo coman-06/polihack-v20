@@ -68,25 +68,51 @@ function when(at: string) {
 
 const keyOf = (e: TimelineEvent) => `${e.at}|${e.kind}|${e.text}`;
 
-/** Polls one booking's timeline while the tab is visible. */
-function useTimeline(jobId: string, initial?: { events: TimelineEvent[]; updatedAt: string | null }) {
+/** Nothing more happens to a done or cancelled job (bar a correction), so polling stops there. */
+const FINAL = new Set(["done", "cancelled"]);
+
+const time = (at: string) => {
+  const t = new Date(at).getTime();
+  return Number.isNaN(t) ? 0 : t;
+};
+
+/**
+ * Polls one booking's timeline while the tab is visible, until the job is done or
+ * cancelled. Showing the tab again, or a new `wake` value (the page saw a change),
+ * looks again at once and resumes polling if the job is live again.
+ */
+function useTimeline(jobId: string, initial: { events: TimelineEvent[]; updatedAt: string | null } | undefined, wake: unknown) {
   const [data, setData] = useState<Timeline | null>(
     initial ? { jobId, status: null, stage: null, updatedAt: initial.updatedAt, events: initial.events } : null,
   );
   const [failed, setFailed] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const [checkedAt, setCheckedAt] = useState<Date | null>(initial ? new Date() : null);
   // Events that arrived with the last poll: they animate in and are read out once.
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const [announce, setAnnounce] = useState("");
   const initialRef = useRef(initial);
+  const lookAgain = useRef<() => void>(() => {});
 
   useEffect(() => {
     let alive = true;
     let inFlight = false;
+    let timer: ReturnType<typeof setInterval> | undefined;
     let clearFresh: ReturnType<typeof setTimeout> | undefined;
     // What the customer has already seen; the first load is not news.
-    let known: Set<string> | null = initialRef.current ? new Set(initialRef.current.events.map(keyOf)) : null;
+    const seed = initialRef.current?.events;
+    let known: Set<string> | null = seed ? new Set(seed.map(keyOf)) : null;
+    let newestKnown = seed?.length ? Math.max(...seed.map((e) => time(e.at))) : 0;
     let last: Timeline | null = null;
+    let finalAt: string | null | undefined; // updatedAt seen by the last poll that found the job done or cancelled
+
+    const poll = (on: boolean) => {
+      if (on && !timer) timer = setInterval(tick, POLL_MS);
+      if (!on && timer) {
+        clearInterval(timer);
+        timer = undefined;
+      }
+    };
 
     async function tick() {
       if (inFlight || document.visibilityState !== "visible") return;
@@ -97,6 +123,15 @@ function useTimeline(jobId: string, initial?: { events: TimelineEvent[]; updated
         const body = (await r.json()) as Timeline;
         if (!alive) return;
         const t = { ...body, events: Array.isArray(body.events) ? body.events : [] };
+        // Stop once the step itself is in: the job's status is saved a moment before its
+        // step, so a poll in between sees "done" without "Ready for pickup". Two final polls
+        // in a row with nothing new also settle it (older data with no logged step).
+        const final = FINAL.has(t.status ?? "");
+        const settled =
+          final && (t.events.at(-1)?.kind === (t.status === "done" ? "ready" : "cancelled") || finalAt === t.updatedAt);
+        finalAt = final ? t.updatedAt : undefined;
+        poll(!settled);
+        setStopped(settled);
         setFailed(false);
         setCheckedAt(new Date());
         // A new object only when something changed, so nothing re-renders every 10 s for nothing.
@@ -104,7 +139,9 @@ function useTimeline(jobId: string, initial?: { events: TimelineEvent[]; updated
         last = t;
         setData(t);
         if (known) {
-          const added = t.events.filter((e) => !known!.has(keyOf(e)));
+          // Only steps newer than what was already shown are news: the tool result holds
+          // the newest five, so older steps arriving with the first poll aren't new.
+          const added = t.events.filter((e) => !known!.has(keyOf(e)) && time(e.at) >= newestKnown);
           if (added.length) {
             setFresh(new Set(added.map(keyOf)));
             setAnnounce(`New: ${added.map((e) => `${e.text.replace(/[.\s]+$/, "")}, ${when(e.at)}`).join(". ")}.`);
@@ -113,28 +150,39 @@ function useTimeline(jobId: string, initial?: { events: TimelineEvent[]; updated
           }
         }
         known = new Set(t.events.map(keyOf));
+        newestKnown = Math.max(newestKnown, ...t.events.map((e) => time(e.at)));
       } catch {
-        if (alive) setFailed(true);
+        if (!alive) return;
+        setFailed(true);
+        poll(true); // keep trying, also after a look that came while polling had stopped
       } finally {
         inFlight = false;
       }
     }
 
     tick();
-    const timer = setInterval(tick, POLL_MS);
+    poll(true);
+    lookAgain.current = tick;
     const onVisible = () => {
       if (document.visibilityState === "visible") tick();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
-      clearInterval(timer);
+      poll(false);
       clearTimeout(clearFresh);
       document.removeEventListener("visibilitychange", onVisible);
+      lookAgain.current = () => {};
     };
   }, [jobId]);
 
-  return { data, failed, checkedAt, fresh, announce };
+  // The page saw a change (a click, its own refresh): look now, even if polling had stopped.
+  // On mount this is a no-op: the first request is still in flight.
+  useEffect(() => {
+    lookAgain.current();
+  }, [wake]);
+
+  return { data, failed, stopped, checkedAt, fresh, announce };
 }
 
 export function BookingTimeline({
@@ -142,6 +190,7 @@ export function BookingTimeline({
   initial,
   limit,
   onChange,
+  wake,
   className,
 }: {
   jobId: string;
@@ -151,9 +200,11 @@ export function BookingTimeline({
   limit?: number;
   /** Called when the live status or stage changes. */
   onChange?: (live: LiveStatus) => void;
+  /** When this changes (a click, the page's own refresh), look again now, also after a done or cancelled job stopped polling. */
+  wake?: unknown;
   className?: string;
 }) {
-  const { data, failed, checkedAt, fresh, announce } = useTimeline(jobId, initial);
+  const { data, failed, stopped, checkedAt, fresh, announce } = useTimeline(jobId, initial, wake);
   const [expanded, setExpanded] = useState(false);
   const onChangeRef = useRef(onChange);
   useEffect(() => {
@@ -184,6 +235,9 @@ export function BookingTimeline({
             <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
             {checked ? `Couldn't refresh. Showing the last update from ${checked}.` : "Couldn't load the updates. Trying again…"}
           </span>
+        ) : stopped ? (
+          // Done or cancelled: no more polling, so no "Live".
+          checked && <span className="text-muted-foreground tabular-nums">Updated {checked}</span>
         ) : (
           <>
             <span className="flex items-center gap-1.5 font-medium text-emerald-800 dark:text-emerald-300">
