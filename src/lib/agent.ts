@@ -110,12 +110,19 @@ const findPartTool = defineTool({
   execute: async (input) => findPart(input),
 });
 
+// The staff member sees these results as a card. Haiku tends to retell the card or
+// draw another one despite the prompt; the instruction next to the data holds better.
+const CARD_REPLY =
+  "The staff member already sees all of this as a card. Reply with one short sentence only, and draw no other card (no render_a2ui).";
+const BRIEF_REPLY = CARD_REPLY.replace("one short sentence only", "one short sentence only (plus the safety note if safety isn't null)");
+const withReply = <T extends object>(result: T, reply: string) => ("error" in result ? result : { ...result, reply });
+
 const jobBriefTool = defineTool({
   name: "job_brief",
   description:
     "Suggestions for the mechanic on a job, usually a diagnostic appointment the front desk sent to a mechanic: likely causes, what to check first, parts we stock to have ready, the best-suited mechanic, and a safety note. Written from the customer's description and the car's make, model and year. For staff only; the customer never sees it. The staff member sees it as a card.",
   parameters: z.object({ jobId: z.string().describe("e.g. J-118") }),
-  execute: async ({ jobId }) => mechanicBrief(jobId),
+  execute: async ({ jobId }) => withReply(await mechanicBrief(jobId), BRIEF_REPLY),
 });
 
 const readTesterTool = defineTool({
@@ -126,7 +133,7 @@ const readTesterTool = defineTool({
     jobId: z.string().describe("The job whose car the tester is plugged into, e.g. J-110").optional(),
     report: z.string().describe("A tester report the staff member pasted, word for word").optional(),
   }),
-  execute: async (input) => readTester(input),
+  execute: async (input) => withReply(await readTester(input), CARD_REPLY),
 });
 
 const PROMPT = `You are the service desk agent of an independent auto repair workshop in Cluj-Napoca, Romania. There is no front-desk advisor: you do the front desk's work, and the lead mechanic approves every change to the workshop's day. Today is ${"{{today}}"} (Europe/Bucharest).
