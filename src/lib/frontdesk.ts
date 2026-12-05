@@ -7,7 +7,7 @@ import { db } from "./db";
 import { bookingActions, clashesWith, customerBooking, customerBookings, customerMessages, stripGreeting } from "./mycar";
 import { findSlots } from "./slots";
 import { timelinesFor } from "./timeline";
-import { logActivity, today } from "./workshop";
+import { logActivity, maskCustomer, today } from "./workshop";
 
 // The front desk: talks to customers on the website. It has NO tool that books,
 // prices or diagnoses. It can read the catalog, find free slots and redirect a
@@ -68,6 +68,17 @@ export function replyLanguage(text: string): "Romanian" | "English" | null {
 const weekday = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
 
+// What the front desk reads of the workshop's texts (messages, timeline notes): no greeting, and
+// "the customer" wherever the customer's name is. A message the agent drafted in Romanian greets
+// by name too ("Bună ziua, Dorin!"), so a greeting that held the name goes as well.
+const NAME = "";
+const NAMED_GREETING = new RegExp(
+  `^(?:hello|hi|dear|good (?:morning|afternoon|evening)|bun[ăa](?: ziua| seara)?|salut(?:are)?)(?![\\p{L}])[\\s,]*(?:${NAME}[\\s,]*)+[!.:]?\\s*`,
+  "iu",
+);
+const withoutName = (text: string, name: string) =>
+  maskCustomer(stripGreeting(text), name, NAME).replace(NAMED_GREETING, "").replaceAll(NAME, "the customer");
+
 // car_status: the four steps of the status card.
 const STAGE = { scheduled: 1, in_progress: 2, waiting_parts: 3, done: 4 } as const;
 type CarStatus = keyof typeof STAGE;
@@ -107,6 +118,13 @@ function questionBudget(asked: number) {
 }
 
 export function createFrontDeskAgent(customerId: string, questionsAsked = 0) {
+  /** The customer's name, read only to take it out of the texts the model reads; never returned. */
+  const customerName = async () => {
+    const { data, error } = await db().from("customers").select("name").eq("id", customerId).maybeSingle();
+    if (error) throw error;
+    return (data?.name as string | undefined) ?? "";
+  };
+
   const listMyCars = defineTool({
     name: "list_my_cars",
     description: "The signed-in customer's cars: vehicleId plus make, model and year (no plates).",
@@ -202,7 +220,7 @@ export function createFrontDeskAgent(customerId: string, questionsAsked = 0) {
       "The signed-in customer's upcoming bookings (job id, car, service, weekday, date, time, status) and the workshop's latest messages to them. Use it to move a booking; for status questions use car_status.",
     parameters: z.object({}),
     execute: async () => {
-      const [bookings, messages] = await Promise.all([customerBookings(customerId), customerMessages(customerId)]);
+      const [bookings, messages, name] = await Promise.all([customerBookings(customerId), customerMessages(customerId), customerName()]);
       return {
         bookings: bookings.map((b) => ({
           jobId: b.jobId,
@@ -214,7 +232,7 @@ export function createFrontDeskAgent(customerId: string, questionsAsked = 0) {
           end: b.end,
           status: b.status,
         })),
-        latestMessages: messages.slice(0, 5).map((m) => ({ jobId: m.jobId, text: stripGreeting(m.body) })),
+        latestMessages: messages.slice(0, 5).map((m) => ({ jobId: m.jobId, text: withoutName(m.body, name) })),
       };
     },
   });
@@ -228,7 +246,7 @@ export function createFrontDeskAgent(customerId: string, questionsAsked = 0) {
       "The status of the signed-in customer's upcoming bookings (progress, day, time, price, whether they can move or cancel) and the workshop's latest message. The website shows the result as a status card with the buttons.",
     parameters: z.object({}),
     execute: async () => {
-      const [bookings, messages] = await Promise.all([customerBookings(customerId), customerMessages(customerId)]);
+      const [bookings, messages, name] = await Promise.all([customerBookings(customerId), customerMessages(customerId), customerName()]);
       const latest = messages[0];
       const timelines = await timelinesFor(bookings.map((b) => b.jobId));
       return {
@@ -250,13 +268,13 @@ export function createFrontDeskAgent(customerId: string, questionsAsked = 0) {
                   priceAccepted: b.estimateAccepted,
                   ...bookingActions(b.status, timelines.get(b.jobId)?.started, b.paid, b.estimateRon),
                   // The newest five steps, oldest first; the card keeps itself up to date from the timeline route.
-                  timeline: (timelines.get(b.jobId)?.events ?? []).slice(-5),
+                  timeline: (timelines.get(b.jobId)?.events ?? []).slice(-5).map((e) => ({ ...e, text: withoutName(e.text, name) })),
                   updatedAt: timelines.get(b.jobId)?.updatedAt ?? null,
                 },
               ]
             : [],
         ),
-        latestMessage: latest ? { jobId: latest.jobId, text: stripGreeting(latest.body), at: latest.at } : null,
+        latestMessage: latest ? { jobId: latest.jobId, text: withoutName(latest.body, name), at: latest.at } : null,
       };
     },
   });

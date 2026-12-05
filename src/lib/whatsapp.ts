@@ -5,7 +5,7 @@ import type { ToolSet } from "ai";
 import { db } from "./db";
 import { notifierTools, NOTIFIER_SYSTEM, notifierPrompt } from "./notifier";
 import { runNotifier } from "./ai";
-import { containsPersonalData, logActivity } from "./workshop";
+import { containsPersonalData, logActivity, maskCustomer } from "./workshop";
 import seed from "../../supabase/seed.json";
 
 // WhatsApp status updates, a paid add-on the workshop pays for (customers get it free).
@@ -401,10 +401,13 @@ export function deliverWhatsAppAfter(request: Request) {
 
 type OutboxRow = { id: string; job_id: string | null; customer_id: string; body: string };
 
-/** The workshop's message as a draft for the agent: the first name goes back to {{customer_name}}. */
-function draftOf(body: string, first: string) {
-  const d = body.replace(/^Hello [^,\n]{1,40},/, "Hello {{customer_name}},");
-  return first.length >= 2 ? d.replaceAll(first, "{{customer_name}}") : d;
+/**
+ * The workshop's message as a draft for the agent: every part of the customer's full name goes
+ * back to {{customer_name}} (whole words only, so "Ion" inside "Ionescu" stays), so the surname
+ * never reaches the model either.
+ */
+function draftOf(body: string, name: string) {
+  return maskCustomer(body, name, "{{customer_name}}").replace(/^Hello [^,\n]{1,40},/, "Hello {{customer_name}},");
 }
 
 /**
@@ -455,10 +458,11 @@ async function deliverOne(row: OutboxRow, opts: { origin: string; scripted: bool
       return;
     }
     const first = c.name.split(" ")[0];
-    const draft = draftOf(row.body, first);
+    const draft = draftOf(row.body, c.name);
     const footer = `\n\nTo stop WhatsApp updates, tap: ${stopLink(opts.origin, c.id)}`;
-    // The server's own text, used by the direct path and whenever the agent's text fails the guard.
-    const serverText = draft.replaceAll("{{customer_name}}", first) + footer;
+    // The server's own text, used by the direct path and whenever the agent's text fails the guard:
+    // the message as queued, greeting by first name. It goes to the customer only, never to a model.
+    const serverText = row.body.replace(/^Hello [^,\n]{1,40},/, () => `Hello ${first},`) + footer;
 
     const run = async (send: McpTool): Promise<{ outcome: SendOutcome; via: string }> => {
       if (!opts.scripted) {
