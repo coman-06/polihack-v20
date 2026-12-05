@@ -164,20 +164,24 @@ function ApprovalCard({
         <p className="text-pretty">{proposal.summary}</p>
         {proposal.endOutage && (
           // The title already names the lift: a shorter badge fits a 375 px phone, and wraps below that.
+          // Same shape as the outage badge below (icon, then the lift's state), so the two cards read as one family.
           <Badge variant="outline" className="h-auto max-w-full gap-1.5 border-emerald-600/40 bg-emerald-500/10 py-0.5 text-xs font-semibold whitespace-normal text-emerald-800 dark:text-emerald-300">
+            <CheckCircle2 aria-hidden />
             Back in service · was out until {shortDay(proposal.endOutage.untilDay)}
           </Badge>
         )}
         {proposal.outage && (
           // Explicit reds, like the board: inside the chat sidebar CopilotKit redefines
           // --destructive, and in dark mode its value is too dark to read as text.
-          <Badge variant="outline" className="h-auto gap-1.5 border-red-600/40 bg-red-500/10 py-0.5 text-xs font-semibold text-red-800 dark:text-red-300">
+          <Badge variant="outline" className="h-auto max-w-full gap-1.5 border-red-600/40 bg-red-500/10 py-0.5 text-xs font-semibold whitespace-normal text-red-800 dark:text-red-300">
             <Ban aria-hidden />
             {proposal.outage.liftId} out of service until {shortDay(proposal.outage.untilDay)}
           </Badge>
         )}
       </div>
 
+      {/* No list when no job moves ("Put L2 back in service?"): an empty one would only double the border. */}
+      {total > 0 && (
       <ul className="divide-y" aria-label="Changes in this plan">
         {proposal.changes.map((c) => {
           const on = !excluded.has(c.id);
@@ -248,6 +252,7 @@ function ApprovalCard({
           );
         })}
       </ul>
+      )}
 
       {decideError && (
         // Explicit reds, as on the outage badge: CopilotKit redefines --destructive in the sidebar.
@@ -256,7 +261,13 @@ function ApprovalCard({
           <span>{decideError}</span>
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-2 border-t bg-muted/30 px-3.5 py-2.5">
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-2 border-t bg-muted/30 px-3.5 py-2.5",
+          // Right under the header (no list, no error): the header's own border is the line.
+          total === 0 && !decideError && "border-t-0",
+        )}
+      >
         {respond ? (
           <>
             {/* Full-width, thumb-sized buttons on phones; compact in the desktop sidebar. */}
