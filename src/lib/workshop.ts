@@ -235,12 +235,15 @@ export interface OutageInput {
 
 /**
  * Problems that make a plan impossible, one line each, phrased for the agent.
- * `ignoreOutageId` treats that recorded outage as gone (an undo checks the old plan this way).
+ * An undo checks the old plan with two options: `ignoreOutageId` treats that recorded
+ * outage as gone, and `stuckOutageIds` lets a job go back onto a lift that one of those
+ * outages already had out of service before the change: it's stuck there again, as it
+ * was, so it blocks nothing and is checked for nothing (it needs a new time either way).
  */
 export async function validatePlan(
   changes: ChangeInput[],
   outage?: OutageInput,
-  opts: { ignoreOutageId?: number | null } = {},
+  opts: { ignoreOutageId?: number | null; stuckOutageIds?: number[] } = {},
 ): Promise<string[]> {
   const problems: string[] = [];
   const jobIds = changes.map((c) => c.jobId);
@@ -258,6 +261,9 @@ export async function validatePlan(
   const stat = await readStatic();
   const outages = stat.outages.filter((o) => opts.ignoreOutageId == null || o.id !== opts.ignoreOutageId);
   if (outage) outages.push({ liftId: outage.liftId, fromDay: today(), untilDay: outage.untilDay, reason: outage.reason });
+  const stuckOk = outages.filter((o) => o.id != null && (opts.stuckOutageIds ?? []).includes(o.id));
+  const outOn = (list: Outage[], liftId: string | null, day: string) =>
+    Boolean(liftId) && list.some((o) => o.liftId === liftId && o.fromDay <= day && day <= o.untilDay);
 
   for (const day of days) {
     const { data, error: e } = await db().from("jobs").select(AGENT_JOB_COLUMNS).eq("day", day).neq("status", "cancelled");
@@ -268,15 +274,20 @@ export async function validatePlan(
     const plan = (data as unknown as JobRow[])
       .map(toAgentJob)
       .filter((j) => !changed.has(j.id))
-      .filter((j) => !(j.liftId && outages.some((o) => o.liftId === j.liftId && o.fromDay <= day && day <= o.untilDay)));
+      .filter((j) => !outOn(outages, j.liftId, day));
+    const stuck = new Set<string>();
     for (const c of changes) {
       const job = changed.get(c.jobId)!;
       if ((c.day ?? job.day) !== day) continue;
+      if (outOn(stuckOk, c.liftId, day)) {
+        stuck.add(c.jobId);
+        continue;
+      }
       plan.push({ ...job, day, start: c.start, end: toHHMM(toMin(c.start) + job.durationMin), liftId: c.liftId, mechanicId: c.mechanicId });
     }
 
     for (const c of changes) {
-      if ((c.day ?? changed.get(c.jobId)!.day) !== day) continue;
+      if ((c.day ?? changed.get(c.jobId)!.day) !== day || stuck.has(c.jobId)) continue;
       const j = plan.find((p) => p.id === c.jobId)!;
       const lift = stat.lifts.find((l) => l.id === j.liftId);
       const mech = stat.mechanics.find((m) => m.id === j.mechanicId);
@@ -445,6 +456,11 @@ export interface UndoSnapshot {
   jobs: { jobId: string; day: string; start: string | null; liftId: string | null; mechanicId: string | null }[];
   /** The lift_outages row the proposal recorded. */
   outageId: number | null;
+  /**
+   * The outages already recorded before this proposal. A job that sat on one of those
+   * lifts (stuck, waiting for a new time) may go back there on undo.
+   */
+  priorOutageIds?: number[];
   /** The messages_outbox rows the proposal queued. */
   messageIds: string[];
   undoneAt?: string;
@@ -512,15 +528,17 @@ export async function applyProposal(id: string): Promise<ApplyResult> {
   }
 
   // Where each job is now: the undo puts them back here.
-  const { data: before, error: e3 } = await db()
-    .from("jobs")
-    .select("id, day, start_time, lift_id, mechanic_id")
-    .in("id", approved.map((r) => r.job_id));
+  const [{ data: before, error: e3 }, { data: priorOutages, error: e5 }] = await Promise.all([
+    db().from("jobs").select("id, day, start_time, lift_id, mechanic_id").in("id", approved.map((r) => r.job_id)),
+    db().from("lift_outages").select("id"),
+  ]);
   if (e3) throw e3;
+  if (e5) throw e5;
   const undo: UndoSnapshot = {
     appliedAt: new Date().toISOString(),
     jobs: (before ?? []).map((j) => ({ jobId: j.id, day: j.day, start: hhmm(j.start_time), liftId: j.lift_id, mechanicId: j.mechanic_id })),
     outageId: null,
+    priorOutageIds: (priorOutages ?? []).map((o) => Number(o.id)),
     messageIds: [],
   };
 
@@ -654,12 +672,13 @@ export async function undoProposal(id: string, user: { role: Role }): Promise<Un
     return refuse(409, `Can't undo: since the re-plan, ${blocked.join(", ")}. Nothing was changed.`, blocked.map((b) => b.split(" ")[0]));
   }
 
-  // The old plan must still fit, as if this proposal's outage were gone.
+  // The old plan must still fit, as if this proposal's outage were gone. A job that was
+  // stuck on a lift already out of service before the proposal may go back there.
   const placed = undo.jobs.filter((j) => j.start && j.liftId && j.mechanicId);
   const problems = await validatePlan(
     placed.map((j) => ({ jobId: j.jobId, day: j.day, start: j.start!, liftId: j.liftId!, mechanicId: j.mechanicId! })),
     undefined,
-    { ignoreOutageId: undo.outageId },
+    { ignoreOutageId: undo.outageId, stuckOutageIds: undo.priorOutageIds ?? [] },
   );
   if (problems.length) {
     const blockers = [...new Set(problems.map((pr) => /^(\S+?):/.exec(pr)?.[1]).filter((x): x is string => Boolean(x)))];
