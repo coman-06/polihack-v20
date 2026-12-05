@@ -7,6 +7,7 @@ import { ArrowRight, Bell, CalendarClock, CalendarPlus, Car, Clock, RotateCw, Tr
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { CancelBooking } from "@/components/car-status-card";
 import { FRONTDESK, fmtDay } from "@/components/frontdesk-tools";
 
 interface Booking {
@@ -19,6 +20,8 @@ interface Booking {
   status: string;
   estimateRon: number;
   estimateAccepted: boolean;
+  canMove?: boolean;
+  canCancel?: boolean;
 }
 interface MyCar {
   firstName: string;
@@ -96,6 +99,19 @@ export function MyCarView() {
     const t = setInterval(load, 10_000);
     return () => clearInterval(t);
   }, [load]);
+
+  // /my-car#J-107 (from the agent's open_my_car): the bookings arrive after the page,
+  // so scroll to the one named in the hash once they're there.
+  const scrolledFor = useRef<string | null>(null);
+  useEffect(() => {
+    const hash = decodeURIComponent(window.location.hash.slice(1));
+    if (!data || !hash || scrolledFor.current === hash) return;
+    const el = document.getElementById(hash);
+    if (!el) return;
+    scrolledFor.current = hash;
+    el.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    el.focus({ preventScroll: true });
+  }, [data]);
 
   async function askForAnotherTime(b: Booking) {
     setChatOpen(true);
@@ -243,7 +259,7 @@ export function MyCarView() {
                     Tell us what your car is doing. Simple jobs get a price and a slot straight away.
                   </p>
                 </div>
-                <Link href="/request" className={cn(buttonVariants({ size: "sm" }), "gap-1.5")}>
+                <Link href="/assistant" className={cn(buttonVariants({ size: "sm" }), "gap-1.5")}>
                   Describe a problem
                   <ArrowRight data-icon="inline-end" aria-hidden />
                 </Link>
@@ -251,7 +267,12 @@ export function MyCarView() {
             ) : (
               <ul className="flex flex-col gap-3">
                 {data.bookings.map((b) => (
-                  <li key={b.jobId} className="overflow-hidden rounded-xl border bg-card shadow-xs">
+                  <li
+                    key={b.jobId}
+                    id={b.jobId}
+                    tabIndex={-1}
+                    className="scroll-mt-20 overflow-hidden rounded-xl border bg-card shadow-xs outline-none target:ring-2 target:ring-sky-600/60 focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
                     <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -273,13 +294,20 @@ export function MyCarView() {
                         </span>
                       </div>
                     </div>
-                    {(b.status === "scheduled" || b.status === "waiting_parts") && (
+                    {(b.canMove || b.canCancel) && (
                       <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/30 px-4 py-2.5">
                         <p className="text-xs text-muted-foreground">Doesn&apos;t suit you?</p>
-                        <Button size="sm" variant="outline" disabled={agent.isRunning} onClick={() => askForAnotherTime(b)}>
-                          <CalendarClock data-icon="inline-start" aria-hidden />
-                          Ask for another time
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {b.canCancel && (
+                            <CancelBooking jobId={b.jobId} what={`${b.service}, ${b.car}`} onChange={() => load()} />
+                          )}
+                          {b.canMove && (
+                            <Button size="sm" variant="outline" disabled={agent.isRunning} onClick={() => askForAnotherTime(b)}>
+                              <CalendarClock data-icon="inline-start" aria-hidden />
+                              Ask for another time
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     )}
                   </li>

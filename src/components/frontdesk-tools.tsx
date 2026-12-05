@@ -9,12 +9,13 @@ import { Button } from "@/components/ui/button";
 import { CATALOG, priceLabel } from "@/lib/catalog";
 
 // The customer-facing agent's browser tools and tool-call renderings, shared by
-// /request and /my-car. Bookings and moves happen ONLY through the customer's
+// /assistant and /my-car. Bookings and moves happen ONLY through the customer's
 // own click in these cards.
 
 export const FRONTDESK = "frontdesk";
 
 type SlotOption = { day: string; start: string; end: string };
+type Undo = { jobId: string; token: string; kind: "book" | "move" };
 
 export const fmtDay = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
@@ -33,7 +34,7 @@ function SlotPicker({
   icon: typeof CalendarCheck;
   slots: SlotOption[];
   respond?: (r: unknown) => Promise<void>;
-  onPick: (s: SlotOption) => Promise<{ ok: true; result: unknown } | { ok: false; error: string }>;
+  onPick: (s: SlotOption) => Promise<{ ok: true; result: unknown; undo?: Undo } | { ok: false; error: string }>;
   doneLabel: string;
 }) {
   const id = useId();
@@ -42,6 +43,7 @@ function SlotPicker({
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [undo, setUndo] = useState<Undo | null>(null);
   const doneRef = useRef<HTMLParagraphElement>(null);
   const chosen = slots.find((s) => slotKey(s) === selected) ?? null;
 
@@ -62,7 +64,8 @@ function SlotPicker({
       setFailed(slotKey(chosen));
       return;
     }
-    setDone(`${fmtDay(chosen.day)} at ${chosen.start}`);
+    setDone(`${fmtDay(chosen.day)}, ${chosen.start}`);
+    setUndo(r.undo ?? null);
     await respond?.(r.result);
   }
 
@@ -81,15 +84,18 @@ function SlotPicker({
       </div>
       <div className="flex flex-col gap-3 px-3.5 py-3">
         {done ? (
-          <p
-            ref={doneRef}
-            tabIndex={-1}
-            role="status"
-            className="flex items-center gap-2 rounded font-medium text-emerald-800 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-emerald-300"
-          >
-            <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-            {doneLabel} {done}.
-          </p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-emerald-800 dark:text-emerald-300">
+            <p
+              ref={doneRef}
+              tabIndex={-1}
+              role="status"
+              className="flex items-center gap-2 rounded font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+              {doneLabel} {done}
+            </p>
+            {undo && <UndoButton {...undo} />}
+          </div>
         ) : respond ? (
           <>
             {slots.length ? (
@@ -203,7 +209,63 @@ const slotKey = (s: SlotOption) => `${s.day} ${s.start}`;
 const fmtLongDay = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
-async function post(url: string, body: unknown) {
+/** How long the server accepts an undo token (src/lib/undo-token.ts). */
+const UNDO_MS = 15 * 60 * 1000;
+
+/** Undo the customer's own book, move or cancel with the token that change returned. */
+export const undoChange = (jobId: string, token: string) => post(`/api/bookings/${jobId}/undo`, { token });
+
+/** "Undo" next to a saved booking or move, for 15 minutes or until used. */
+function UndoButton({ jobId, token, kind }: { jobId: string; token: string; kind: "book" | "move" }) {
+  const [state, setState] = useState<"ready" | "busy" | "undone" | "expired">("ready");
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const t = setTimeout(() => setState((s) => (s === "ready" ? "expired" : s)), UNDO_MS);
+    return () => clearTimeout(t);
+  }, []);
+
+  if (state === "expired") return null;
+  if (state === "undone")
+    return (
+      <span role="status" className="font-normal text-muted-foreground">
+        · {kind === "book" ? "Undone: booking withdrawn" : "Undone: back to your old time"}
+      </span>
+    );
+
+  return (
+    <>
+      <span aria-hidden className="font-normal text-muted-foreground">
+        ·
+      </span>
+      <button
+        type="button"
+        disabled={state === "busy"}
+        onClick={async () => {
+          setState("busy");
+          setError(null);
+          const r = await undoChange(jobId, token);
+          if (r.ok) setState("undone");
+          else {
+            setError(r.error);
+            setState("ready");
+          }
+        }}
+        className="inline-flex items-center gap-1 rounded font-medium underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+      >
+        {state === "busy" && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
+        Undo<span className="sr-only"> {kind === "book" ? "this booking" : "this move"}</span>
+      </button>
+      {error && (
+        <span role="alert" className="basis-full font-normal text-pretty text-red-700 dark:text-red-300">
+          {error}
+        </span>
+      )}
+    </>
+  );
+}
+
+export async function post(url: string, body: unknown) {
   try {
     const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const json = await res.json().catch(() => ({}));
@@ -266,7 +328,11 @@ export function useFrontDeskTools() {
           onPick={async (s) => {
             const r = await post("/api/bookings", { catalogId: args.catalogId, vehicleId: args.vehicleId, day: s.day, start: s.start, symptoms: args.symptoms });
             return r.ok
-              ? { ok: true, result: { booked: true, confirmedBy: "the customer, who picked this time in the card", jobId: r.json.jobId, service: r.json.service, when: `${fmtDay(s.day)} ${s.start}` } }
+              ? {
+                  ok: true,
+                  result: { booked: true, confirmedBy: "the customer, who picked this time in the card", jobId: r.json.jobId, service: r.json.service, when: `${fmtDay(s.day)} ${s.start}` },
+                  undo: r.json.undoToken ? { jobId: r.json.jobId, token: r.json.undoToken, kind: "book" } : undefined,
+                }
               : { ok: false, error: r.error };
           }}
         />
@@ -297,7 +363,11 @@ export function useFrontDeskTools() {
           onPick={async (s) => {
             const r = await post(`/api/bookings/${args.jobId}/move`, { day: s.day, start: s.start });
             return r.ok
-              ? { ok: true, result: { moved: true, confirmedBy: "the customer, who picked this time in the card", jobId: args.jobId, when: `${fmtDay(s.day)} ${s.start}` } }
+              ? {
+                  ok: true,
+                  result: { moved: true, confirmedBy: "the customer, who picked this time in the card", jobId: args.jobId, when: `${fmtDay(s.day)} ${s.start}` },
+                  undo: r.json.undoToken ? { jobId: args.jobId, token: r.json.undoToken, kind: "move" } : undefined,
+                }
               : { ok: false, error: r.error };
           }}
         />
@@ -346,9 +416,9 @@ export function useFrontDeskTools() {
         </p>
       );
     };
-  useRenderTool({ name: "get_service_catalog", agentId: FRONTDESK, parameters: z.object({}), render: quiet("Checked our standard services") });
-  useRenderTool({ name: "list_my_cars", agentId: FRONTDESK, parameters: z.object({}), render: quiet("Looked up your cars") });
-  useRenderTool({ name: "find_slots", agentId: FRONTDESK, parameters: z.object({ catalogId: z.string() }), render: quiet("Checked the workshop's free times") });
-  useRenderTool({ name: "my_bookings", agentId: FRONTDESK, parameters: z.object({}), render: quiet("Looked up your bookings") });
-  useRenderTool({ name: "find_new_times", agentId: FRONTDESK, parameters: z.object({ jobId: z.string() }), render: quiet("Checked new times for your booking") });
+  useRenderTool({ name: "get_service_catalog", agentId: FRONTDESK, parameters: z.object({}), render: quiet("Checked our standard services · server") });
+  useRenderTool({ name: "list_my_cars", agentId: FRONTDESK, parameters: z.object({}), render: quiet("Looked up your cars · server") });
+  useRenderTool({ name: "find_slots", agentId: FRONTDESK, parameters: z.object({ catalogId: z.string() }), render: quiet("Checked the workshop's free times · server") });
+  useRenderTool({ name: "my_bookings", agentId: FRONTDESK, parameters: z.object({}), render: quiet("Looked up your bookings · server") });
+  useRenderTool({ name: "find_new_times", agentId: FRONTDESK, parameters: z.object({ jobId: z.string() }), render: quiet("Checked new times for your booking · server") });
 }
