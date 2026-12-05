@@ -1,16 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-import { CopilotChat, useAgent } from "@copilotkit/react-core/v2";
-import { ArrowRight } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { CopilotChat, CopilotKitCoreRuntimeConnectionStatus as Status, useAgent, useCopilotKit } from "@copilotkit/react-core/v2";
+import { ArrowRight, LoaderCircle, RotateCw, Sparkles, WifiOff } from "lucide-react";
+import { workshopSuggestions } from "@/components/agent-tools/workshop-frontend-tools";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
+/** The chat's connection to the agent runtime, so the page can say when it isn't there yet. */
+function useRuntimeStatus() {
+  const { copilotkit } = useCopilotKit();
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const sub = copilotkit.subscribe({ onRuntimeConnectionStatusChanged: onChange });
+      return () => sub.unsubscribe();
+    },
+    [copilotkit],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => copilotkit.runtimeConnectionStatus,
+    () => Status.Disconnected,
+  );
+}
 
 /** The staff Assistant tab: the workshop agent, full page. The same conversation as the chat panel on the board. */
 export function StaffAssistant({ firstName, role }: { firstName: string; role: "mechanic" | "lead" }) {
   const { agent } = useAgent({ agentId: "workshop" });
   const empty = agent.messages.length === 0;
+  const status = useRuntimeStatus();
   const chatRef = useRef<HTMLDivElement>(null);
 
   // The chat swaps its input for a new one when the first message moves it out of the
@@ -41,6 +60,39 @@ export function StaffAssistant({ firstName, role }: { firstName: string; role: "
             : "Tell the assistant about a broken lift or a problem with a job, and it works out a new plan. The lead mechanic approves it before anything changes."}
         </p>
       </header>
+
+      {status === Status.Error ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-amber-500/40 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          <WifiOff className="size-4 shrink-0" aria-hidden />
+          <p className="min-w-0 flex-1">
+            The assistant isn&apos;t reachable right now. The board still works; try again in a moment.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+            <RotateCw data-icon="inline-start" aria-hidden />
+            Try again
+          </Button>
+        </div>
+      ) : status !== Status.Connected ? (
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+          <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+          Connecting to the assistant…
+        </p>
+      ) : (
+        empty && (
+          // The chat shows these as buttons too; this says what they are for, for a first-time user.
+          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+            <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              Start with one of the suggestions in the chat, such as &ldquo;{workshopSuggestions(role)[0].title}&rdquo;, or
+              write your own.
+            </span>
+          </p>
+        )
+      )}
+
       <div ref={chatRef} className="flex min-h-[32rem] flex-1 flex-col overflow-hidden rounded-xl border bg-card shadow-xs">
         <CopilotChat
           agentId="workshop"
