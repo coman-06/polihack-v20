@@ -132,8 +132,9 @@ export function StaffAssistant({ firstName, role }: { firstName: string; role: "
           </Link>
         </div>
         <p className="max-w-[62ch] text-pretty text-muted-foreground">
-          Report a broken lift or a mechanic who&apos;s off, find a part, or ask what to check on a job.{" "}
-          {role === "lead" ? "Nothing changes until you approve it." : "Nothing changes until the lead mechanic approves it."}
+          {role === "lead"
+            ? "Report a broken lift or a mechanic who's off, find a part, or ask what to check on a job. Nothing changes until you approve it."
+            : "Tell it how your job is going, report a broken lift, find a part, or ask what to check on a job. You confirm your own job updates; anything else waits for the lead mechanic."}
         </p>
       </header>
 
@@ -144,7 +145,7 @@ export function StaffAssistant({ firstName, role }: { firstName: string; role: "
           messageView={CHAT_MESSAGE_VIEW}
           className="h-full min-h-0 flex-1"
           welcomeScreen={ChatWelcome}
-          labels={{ chatInputPlaceholder: "e.g. Lift 2 is down until Thursday" }}
+          labels={{ chatInputPlaceholder: role === "lead" ? "e.g. Lift 2 is down until Thursday" : "e.g. I started J-107" }}
         />
       </div>
     </main>

@@ -2,10 +2,11 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { BuiltInAgent, type BuiltInAgentCustomFactoryConfig } from "@copilotkit/runtime/v2";
 import { suggestReplan, type ReplanSuggestion } from "./replan";
-import { applyProposal, createReplanProposal, today } from "./workshop";
+import { agentDayPlan, applyProposal, createReplanProposal, today } from "./workshop";
 
 // The demo's fallback when the model misbehaves or the API is down: a scripted
-// workshop agent with no AI model. It handles one disruption, a lift out of
+// workshop agent with no AI model. It handles a job update ("J-107 is waiting for
+// front shocks": the mechanic confirms it on a card) and one disruption, a lift out of
 // service, by calling the same server tools as the real agent in a fixed order
 // (plan, propose, wait for the lead mechanic's approval, apply, then offer the
 // jobs that didn't fit their earliest real slot). It speaks AG-UI like the real
@@ -22,7 +23,7 @@ const ev = (e: Record<string, unknown>) => e as unknown as AgEvent;
 
 export const FALLBACK_NOTE = "Scripted fallback, no AI model: the same server tools run in a fixed order.";
 
-const HELP = `${FALLBACK_NOTE} In this mode I handle one kind of disruption, a lift out of service. Try: "Lift 2 is broken until Thursday." Switch the AI agent back on for anything else.`;
+const HELP = `${FALLBACK_NOTE} In this mode I handle two things: a lift out of service ("Lift 2 is broken until Thursday") and a job update ("J-107 is waiting for front shock absorbers", "J-107 started", "J-107 is done"). Switch the AI agent back on for anything else.`;
 
 function* say(text: string) {
   const messageId = randomUUID();
@@ -100,11 +101,40 @@ export function parseOutage(message: string, from = today()): { liftId: string; 
   return { liftId: `L${lift[1]}`, untilDay, reason };
 }
 
+type JobUpdate = { jobId: string; status: "in_progress" | "waiting_parts" | "done"; part?: string };
+
+/** "J-107 is waiting for front shock absorbers", "started J-107", "J-107 done": a job id and one status word. */
+export function parseJobUpdate(message: string): JobUpdate | null {
+  const id = message.match(/\bJ-?(\d{2,5})\b/i);
+  if (!id) return null;
+  const jobId = `J-${id[1]}`;
+  const waiting = message.match(/\b(?:waiting|waits|wait)\s+(?:for|on)\s+(.+)$/i) ?? message.match(/\b(?:a[sș]teapt[aă]|a[sș]tept[aă]m)\s+(.+)$/i);
+  if (waiting) {
+    const part = waiting[1]
+      .replace(/[.!?]+$/, "")
+      .replace(/^(?:a|an|the|new|o|un)\s+/i, "")
+      .replace(/^(?:parts?|piese|pies[aă])$/i, "")
+      .trim()
+      .slice(0, 80);
+    return { jobId, status: "waiting_parts", part: part || undefined };
+  }
+  if (/\b(?:done|finished|ready|complete[d]?|gata|terminat[aă]?)\b/i.test(message)) return { jobId, status: "done" };
+  if (/\b(?:started|starting|start|began|begun|working on|resumed|lucrez)\b|[iî]nceput/i.test(message)) return { jobId, status: "in_progress" };
+  return null;
+}
+
 // ---- The script ----
 
 async function* plan(message: string) {
   const outage = parseOutage(message);
   if (!outage) {
+    const update = parseJobUpdate(message);
+    if (update) {
+      const job = (await agentDayPlan(today())).jobs.find((j) => j.id === update.jobId);
+      yield* say(`${FALLBACK_NOTE} Here is the update for you to confirm.`);
+      yield* call("confirm_job_update", { ...update, ...(job ? { car: job.vehicle } : {}) });
+      return;
+    }
     yield* say(HELP);
     return;
   }
@@ -191,6 +221,17 @@ async function* script(ctx: Ctx) {
     const answered = toolCalls(messages).find((c) => c.id === id);
     if (answered?.function.name === "request_approval") {
       yield* afterDecision(messages, resultOf(messages, id!) ?? {});
+    }
+    if (answered?.function.name === "confirm_job_update") {
+      const r = resultOf<{ updated?: boolean; declined?: boolean; error?: string }>(messages, id!) ?? {};
+      // The card already says what happened; this line only says what to do next.
+      yield* say(
+        r.updated
+          ? "Done. Tell me the next update when you have one."
+          : r.declined
+            ? "Tell me what to change."
+            : "Check the job on the board, or tell me a different update.",
+      );
     }
     return;
   }

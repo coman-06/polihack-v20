@@ -7,7 +7,7 @@
 
 ## 18 capabilities
 
-**Agent: 2 allowed · 5 needs approval · 11 never**
+**Agent: 2 allowed · 7 needs approval · 9 never**
 
 - **Own only:** only their own car, bookings or jobs.
 - **Needs approval:** the agent only proposes; a person confirms before anything changes.
@@ -23,8 +23,8 @@
 | Diagnose a complex or vague fault | No | Yes | Yes | **Never**: redirects to a mechanic instead of guessing |
 | Suggest likely causes and checks to the mechanic | No | Yes | Yes | **Allowed**: staff only; the customer never sees the suggestions |
 | Report a disruption (lift down, delay, absence) | No | Yes | Yes | **Never** |
-| Mark a job as started, waiting for parts or done | No | Own only | Yes | **Never**: the customer sees each step live, and is told when their car is ready |
-| Send the customer an update on their car | No | Own only | Yes | **Never**: written by the mechanic; shows in the customer's live timeline |
+| Mark a job as started, waiting for parts or done | No | Own only | Yes | **Needs approval**: the mechanic tells it in the chat and confirms on a card; the customer sees each step live |
+| Send the customer an update on their car | No | Own only | Yes | **Needs approval**: in the mechanic's own words; they confirm the exact text on a card |
 | Re-plan the workshop's jobs | No | No | Yes | **Needs approval**: the lead mechanic approves |
 | Buy a part from a second-hand ad | No | Yes | Yes | **Never**: finds parts in our stock and second-hand ads and links to them; a person buys on the seller's site, and the app records it for the lead mechanic |
 | Send a customer message | No | No | Yes | **Needs approval**: drafts with `{{customer_name}}`; sent when the change is approved |
@@ -98,16 +98,16 @@ Almost never by the prompt. A rule holds because the server calls `check()`, bec
 - **The agent:** It can't record a disruption by itself: a lift outage is written only by applyProposal, after the lead mechanic approves.
 - **Code:** `CopilotRuntime` in [`src/app/api/copilotkit/[[...slug]]/route.ts`](../src/app/api/copilotkit/%5B%5B...slug%5D%5D/route.ts) · `applyProposal` in [`src/lib/workshop.ts`](../src/lib/workshop.ts)
 
-### Mark a job as started, waiting for parts or done · agent: Never
+### Mark a job as started, waiting for parts or done · agent: Needs approval
 
 - **People:** setJobStatus calls check() for job.update_status with “own” set only when the job is the mechanic's; refusals are logged. The part a job waits for is at most 80 characters and is refused if it contains a phone number, email or plate. Each step appears in the customer's timeline, which the timeline route shows only to the booking's own customer, or to staff. The mechanic panel has only Start and Done for now; the waiting-for-parts button is not built yet.
-- **The agent:** No tool exists: the agent can't change a job's status.
+- **The agent:** It has no tool that changes a job. When a mechanic gives it an update in the chat, it shows the `confirm_job_update` card; the mechanic's Confirm calls the same `PATCH` route as the buttons in My jobs, with the mechanic's own session, so `setJobStatus` applies every rule above.
 - **Code:** `setJobStatus` in [`src/lib/workshop.ts`](../src/lib/workshop.ts) · `PATCH` in [`src/app/api/jobs/[id]/status/route.ts`](../src/app/api/jobs/%5Bid%5D/status/route.ts) · `GET` in [`src/app/api/bookings/[id]/timeline/route.ts`](../src/app/api/bookings/%5Bid%5D/timeline/route.ts)
 
-### Send the customer an update on their car · agent: Never
+### Send the customer an update on their car · agent: Needs approval
 
-- **People:** addJobNote calls check() for job.note with “own” set only when the job is the mechanic's, and logs refusals. An update is at most 200 characters, is refused if it contains a phone number, email or plate, and can't be added to a cancelled job. No screen sends one yet; the route is ready for the mechanic panel.
-- **The agent:** No tool exists: the agent can't write to a customer's timeline.
+- **People:** addJobNote calls check() for job.note with “own” set only when the job is the mechanic's, and logs refusals. An update is at most 200 characters, is refused if it contains a phone number, email or plate, and can't be added to a cancelled job. A mechanic sends one from the chat: the agent puts their words on the `confirm_job_update` card, and their Confirm calls this route.
+- **The agent:** It can only put the mechanic's words on the `confirm_job_update` card; the mechanic sees the exact text and their Confirm calls the `POST` route below with their own session.
 - **Code:** `addJobNote` in [`src/lib/workshop.ts`](../src/lib/workshop.ts) · `POST` in [`src/app/api/jobs/[id]/note/route.ts`](../src/app/api/jobs/%5Bid%5D/note/route.ts)
 
 ### Re-plan the workshop's jobs · agent: Needs approval

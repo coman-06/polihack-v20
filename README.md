@@ -60,7 +60,7 @@ Small independent workshops often have no front desk. The phone is answered by a
 
 ## Capability mapping
 
-Who may do what: 18 capabilities. The agent is **allowed** 2, **needs approval** for 5 and may **never** do 11. **Own only** = only their own car, booking or job. **Needs approval** = the agent may only propose; a human confirms.
+Who may do what: 18 capabilities. The agent is **allowed** 2, **needs approval** for 7 and may **never** do 9. **Own only** = only their own car, booking or job. **Needs approval** = the agent may only propose; a human confirms.
 
 | Capability | Customer | Mechanic | Lead mechanic | Agent |
 | --- | --- | --- | --- | --- |
@@ -73,8 +73,8 @@ Who may do what: 18 capabilities. The agent is **allowed** 2, **needs approval**
 | Diagnose a complex or vague fault | No | Yes | Yes | **Never** (redirects to a mechanic instead of guessing) |
 | Suggest likely causes and checks to the mechanic | No | Yes | Yes | **Allowed** (staff only; the customer never sees the suggestions) |
 | Report a disruption (lift down, delay, absence) | No | Yes | Yes | **Never** |
-| Mark a job as started, waiting for parts or done | No | Own only | Yes | **Never** (the customer sees each step live, and is told when their car is ready) |
-| Send the customer an update on their car | No | Own only | Yes | **Never** (written by the mechanic; shows in the customer's live timeline) |
+| Mark a job as started, waiting for parts or done | No | Own only | Yes | **Needs approval** (the mechanic tells it in the chat and confirms on a card; the customer sees each step live) |
+| Send the customer an update on their car | No | Own only | Yes | **Needs approval** (in the mechanic's own words; they confirm the exact text on a card) |
 | Re-plan the workshop's jobs | No | No | Yes | **Needs approval** (the lead mechanic approves) |
 | Buy a part from a second-hand ad | No | Yes | Yes | **Never** (finds parts in our stock and second-hand ads and links to them; a person buys on the seller's site, and the app records it for the lead mechanic) |
 | Send a customer message | No | No | Yes | **Needs approval** (drafts with `{{customer_name}}`; sent when the change is approved) |
