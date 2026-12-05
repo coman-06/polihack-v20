@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { bookingActions, customerBookings, customerMessages } from "@/lib/mycar";
 import { currentUser } from "@/lib/session";
+import { timelinesFor } from "@/lib/timeline";
 
 // The signed-in customer's own cars, bookings and messages. Nothing else.
 export async function GET() {
@@ -16,6 +17,7 @@ export async function GET() {
       customerMessages(user.customerId),
     ]);
     if (cars.error) throw cars.error;
+    const timelines = await timelinesFor(bookings.map((b) => b.jobId));
     return NextResponse.json({
       firstName: user.name,
       cars: (cars.data ?? []).map((v) => ({ vehicleId: v.id, car: `${v.make} ${v.model} ${v.year}`, plate: v.plate })),
@@ -29,7 +31,9 @@ export async function GET() {
         status: b.status,
         estimateRon: b.estimateRon,
         estimateAccepted: b.estimateAccepted,
-        ...bookingActions(b.status),
+        // When the booking's timeline last changed: poll /api/bookings/{id}/timeline when this moves.
+        updatedAt: timelines.get(b.jobId)?.updatedAt ?? null,
+        ...bookingActions(b.status, timelines.get(b.jobId)?.started),
       })),
       messages,
     });

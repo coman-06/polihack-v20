@@ -145,9 +145,13 @@ export async function ownedJob(
   };
 }
 
-/** A customer may move or cancel a booking until work on it starts (capabilities.ts decides who). */
-export function bookingActions(status: string) {
-  const open = status === "scheduled" || status === "waiting_parts";
+/**
+ * A customer may move or cancel a booking until work on it starts (capabilities.ts
+ * decides who). `started` comes from the timeline: a job paused for a part after
+ * work began is "waiting_parts" too, but the car is already in the workshop.
+ */
+export function bookingActions(status: string, started = false) {
+  const open = !started && (status === "scheduled" || status === "waiting_parts");
   return {
     canMove: open && check("customer", "booking.move_own", { own: true }).ok,
     canCancel: open && check("customer", "job.cancel", { own: true }).ok,
