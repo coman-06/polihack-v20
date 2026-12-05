@@ -33,6 +33,13 @@ export function longDay(day: string) {
     .format(new Date(`${day}T12:00:00Z`));
 }
 
+/** "2026-12-05", 2 -> "2026-12-07". Calendar days, computed at noon UTC like shortDay. */
+export function addDays(day: string, n: number) {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
 /** The workshop's date and minute of the day (Cluj time). */
 export function workshopNow() {
   const parts = new Intl.DateTimeFormat("en-CA", {

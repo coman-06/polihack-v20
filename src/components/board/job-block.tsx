@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightLeft, CalendarX2, PackageOpen, Sparkles } from "lucide-react";
+import { ArrowRightLeft, Bot, CalendarX2, PackageOpen, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { type ViewJob, type ViewPlan, mechanicAccent, pct, ron, statusLabel, toMin } from "./model";
@@ -13,9 +13,11 @@ interface Props {
   change?: "moved" | "new";
   /** The job sits on a lift that is out of service today. */
   blocked?: boolean;
+  /** The assistant asked to show this job ("show me J-107"): a ring and a label for ~15 seconds. */
+  focused?: boolean;
 }
 
-export function JobBlock({ job, plan, change, blocked }: Props) {
+export function JobBlock({ job, plan, change, blocked, focused }: Props) {
   const mechanic = plan.mechanics.find((m) => m.id === job.mechanicId);
   const lift = plan.lifts.find((l) => l.id === job.liftId);
   const left = pct(toMin(job.start!));
@@ -28,7 +30,7 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
     <Tooltip>
       <TooltipTrigger
         data-flip-id={job.id}
-        aria-label={`${job.id}, ${job.vehicle}, ${job.work}, ${job.start} to ${job.end}${waiting ? ", waiting for parts" : ""}${stuck ? ", needs a new time" : ""}${change === "moved" ? ", moved" : change === "new" ? ", new" : ""}`}
+        aria-label={`${job.id}, ${job.vehicle}, ${job.work}, ${job.start} to ${job.end}${waiting ? ", waiting for parts" : ""}${stuck ? ", needs a new time" : ""}${change === "moved" ? ", moved" : change === "new" ? ", new" : ""}${focused ? ", shown by the assistant" : ""}`}
         className={cn(
           "board-job group @container absolute bottom-1.5 flex overflow-hidden rounded-md border bg-card text-left text-card-foreground shadow-xs",
           blocked ? "top-7.5" : "top-1.5",
@@ -41,6 +43,8 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
           // dark:border-destructive too, or a waiting job's dark:border-amber wins in dark mode.
           stuck && "border-2 border-dashed border-destructive bg-red-50 dark:border-destructive dark:bg-red-950/60",
           change && "z-10 border-amber-500 bg-amber-50 shadow-md ring-1 ring-amber-500 dark:border-amber-400 dark:bg-amber-950/60 dark:ring-amber-400",
+          // Not colour alone: a thick ring with a gap, plus the "Shown" label inside the block.
+          focused && "z-20 shadow-lg ring-3 ring-sky-600 ring-offset-2 ring-offset-card dark:ring-sky-400",
         )}
         style={{ left: `${left}%`, width: `${width}%` }}
       >
@@ -56,7 +60,13 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
                 <PackageOpen className="size-3" aria-hidden />
               </span>
             )}
-            {change && (
+            {focused && (
+              <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-sm bg-sky-700 px-1 text-xs leading-4 font-semibold text-white dark:bg-sky-400 dark:text-sky-950">
+                <Bot className="size-3" aria-hidden />
+                <span className="hidden @[7.5rem]:inline">Shown</span>
+              </span>
+            )}
+            {change && !focused && (
               <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-sm bg-amber-700 px-1 text-xs leading-4 font-semibold text-white dark:bg-amber-400 dark:text-amber-950">
                 {change === "moved" ? <ArrowRightLeft className="size-3" aria-hidden /> : <Sparkles className="size-3" aria-hidden />}
                 <span className="hidden @[7.5rem]:inline">{change === "moved" ? "Moved" : "New"}</span>

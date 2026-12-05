@@ -4,14 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Flip } from "gsap/Flip";
 import { useGSAP } from "@gsap/react";
-import { Ban, Bot, CalendarX2, LogIn, PackageOpen, RotateCw, WifiOff } from "lucide-react";
+import { Ban, Bot, CalendarX2, ChevronLeft, ChevronRight, LoaderCircle, LogIn, PackageOpen, RotateCw, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AgentViewBanner } from "@/components/board/agent-view-banner";
 import { ChangeStrip, changeSummary } from "@/components/board/change-strip";
 import { JobBlock } from "@/components/board/job-block";
-import { BoardEmpty, BoardError, BoardSignedOut, BoardSkeleton, SIGN_IN_HREF } from "@/components/board/states";
+import { BoardDayError, BoardEmpty, BoardError, BoardSignedOut, BoardSkeleton, SIGN_IN_HREF } from "@/components/board/states";
+import { type BoardFocus, boardView, useBoardView } from "@/components/board/board-view-store";
 import { clock } from "@/components/board/failures";
 import { useAgentViewAccess } from "@/components/board/use-agent-view-access";
 import { useBoard, type SampleName } from "@/components/board/use-board";
@@ -23,6 +24,7 @@ import {
   HOURS,
   LIFT_KIND,
   activeOutage,
+  addDays,
   changeReport,
   diffJobs,
   isPlaced,
@@ -39,6 +41,9 @@ if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, Flip);
 
 /** How long moved and new blocks keep their mark: long enough to talk over. */
 const HIGHLIGHT_MS = 15_000;
+
+/** How long a job or lift the assistant showed keeps its ring. */
+const FOCUS_MS = 15_000;
 
 /**
  * Changes this close together are one change. The server writes a re-plan row by
@@ -63,9 +68,11 @@ export function Board() {
   // Runs right before a new plan renders: remember where every block is, and what changed.
   const beforeChange = useCallback((prev: ViewPlan | null, next: ViewPlan) => {
     if (!prev || prev.day !== next.day) {
-      // First load or a new day: the last summary no longer applies.
+      // First load or a new day: the last summary and the moved marks no longer apply.
       reportBase.current = null;
       setReport(null);
+      clearTimeout(highlightTimer.current);
+      setChanges(new Map());
       return;
     }
     // The strip stays until dismissed or replaced by the next change. A change that lands
@@ -95,10 +102,39 @@ export function Board() {
 
   // "Agent's view": the same day drawn from exactly what the agent's tools receive.
   // Only for roles with whole-board access (the lead); off by default.
+  // The day, the "Agent's view" switch and the assistant's highlight live in a shared store,
+  // so the workshop agent's frontend tools can move the board too.
+  const view = useBoardView();
   const canAgentView = useAgentViewAccess();
-  const [agentViewOn, setAgentViewOn] = useState(false);
-  const agentView = agentViewOn && canAgentView;
-  const { plan, error, signedOut, staleSince, retry, sample, switchSample } = useBoard(beforeChange, agentView ? "agent" : "board");
+  const agentView = view.agentView && canAgentView;
+  const { plan, current, error, signedOut, staleSince, retry, sample, switchSample } = useBoard(
+    beforeChange,
+    agentView ? "agent" : "board",
+    view.day,
+  );
+  const today = workshopNow().day;
+  const viewDay = view.day ?? today;
+
+  // The assistant's highlight fades after 15 seconds, wherever the board was when it was set.
+  const focus = view.focus;
+  useEffect(() => {
+    if (!focus) return;
+    const t = setTimeout(() => boardView.clearFocus(), Math.max(0, focus.at + FOCUS_MS - Date.now()));
+    return () => clearTimeout(t);
+  }, [focus]);
+
+  // Once the focused day is on screen, bring the first focused job (or the lift) into view.
+  const scrolledFor = useRef(0);
+  useEffect(() => {
+    const el = root.current;
+    if (!focus || !current || !el || scrolledFor.current === focus.at) return;
+    const target =
+      focus.jobIds.map((id) => el.querySelector(`[data-flip-id="${CSS.escape(id)}"]`)).find(Boolean) ??
+      (focus.liftId ? el.querySelector(`[data-lift-id="${CSS.escape(focus.liftId)}"]`) : null);
+    if (!target) return;
+    scrolledFor.current = focus.at;
+    target.scrollIntoView({ block: "nearest", inline: "center", behavior: reducedMotion.current ? "auto" : "smooth" });
+  }, [focus, current, plan]);
 
   // Reduced motion: no glide, only the highlight. The context reverts this on unmount.
   useGSAP(() => {
@@ -143,7 +179,7 @@ export function Board() {
     return (
       <div className="flex flex-col gap-2">
         {state}
-        <Button variant="ghost" size="sm" className="self-start" onClick={() => setAgentViewOn(false)}>
+        <Button variant="ghost" size="sm" className="self-start" onClick={() => boardView.setAgentView(false)}>
           Back to the normal board
         </Button>
       </div>
@@ -153,6 +189,9 @@ export function Board() {
   // What a screen reader hears when a re-plan lands. It lives in one region that stays in the
   // DOM, so it is read once when the text changes; polls with the same plan leave it alone.
   const announcement = report ? changeSummary(report, plan, needsNewTime(plan)) : "";
+  const shownFocus = current ? focus : null;
+  const focusNote = shownFocus ? focusSummary(shownFocus, plan) : "";
+  const dayFailed = !current && Boolean(error);
 
   return (
     <TooltipProvider delay={150}>
@@ -160,44 +199,130 @@ export function Board() {
         <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
           {announcement}
         </p>
+        <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+          {focusNote}
+        </p>
         <Toolbar
           plan={plan}
+          current={current}
           stale={Boolean(error)}
           signedOut={signedOut}
           sample={sample}
           onSample={switchSample}
-          agentView={canAgentView && !sample ? { on: agentView, set: setAgentViewOn } : null}
+          agentView={canAgentView && !sample ? { on: agentView, set: boardView.setAgentView } : null}
+          day={sample ? null : { shown: current ? plan.day : viewDay, today, failed: dayFailed }}
         />
-        {error && !sample && <StaleNotice since={staleSince} signedOut={signedOut} onRetry={retry} />}
-        {report && <ChangeStrip report={report} plan={plan} stuck={needsNewTime(plan)} onDismiss={() => setReport(null)} />}
-        {agentView && <AgentViewBanner plan={plan} />}
-        <Timeline plan={plan} changes={changes} />
-        <Legend plan={plan} />
+        {dayFailed ? (
+          <BoardDayError
+            day={longDay(viewDay)}
+            message={error!}
+            signedOut={signedOut}
+            onRetry={retry}
+            onToday={viewDay === today ? null : () => boardView.setDay(null)}
+          />
+        ) : (
+          <>
+            {current && error && !sample && <StaleNotice since={staleSince} signedOut={signedOut} onRetry={retry} />}
+            {current && report && (
+              <ChangeStrip report={report} plan={plan} stuck={needsNewTime(plan)} onDismiss={() => setReport(null)} />
+            )}
+            {agentView && <AgentViewBanner plan={plan} />}
+            {/* Another day is loading: the last day stays, dimmed, so the board never goes blank. */}
+            <div aria-busy={!current} className={cn("transition-opacity duration-200", !current && "pointer-events-none opacity-45")}>
+              <Timeline plan={plan} changes={changes} focus={shownFocus} />
+              <Legend plan={plan} />
+            </div>
+          </>
+        )}
       </section>
     </TooltipProvider>
   );
 }
 
+/** What a screen reader hears when the assistant shows something on the board. */
+function focusSummary(focus: BoardFocus, plan: ViewPlan) {
+  const jobs = focus.jobIds.filter((id) => plan.jobs.some((j) => j.id === id));
+  const lift = focus.liftId ? plan.lifts.find((l) => l.id === focus.liftId)?.name : undefined;
+  const what = [...jobs, ...(lift ? [lift] : [])];
+  return what.length ? `Shown by the assistant: ${what.join(", ")}.` : "";
+}
+
+/** Previous day · Today · next day. "Today" is stored as null, so it follows the clock. */
+function DaySwitcher({ shown, today }: { shown: string; today: string }) {
+  const go = (d: string) => boardView.setDay(d === today ? null : d);
+  const prev = addDays(shown, -1);
+  const next = addDays(shown, 1);
+  return (
+    <div role="group" aria-label="Choose the day" className="flex items-center gap-0.5">
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={`Previous day, ${longDay(prev)}`}
+        onClick={() => go(prev)}
+        className="max-sm:size-9"
+      >
+        <ChevronLeft aria-hidden />
+      </Button>
+      <Button
+        variant="outline"
+        size="xs"
+        disabled={shown === today}
+        onClick={() => go(today)}
+        className="max-sm:h-9 max-sm:px-3 max-sm:text-sm"
+      >
+        Today
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={`Next day, ${longDay(next)}`}
+        onClick={() => go(next)}
+        className="max-sm:size-9"
+      >
+        <ChevronRight aria-hidden />
+      </Button>
+    </div>
+  );
+}
+
 function Toolbar({
   plan,
+  current,
   stale,
   signedOut,
   sample,
   onSample,
   agentView,
+  day,
 }: {
   plan: ViewPlan;
+  /** False while another day loads (or failed to): the plan is the last day's. */
+  current: boolean;
   stale: boolean;
   signedOut: boolean;
   sample: SampleName | null;
   onSample: (s: SampleName) => void;
   /** The "Agent's view" switch, or null when this user may not use it. */
   agentView: { on: boolean; set: (on: boolean) => void } | null;
+  /** The day switcher, or null on sample data (one fixed day). */
+  day: { shown: string; today: string; failed: boolean } | null;
 }) {
+  const shownDay = day?.shown ?? plan.day;
   const waiting = plan.jobs.filter((j) => j.status === "waiting_parts").length;
   const out = plan.lifts.filter((l) => activeOutage(plan, l.id)).length;
   const stuck = needsNewTime(plan).length;
-  const counts = (
+  const counts = !current ? (
+    <p className="flex items-center gap-1.5 text-sm text-foreground/70">
+      {day?.failed ? (
+        <>Couldn&apos;t load this day.</>
+      ) : (
+        <>
+          <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
+          Loading {longDay(shownDay)}…
+        </>
+      )}
+    </p>
+  ) : (
     <p className="text-sm text-foreground/70">
       {plan.jobs.length} {plan.jobs.length === 1 ? "job" : "jobs"}
       {waiting > 0 && <> · {waiting} waiting for parts</>}
@@ -222,10 +347,14 @@ function Toolbar({
     // (Beside the day, the counts after a re-plan wrapped into a narrow column: three lines.)
     <div className="border-b px-4 py-1.5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <h2 id="board-day" className="mr-auto font-semibold">
-          <span className="sr-only">Workshop board, </span>
-          {longDay(plan.day)}
-        </h2>
+        <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 id="board-day" className="font-semibold">
+            <span className="sr-only">Workshop board, </span>
+            {longDay(shownDay)}
+            {day && shownDay === day.today && <span className="ml-1.5 font-normal text-foreground/70">· Today</span>}
+          </h2>
+          {day && <DaySwitcher shown={shownDay} today={day.today} />}
+        </div>
         {sample && (
           <div className="flex items-center gap-2 text-xs">
             <span className="text-muted-foreground">Sample data</span>
@@ -334,7 +463,16 @@ function useNowMinute(day: string) {
   return now;
 }
 
-function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "moved" | "new"> }) {
+function Timeline({
+  plan,
+  changes,
+  focus,
+}: {
+  plan: ViewPlan;
+  changes: Map<string, "moved" | "new">;
+  /** What the assistant asked to show: those jobs (or that lift) get a ring for 15 seconds. */
+  focus: BoardFocus | null;
+}) {
   const now = useNowMinute(plan.day);
   const placed = plan.jobs.filter(isPlaced);
   const unplaced = plan.jobs.filter((j) => !isPlaced(j));
@@ -378,25 +516,36 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
               // In start-time order, so Tab walks each lift from morning to evening.
               const jobs = placed.filter((j) => j.liftId === lift.id).sort((a, b) => toMin(a.start!) - toMin(b.start!));
               const kind = LIFT_KIND[lift.kind] ?? lift.kind;
+              const liftFocused = focus?.liftId === lift.id;
               // One label for the row ("Lift 2, two-post lift, out of service until Thu 10 Dec: ..."),
               // so a screen reader says which lift a job is on; the visible labels repeat it and are hidden.
               const label = [
                 lift.name,
                 kind.toLowerCase(),
                 outage ? `out of service until ${shortDay(outage.untilDay)}: ${outage.reason}` : null,
+                liftFocused ? "shown by the assistant" : null,
                 jobs.length === 0 ? "no jobs" : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`,
               ]
                 .filter(Boolean)
                 .join(", ");
               return (
-                <div key={lift.id} role="group" aria-label={label} className="flex items-stretch">
+                <div key={lift.id} role="group" aria-label={label} data-lift-id={lift.id} className="flex items-stretch">
                   <div aria-hidden className="sticky left-0 z-20 flex w-20 shrink-0 flex-col justify-center bg-card pr-2 sm:w-28">
                     <p className="text-sm font-semibold">{lift.name}</p>
-                    <p className="text-xs leading-tight text-foreground/70">{kind}</p>
+                    {liftFocused ? (
+                      <p className="inline-flex items-center gap-1 text-xs leading-tight font-semibold text-sky-800 dark:text-sky-300">
+                        <Bot className="size-3 shrink-0" aria-hidden />
+                        Shown by the assistant
+                      </p>
+                    ) : (
+                      <p className="text-xs leading-tight text-foreground/70">{kind}</p>
+                    )}
                   </div>
                   <div
                     className={cn(
-                      "relative flex-1 rounded-lg border",
+                      "relative flex-1 rounded-lg border transition-shadow duration-300",
+                      // Inset: the timeline scrolls sideways, so a ring outside the row would be clipped.
+                      liftFocused && "border-sky-600 ring-3 ring-sky-600 ring-inset dark:border-sky-400 dark:ring-sky-400",
                       // The out-of-service row keeps h-28 on short screens too: its jobs sit below the
                       // red band and also carry the "Needs a new time" badge, and at h-22 their work
                       // line collapsed to nothing.
@@ -427,7 +576,14 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
                       <span aria-hidden className="absolute inset-y-0 z-[5] w-0.5 -translate-x-1/2 bg-red-500/80" style={{ left: `${pct(now)}%` }} />
                     )}
                     {jobs.map((j) => (
-                      <JobBlock key={j.id} job={j} plan={plan} change={changes.get(j.id)} blocked={Boolean(outage)} />
+                      <JobBlock
+                        key={j.id}
+                        job={j}
+                        plan={plan}
+                        change={changes.get(j.id)}
+                        blocked={Boolean(outage)}
+                        focused={Boolean(focus?.jobIds.includes(j.id))}
+                      />
                     ))}
                   </div>
                 </div>
