@@ -1,4 +1,4 @@
-import { CalendarX2, LogIn, RotateCw, TriangleAlert } from "lucide-react";
+import { LogIn, RotateCw, TriangleAlert } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -76,20 +76,7 @@ export function BoardSignedOut() {
   );
 }
 
-export function BoardEmpty({ day }: { day: string }) {
-  return (
-    // Compact, so the empty day still fits the 720 px demo screen with every lift below it.
-    <div className="flex items-center gap-3 rounded-lg border border-dashed px-4 py-3">
-      <CalendarX2 className="size-6 shrink-0 text-muted-foreground" aria-hidden />
-      <div>
-        <p className="font-medium">No jobs this day</p>
-        <p className="text-sm text-muted-foreground">
-          Nothing is booked for {day} yet. New bookings from the website will appear here as they come in.
-        </p>
-      </div>
-    </div>
-  );
-}
+// An empty day is said in the board's toolbar ("No jobs this day"), above the empty lifts.
 
 /**
  * Another day (from the day switcher, or the assistant) couldn't load. The toolbar stays above

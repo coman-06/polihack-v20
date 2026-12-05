@@ -11,7 +11,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { AgentViewBanner } from "@/components/board/agent-view-banner";
 import { ChangeStrip, changeSummary } from "@/components/board/change-strip";
 import { JobBlock } from "@/components/board/job-block";
-import { BoardDayError, BoardEmpty, BoardError, BoardSignedOut, BoardSkeleton, SIGN_IN_HREF } from "@/components/board/states";
+import { BoardDayError, BoardError, BoardSignedOut, BoardSkeleton, SIGN_IN_HREF } from "@/components/board/states";
 import { type BoardFocus, boardView, useBoardView } from "@/components/board/board-view-store";
 import { clock } from "@/components/board/failures";
 import { useAgentViewAccess } from "@/components/board/use-agent-view-access";
@@ -324,7 +324,17 @@ function Toolbar({
     </p>
   ) : (
     <p className="text-sm text-foreground/70">
-      {plan.jobs.length} {plan.jobs.length === 1 ? "job" : "jobs"}
+      {/* The empty state lives here, not in a box above the lifts: a box pushed the last lift
+          below the 720 px demo screen (mechanic panel, or the Agent's view banner, open). */}
+      {plan.jobs.length === 0 ? (
+        <span className="font-medium text-foreground">
+          <CalendarX2 className="inline size-3.5 align-[-2px]" aria-hidden /> No jobs this day
+        </span>
+      ) : (
+        <>
+          {plan.jobs.length} {plan.jobs.length === 1 ? "job" : "jobs"}
+        </>
+      )}
       {waiting > 0 && <> · {waiting} waiting for parts</>}
       {out > 0 && (
         <span className="font-medium text-red-700 dark:text-red-400">
@@ -479,11 +489,6 @@ function Timeline({
 
   return (
     <div className="px-3 pt-1 pb-3 sm:px-4" data-board-timeline>
-      {plan.jobs.length === 0 && (
-        <div className="mb-4">
-          <BoardEmpty day={longDay(plan.day)} />
-        </div>
-      )}
       {/* Scrolls sideways inside the board on narrow screens, never the page. */}
       <div className="overflow-x-auto overscroll-x-contain pb-1 [scrollbar-color:var(--color-border)_transparent] [scrollbar-width:thin]">
         <div className="min-w-[46rem] sm:min-w-[34rem]">
