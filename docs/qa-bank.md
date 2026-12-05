@@ -1,4 +1,4 @@
-# Q&A bank: the 20 hardest judge questions
+# Q&A bank: the 21 hardest judge questions
 
 Issue #64. For Sunday's two Q&A rounds: 1:30 after the tech demo (14:05) and 2:00 after the pitch (17:30). Drill these on Saturday.
 
@@ -7,9 +7,9 @@ Issue #64. For Sunday's two Q&A rounds: 1:30 after the tech demo (14:05) and 2:0
 - **Show:** the page or tab to point at, when there is one.
 - **Shared wording:** "(also in demo-script Q3)" means the same question is answered in [`demo-script.md`](demo-script.md) or [`pitch-deck.md`](pitch-deck.md). Keep one wording; if you change an answer, change it in both places.
 
-**Grouping:** by judging criterion, weighted as in [`brief.md`](brief.md): technical 50% (10 questions), pitch 25% (4), validation 12.5% (3), market 12.5% (3).
+**Grouping:** by judging criterion, weighted as in [`brief.md`](brief.md): technical 50% (10 questions), pitch 25% (4), validation 12.5% (3), market 12.5% (4, with the competition).
 
-**Length:** the 20 answers come to 598 spoken words, about 3:59 at 150 words a minute, without the brackets and **Show:** lines. Nobody has read them aloud with a stopwatch yet.
+**Length:** the 21 answers come to about 708 spoken words, about 4:43 at 150 words a minute, counting only the answer lines without the brackets and **Show:** lines. Nobody has read them aloud with a stopwatch yet.
 
 ## Technical (50%)
 
@@ -59,11 +59,11 @@ Most never had one: Romania's 20,848 repair businesses have three people each on
 It can't do anything risky alone: it never diagnoses, cancels or approves, and every change waits for a person's click [`pitch-deck.md` Q&A 1]. Everything is in the activity log [same].
 **Show:** `/activity`.
 
-**13. Isn't "the AI won't diagnose" already done by others?**
-Yes: Allo's AI receptionist puts "never diagnose" in its example setup [`market.md` §4]. Ours is a server-enforced rule, tested on a labelled set, inside a front desk that re-plans the day [`pitch-outline.md` Q7].
+**13. Isn't "the AI won't diagnose" already done by others?** (also in pitch-outline Q7)
+Yes: Allo's AI receptionist has "never diagnose" in its example setup, which each shop writes for itself [`market.md` §4]. Ours is built in for every workshop (no diagnosis tool, prices only from the catalog) and measured at 0 diagnoses in 30 messages, inside a front desk that also re-plans the day [`pitch-deck.md` slide 11].
 
 **14. What would you build next?**
-A parts finder: the cheapest or closest second-hand part, as the judges suggested [`brief.md`; `pitch-deck.md` slide 12]. Ovoko Pro is the first partner we'd approach [`market.md` §5].
+A parts finder: the cheapest or closest second-hand part, as the judges suggested [`brief.md`; `pitch-deck.md` slide 13]. Ovoko Pro is the first partner we'd approach [`market.md` §5].
 
 ## Validation (12.5%)
 
@@ -79,11 +79,15 @@ Fill in before Sunday: "We interviewed _N_ workshops in Cluj and surveyed _n_ dr
 
 ## Market (12.5%)
 
-**18. Who pays, and why would a 3-mechanic shop pay 499 RON a month?** (price also in pitch-deck slide 11)
+**18. Who pays, and why would a 3-mechanic shop pay 499 RON a month?** (price also in pitch-deck slide 12)
 The workshop: 249, 499 or 899 RON a month; AutoLeap's AI receptionist alone is $99 [`market.md` §3]. One or two extra bookings a month cover it (an oil service is 350–750 RON in our demo catalog); Saturday's interviews check the price [same].
 
 **19. How big is the market, really?** (also in pitch-deck slide 10)
 About 3,170 independent workshops with a team in Romanian cities: about 19 million RON a year [`market.md` §2]. We start with about 240 in Cluj and aim for 90 paying in two years [same].
 
-**20. What does the AI cost you, and does the margin hold?** (also in pitch-deck slide 11)
+**20. What does the AI cost you, and does the margin hold?** (also in pitch-deck slide 12)
 On Claude Haiku, about 6.5–10.2 RON of AI a month per workshop, about 2% of the price [`market.md` §3]. On Opus it would be up to 407 RON, so the failsafe had to hold on Haiku, and it did [same; `validation.md` §4].
+
+**21. Who is your biggest competitor, and why would a workshop pick you?** (also in pitch-deck Q&A 7–8)
+The phone and the notebook, because they're free; the closest product is Allo, an AI phone receptionist that hands the hard calls to a service advisor [`research.md` §2]. We are the front desk for a workshop with no advisor, and no product we found re-plans the day with a person's approval [`pitch-deck.md` slide 11].
+**Show:** slide 11's table, or `/workshop` after a re-plan.

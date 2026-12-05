@@ -11,6 +11,8 @@
 
 **Why agent-native:** the agent does the work (reads the day, proposes, pauses for approval, applies, messages); without it the workshop has no front desk [`README.md`, Purpose].
 
+**Why us, not an AI receptionist.** AI phone receptionists (AutoLeap AIR, Allo) take the call and pass the rest to the shop's staff. We are the front desk for a workshop with no staff to pass it to: the diagnosis rule is built in and measured (0 diagnoses in 30 messages), the agent re-plans the day with the lead mechanic's approval (no product we found does this), and our records reach the model without customers' names or numbers [`research.md` §2–3; `market.md` §4].
+
 | Mandatory item | What we built | Where to see it |
 | --- | --- | --- |
 | Purpose | Today: phone and notebook. Here: the agent's front desk | `/` · README → Purpose |

@@ -4,6 +4,8 @@ Issue #5. The 5-minute pitch is on Sunday at 17:30, followed by 2 minutes of que
 
 Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `docs/research.md` (issue #4), [`docs/market.md`](market.md), [`docs/validation.md`](validation.md), [`docs/triage-eval.md`](triage-eval.md) and the code on `main` (`src/lib/capabilities.ts`, `src/lib/agent.ts`, `src/components/a2ui-catalog.tsx`, `src/components/approval-card.tsx`).
 
+**The deck supersedes the slide list below:** [`pitch-deck.md`](pitch-deck.md) has 13 slides, including slide 11 on the competition ("Others answer the phone. We run the day."). The arguments and the questions here still hold.
+
 **Timing:** 11 slides in 4:50, which leaves 10 seconds of slack. Seconds per slide are in each slide's heading; slide 5, the re-plan, gets the most.
 
 ## Judging weights, and where we earn them
@@ -193,7 +195,7 @@ The model only ever receives references (C-1042, J-118) and make, model and year
 Off the shelf: Next.js, shadcn, CopilotKit's agent runtime and its AG-UI and A2UI support, Claude, Supabase and Vercel. We built the capability table and its server enforcement, the workshop logic that validates every plan (skills, shifts, lift kinds, outages, overlaps), the agent's tools and rules, the approval flow, the A2UI JobCard and the board.
 
 **7. Isn't "the AI won't diagnose" already done by others?**
-Yes: Allo, an AI phone receptionist, has "never diagnose" in its example setup and books a drop-off instead, and we say so. What's new is that for us it's a rule in a table the server enforces, not only a line in a prompt, it's tested on a labelled set, it works with no service advisor behind it, and it's one part of a front desk that also re-plans the day with the lead mechanic's approval.
+Yes: Allo, an AI phone receptionist, has "never diagnose" in its example setup and books a drop-off instead, and we say so. The difference: Allo's rule is an example each shop writes for itself, while ours is built in for every workshop. The agent has no diagnosis tool, prices come only from the catalog, and complex problems can only go to a mechanic's appointment; what it writes in its own words is held by its prompt and measured, 0 diagnoses in 30 labelled messages. It also works with no service advisor behind it (Allo hands car-status and estimate calls to one), and it's one part of a front desk that also re-plans the day with the lead mechanic's approval.
 
 **8. What if the agent proposes an impossible plan?**
 The server checks every proposed change against mechanics' skills and shifts, lift types, outages and overlaps, and sends the problems back to the agent to fix. Nothing reaches the board until the plan passes and the lead mechanic approves it.
@@ -208,7 +210,7 @@ We have one agent serving people, so the protocols that matter are agent-to-inte
 Today the re-plan waits for their approval, which is the safe failure: nothing changes without a human. The fix is a named deputy approver, which is one row in the capability table.
 
 **12. Who pays for this, and against whom do you compete?**
-The workshop, per month: 249, 499 or 899 RON depending on size. US shop software (Tekmetric, AutoLeap) starts at $179 a month and AutoLeap's AI receptionist adds $99; Romanian options are a booking calendar (Anolla) or a one-off ERP licence (Zarina, €2,990). Some of them book appointments; none we found also refuses to diagnose under a server-enforced rule and re-plans the day with a human's approval, for a workshop with no front desk.
+The workshop, per month: 249, 499 or 899 RON depending on size. US shop software (Tekmetric, AutoLeap) starts at $179 a month and AutoLeap's AI receptionist adds $99; Romanian options are a booking calendar (Anolla) or a one-off ERP licence (Zarina, €2,990). AI receptionists (AutoLeap AIR, Allo) take the call and pass the rest to the shop's staff. None we found has the diagnosis rule built in, re-plans the day with a person's approval, and keeps customers' names and numbers away from the model, for a workshop with no front desk. Our core plan costs about what AutoLeap's receptionist alone costs.
 
 **13. How big is the market, really?**
 Romania has 20,848 repair businesses (Eurostat 2024). We count as reachable only the ≈3,170 independent ones with 2–19 people in cities, about 19M RON a year at our core price; that's 0.12% of the sector's €2.85 billion turnover. The EU has 514,712 such businesses, so Romania is a test market, not the ceiling.
@@ -221,6 +223,9 @@ Under half a US cent per customer conversation on Claude Haiku 5.5 ($0.0025–0.
 
 **16. How did you validate this in 48 hours?**
 Three ways: the judges' feedback as domain experts changed our design on Friday; on Saturday we interviewed _N_ independent workshops in Cluj and surveyed _n_ drivers (_to fill_); and we ran 30 labelled messages through the live site: 28/30 routed correctly, all safety cases and traps went to a mechanic.
+
+**17. What stops AutoLeap or Allo from adding this?**
+Nothing, and if they do, it proves the idea. Today neither page mentions re-planning a disrupted day or Romanian, and both hand the hard part to the shop's staff (Allo transfers car-status and estimate calls to the service advisor; AutoLeap AIR forwards callers who need a person). We start where they don't: a workshop with no front desk, a diagnosis rule built in for every workshop and measured, Romanian and RON, and the parts distributors that already visit these workshops every day.
 
 ---
 
@@ -236,7 +241,7 @@ Some claims depend on work that isn't on `main` yet. Before the deck is built, c
 - [ ] MCP Apps shipped or not (slide 7)
 - [ ] The Supabase project's region is the EU (slide 8)
 - [ ] The fallback to demo data when the AI call fails (Q9)
-- [ ] Team names and contributions for slide 11 (each member explains their own part, Art. 6.2)
+- [ ] Team names and contributions for the team slide (slide 13 of the deck; each member explains their own part, Art. 6.2)
 - [ ] The research numbers are US data (Marchex); say "in the US" out loud on slide 1
 - [ ] Saturday's interview and survey numbers filled into `validation.md` and slide 9 (Q14, Q16); no placeholder left on a slide
 - [ ] The triage eval re-run on the deployed commit after the prompt changes in `e8c3d61`, and slide 9 updated if the numbers moved

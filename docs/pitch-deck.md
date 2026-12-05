@@ -2,11 +2,13 @@
 
 Issue #30. **5 minutes of pitch, then 2 minutes of questions.** This file is the deck's content, ready to paste: for each slide, the title, the on-slide text, the speaker notes and the visual. The slides themselves get built from it, with the screenshots listed at the end.
 
-**Timing: 12 slides, 4:40 planned (280 s), about 4:37 estimated read-aloud.** The estimate counts the speaker notes' words (693, without the source brackets; +5 on slide 8 in #54) at 150 words a minute. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
+**Timing: 13 slides, 4:45 planned (285 s), about 4:44 estimated read-aloud.** The estimate counts the speaker notes' words (709, without the source brackets) at 150 words a minute. Slide 11 (the competition) was added on Dec 5 and paid for by shorter notes on slides 6, 9 and 12, so the total didn't grow. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
 
 Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`validation.md`](validation.md), [`triage-eval.md`](triage-eval.md), [`brief.md`](brief.md), [`demo-script.md`](demo-script.md), [`README.md`](../README.md), `src/lib/capabilities.ts`, and the live site (/how-it-works, /capabilities). The source of each number is in brackets after it in the speaker notes; take the brackets out when you speak.
 
-**Judging weights** (from [`brief.md`](brief.md)): technical 50%, pitch 25%, validation 12.5%, market 12.5%. Slides 4–8 carry the technical half; slides 9–11 carry validation and market, sized to their weight.
+**Judging weights** (from [`brief.md`](brief.md)): technical 50%, pitch 25%, validation 12.5%, market 12.5%. Slides 4–8 carry the technical half; slides 9–12 carry validation, market and competition, sized to their weight.
+
+**Our position in one line** (say it the same way everywhere): *AI receptionists answer the phone for a shop that has staff behind it; we are the front desk for a workshop that has none, and we re-plan the day when it falls apart.* Three things no competitor we found has together: the diagnosis rule built in for every workshop and measured, the re-plan with the lead mechanic's approval, and a model that never receives a customer's name or number. Slide 11 and [`market.md`](market.md) §4 have the comparison.
 
 **Placeholders:** slide 9 has two lines marked _to fill_ for Saturday's workshop interviews and driver survey. Fill them from [`validation.md`](validation.md) section 3.4. If the numbers aren't in by Sunday 12:30, delete those lines; never put a made-up number on a slide.
 
@@ -50,7 +52,7 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 ---
 
-## 4. It knows when not to answer (30 s)
+## 4. It knows when not to answer (25 s)
 
 **On slide:**
 > Simple job → **price range and real slots**.
@@ -63,7 +65,7 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 ---
 
-## 5. Lift 2 breaks: re-planned in seconds, approved by a person (30 s)
+## 5. Lift 2 breaks: re-planned in seconds, approved by a person (25 s)
 
 **On slide:**
 > Approval card in **~7 s**. Board moves only after **Approve**.
@@ -83,7 +85,7 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 > Remove it and the workshop has **no front desk**.
 
 **Speaker notes:**
-"This isn't a chatbot on top of a booking form. The agent reads the workshop's day, saves proposals, pauses for a person, writes the approved plan to the database and queues the customer messages. Remove the chat from an ordinary app and nothing breaks; remove our agent and the workshop has no front desk again."
+"This isn't a chatbot on top of a booking form. The agent reads the day, proposes, waits for a person, writes the approved plan and queues the messages. Remove the chat from an ordinary app and nothing breaks; remove our agent and the workshop has no front desk again."
 
 **Visual:** A simple loop diagram drawn with boxes: Customer or mechanic → Agent → Server checks → Person approves → Board and messages. Can be redrawn from the "Every change" lane on `/how-it-works` (screenshot S6 as reference).
 
@@ -123,7 +125,7 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 > Workshops: _to fill_. Drivers: _to fill_.
 
 **Speaker notes:**
-"The design, with experts: your Friday feedback made 'never diagnose' a server rule. The product, with a test: thirty labelled messages through the live site, 28 routed correctly, all 4 safety cases and 4 traps sent to a mechanic, no diagnosis [`triage-eval.md`]; in the two misses the customer named a car that isn't on their account, and the agent asked which car before booking. The problem, with people: _to fill: N workshops in Cluj, X minutes a day on the phone; n drivers, A% prefer a mechanic to an AI guess_ [`validation.md` §3.4]."
+"The design, with experts: your Friday feedback made 'never diagnose' a rule in our capability table. The product, with a test: thirty labelled messages through the live site, 28 routed correctly, all 4 safety cases and 4 traps sent to a mechanic, no diagnosis [`triage-eval.md`]; both misses were the agent asking which car. The problem, with people: _to fill: N workshops in Cluj, X minutes a day on the phone; n drivers, A% prefer a mechanic to an AI guess_ [`validation.md` §3.4]."
 
 **Visual:** Three columns, one big number each: "28/30", "4/4", "0". Under them the workshop and driver numbers once filled. Optional small screenshot S9 of the eval table in `docs/triage-eval.md` on GitHub.
 
@@ -142,20 +144,48 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 ---
 
-## 11. Business model and go-to-market (25 s)
+## 11. Others answer the phone. We run the day. (20 s)
+
+**On slide:**
+> AI receptionists **take the call** and pass the rest to staff.
+> We **are the front desk**, and we **re-plan the day**.
+
+| | Customer books 24/7 | Won't diagnose | Re-plans the day, a person approves | Customers' names and numbers kept from the AI | Romanian, RON |
+| --- | --- | --- | --- | --- | --- |
+| Phone and notebook (today) | No | Depends who answers | By hand, then phone everyone | n/a | Yes |
+| AI phone receptionists (AutoLeap AIR, Allo) | By phone | Allo: if the shop writes that rule | No | No: they take the call | No |
+| Workshop software (Tekmetric, Shopmonkey, WinMENTOR) | Partly | n/a | By hand on a board | n/a | WinMENTOR only |
+| Booking calendar (Anolla) | Yes | No AI | No | n/a | Romanian site |
+| **Workshop desk** | **Yes, online** | **Built in: 0 diagnoses in our test** | **Yes** | **Yes** | **Yes** |
+
+**Speaker notes:**
+"Others answer the phone: AI receptionists like AutoLeap's and Allo take the call and pass the rest to staff, and Allo avoids diagnosing only when the shop writes that rule in. Ours is built in. And no product we found re-plans a disrupted day. We do [`research.md` §2–3; `market.md` §4; vendors' pages checked Dec 5]."
+
+**Visual:** The table above on a plain slide, our row highlighted with a frame and bold text, the other rows in grey text. Don't rely on colour alone: "No" stays a word. Small source line: "Vendors' own pages, checked Dec 5, 2026."
+
+**If a judge asks** (sources in [`research.md`](research.md) §2 and [`market.md`](market.md) §4):
+- **Allo:** the "never diagnose or price a repair over the phone" rule is in its *example* setup, which each shop writes for itself. It hands car-status and estimate calls to the service advisor, so it assumes the shop has one.
+- **AutoLeap AIR:** answers 24/7 and books straight into AutoLeap's calendar (for AutoLeap users), and forwards to the team when a caller needs a person. Its page says it collects names, numbers and vehicle details.
+- **Ours, precisely:** no diagnosis tool exists, prices come only from the catalog, and complex problems can only go to a mechanic's appointment. What the agent writes in its own words is held by its prompt and measured: 0 diagnoses in 30 labelled messages, 4/4 traps [`triage-eval.md`]. Don't say "the server blocks diagnoses"; the server blocks the tools.
+- **Names kept from the AI:** our tools send the model references and the car, never names or numbers from our records. What a customer types into the chat reaches it as typed: our known limit (Q&A 3 below).
+- **Closest in Romania:** BMW's "Digital Service Only", built in Romania, is for one brand's dealers and has no AI agent.
+
+---
+
+## 12. Business model and go-to-market (20 s)
 
 **On slide:**
 > **499 RON / month**. AI cost ≈ **2%** of it.
 > Sold through the parts distributors that visit workshops **every day**.
 
 **Speaker notes:**
-"A monthly subscription: 249, 499 or 899 lei by size [`market.md` §3]; AutoLeap's AI receptionist alone costs 99 dollars in the US [same]. On Claude Haiku, a workshop with 15 jobs a day costs us 6 to 10 lei of AI a month, about 2% of the price [`market.md` §3]. We sell in person in Cluj, then through parts distributors' networks like AD Garage, with over 120 locations in Romania [`market.md` §5]: ten paying workshops in six months."
+"A monthly subscription: 249, 499 or 899 lei by size [`market.md` §3]. On Claude Haiku, the AI costs us about 2% of that [`market.md` §3, 6–10 lei a month for 15 jobs a day]. We sell in person in Cluj, then through parts distributors' networks like AD Garage [`market.md` §5, 120+ locations in Romania]: ten paying workshops in six months."
 
-**Visual:** Three price tiers as cards (249 / 499 / 899 RON), the middle one highlighted. Under them one line: "Cluj → distributor networks → Romania".
+**Visual:** Three price tiers as cards (249 / 499 / 899 RON), the middle one highlighted. Under them one line: "Cluj → distributor networks → Romania". Small print under the middle card: "AutoLeap's AI receptionist alone: $99 a month (US)" [`market.md` §3].
 
 ---
 
-## 12. The team, and what's next (15 s)
+## 13. The team, and what's next (15 s)
 
 **On slide:**
 > Next: the agent finds the **cheapest or closest second-hand part**.
@@ -189,9 +219,9 @@ Take these on **Sunday morning, after the team lead runs `npm run seed`**, on th
 
 After the screenshots, ask the team lead to run `npm run seed` again so the demo at 14:05 starts clean.
 
-## Six likely judge questions (not in the demo script)
+## Eight likely judge questions (not in the demo script)
 
-These add to the 8 technical questions in [`demo-script.md`](demo-script.md) and the 16 in [`pitch-outline.md`](pitch-outline.md).
+These add to the 8 technical questions in [`demo-script.md`](demo-script.md) and the 17 in [`pitch-outline.md`](pitch-outline.md).
 
 1. **Why would a workshop trust an AI with its customers?** Because it can't do anything risky alone: it never diagnoses, never cancels and never approves, and every change waits for a person's click. The workshop also sees every action in the activity log, the agent's and its own.
 2. **Isn't 30 test messages too few?** Yes, and we say so: 28/30 has a 95% confidence interval of 78.7% to 98.2% [`validation.md` §4]. It was a release gate written before the first run, not a final proof, and on the deployed prompt it fell one simple job short (8/10 instead of 9/10, both misses the agent asking which car) while every safety target held; the next step is the same test on every deploy and on real (anonymised) messages from pilot workshops.
@@ -199,3 +229,5 @@ These add to the 8 technical questions in [`demo-script.md`](demo-script.md) and
 4. **How do you get the first workshops to sign up?** In person: about 240 target workshops in Cluj is few enough to visit them all, with a free 60-day pilot where we set up their price list and lifts for them [`market.md` §5]. Then through a parts distributor's network, which visits those workshops every day.
 5. **What happens when the workshop's day doesn't match the app (a walk-in, a job running late)?** Mechanics mark their jobs started or done from their panel and report problems with *Report a problem*, so the board stays current. A re-plan always starts from the board as it is at that moment, and the lead mechanic still approves it.
 6. **What if the model ignores its instructions?** Then the server still refuses: every write the agent can make goes through a server function that calls the capability check, and there is no tool at all for booking, cancelling or approving. The demo shows one live (the estimate refusal under **Refused** on `/activity`), and `/capabilities` → **How each rule is enforced** links every rule to the code that enforces it [`src/app/capabilities/enforcement.ts`]. Where the server can't check, we say so on that page: the diagnosis ban has no tool to block, so what the agent writes in its own words is held by its prompt and measured by the eval, 28/30 routed right with 0 diagnoses [`triage-eval.md`]. Three rules have no feature for anyone yet: ordering parts, cancelling a booking, editing customer details [/capabilities].
+7. **Who is your biggest competitor?** For a three-person workshop, the phone and the notebook: they're free and everyone uses them, so we compete on the bookings they lose and the hours they eat [`market.md` §3]. The closest product is Allo, an AI phone receptionist whose example setup also refuses to diagnose; but it answers the phone for a shop with a service advisor behind it, and it doesn't re-plan the day [`research.md` §2].
+8. **What stops AutoLeap or Allo from adding this?** Nothing, and if they do, it proves the idea. Today neither page mentions re-planning a disrupted day or Romanian, and both hand the hard part to the shop's staff; we start where they don't: a workshop with no front desk, a diagnosis rule built in for every workshop and measured, Romanian and RON, and the parts distributors that already visit these workshops every day [`market.md` §4–5].

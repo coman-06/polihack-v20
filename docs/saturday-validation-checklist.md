@@ -22,7 +22,7 @@ Validation and market side are 25% of the score together. This morning turns the
 | 09:20–12:00 | Collect survey answers: venue (participants, volunteers, mentors who drive), then family and friends' groups. Say it's anonymous and takes 1 minute. | Survey runner | **Target: 20+ responses** by 18:00 |
 | 10:00–12:00 | Ask 2–3 mentors (automotive, business, AI) two questions: "Would a workshop owner trust an agent that never diagnoses? What would stop them?" and "Is 249–899 RON a month believable for a 2–6 lift workshop?" | Mentor lead | 2+ rows in the mentor table |
 | 11:30–12:00 | Fill the tables in `validation.md` sections 2.3 and 3.4. Compute the summary rows. Commit as `docs: Saturday validation results`. | Results keeper | Tables filled, numbers checked by a second person |
-| by 14:00 | Draft slide 9 from section 3.5; update the numbers on slide 10 if interview prices disagree with our tiers | Results keeper | Slide reviewed at Gate 2 |
+| by 14:00 | Draft slide 9 from section 3.5; update the prices on slide 12 (business model) if interview prices disagree with our tiers | Results keeper | Slide reviewed at Gate 2 |
 
 Already done, nothing to run on Saturday: the failsafe test (28/30 routed correctly on the deployed prompt, 4/4 safety cases, 4/4 traps, 0 diagnoses; [`triage-eval.md`](triage-eval.md)). Re-run it only if the front-desk prompt changes again.
 

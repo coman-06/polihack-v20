@@ -37,7 +37,7 @@ When a lift breaks, a mechanic is out sick or a part arrives late, the person in
 | --- | --- | --- |
 | [Tekmetric](https://www.tekmetric.com/pricing) | Start: $179/month billed annually, $199 month to month. Unlimited users. | Not on the pricing page. |
 | [Shopmonkey](https://www.shopmonkey.io/pricing) | Basic: $215/month billed annually, $239 month to month, 3 user licences. | "AI Smart Replies" in the Message Center, on web and mobile ([Shopmonkey release notes, July 2026](https://support.shopmonkey.io/hc/en-us/articles/51641158860180-Mobile-Updates-July-2026)). These suggest replies; they don't book or re-plan. |
-| [AutoLeap](https://autoleap.com/pricing/) | Essentials: $179/month billed annually, $199 month to month. | [AutoLeap AIR](https://autoleap.com/air/), an AI phone receptionist that answers calls 24/7 and adds appointment requests to the calendar. |
+| [AutoLeap](https://autoleap.com/pricing/) | Essentials: $179/month billed annually, $199 month to month. | [AutoLeap AIR](https://autoleap.com/air/), an AI phone receptionist that answers calls 24/7, books into AutoLeap's calendar during the call (for AutoLeap users) and forwards callers who need a person to the team. |
 
 The issue's starting figures check out: Shopmonkey from $215/month and AutoLeap from $179/month (both on annual billing). Tekmetric also starts at $179/month.
 
@@ -45,7 +45,7 @@ The issue's starting figures check out: Shopmonkey from $215/month and AutoLeap 
 
 - **Podium**, "Jerry": an AI employee for **car dealerships** that, in Podium's words, answers every sales and service lead 24/7 and books test drives and service appointments. Podium says 6,000+ dealerships trust it. ([Podium Automotive](https://automotive.podium.com/))
 - **Carly**: a general-purpose AI assistant (formerly CalBot), not an auto product. Through a Shopmonkey API key it books and moves appointments, creates repair orders after a call, follows up on declined work and answers "is my car ready?". Its own example sends the customer's full name to the AI ("Dana Lee's 2019 Civic"). ([Carly × Shopmonkey](https://www.usecarly.com/integrations/shopmonkey/), [Carly home](https://www.usecarly.com/))
-- **Allo**: an AI phone receptionist for repair shops at $32 a seat per month billed yearly ($45 month to month). In the example setup on its page (a fictional shop), it quotes only fixed-price services, answers anything else with "we'll put it on the lift first", **books a drop-off for any problem** (noting make, model, year and the symptom), and transfers car-status and estimate calls to the service advisor. Its "Never" rule: **"Never diagnose a problem or price a repair over the phone."** ([Allo for auto repair](https://www.withallo.com/ai-receptionist/auto-repair-shops))
+- **Allo**: an AI phone receptionist for repair shops at $32 a seat per month billed yearly ($45 month to month). In the example setup on its page (a fictional shop), it quotes only fixed-price services, answers anything else with "we'll put it on the lift first", **books a drop-off for any problem** (noting make, model, year and the symptom), and transfers car-status and estimate calls to the service advisor. Its "Never" rule: **"Never diagnose a problem or price a repair over the phone."** ([Allo for auto repair](https://www.withallo.com/ai-receptionist/auto-repair-shops)) Checked again on Dec 5: the page presents this as an example each shop writes in its own words, not a fixed product rule; booking goes into the shop's calendar (Google Calendar, Outlook, Cal.com, Calendly) with no web booking or customer page; it keeps a recording, transcript and summary of each call; no languages are listed.
 - **AutoLeap AIR** (above).
 
 ### Romania
@@ -73,7 +73,7 @@ The issue's starting figures check out: Shopmonkey from $215/month and AutoLeap 
 ### Does anyone re-plan the day after a disruption, or refuse to diagnose?
 
 - **Re-plan after a disruption, with human approval: none found.** No product page I opened, and nothing in search results, describes proposing a new plan when a lift, mechanic or part falls through and having a person approve it. The AI products answer the phone and book appointments; workshop software lets a person move jobs by hand.
-- **Refuse to diagnose and book the car in: yes, as a prompt rule.** Allo's example setup says "Never diagnose a problem or price a repair over the phone" and books a drop-off for any problem. That is close to our diagnostic appointment, so we should **not** pitch "the AI refuses to diagnose and books an inspection" as new. What we add: the rule is a capability in a table the server enforces (the agent has no tool that prices anything outside the catalog), it works with **no service advisor** behind it, and it's one part of a front desk that also re-plans the day with the lead mechanic's approval.
+- **Refuse to diagnose and book the car in: yes, as a prompt rule.** Allo's example setup says "Never diagnose a problem or price a repair over the phone" and books a drop-off for any problem. That is close to our diagnostic appointment, so we should **not** pitch "the AI refuses to diagnose and books an inspection" as new. What we add: the rule is built in for every workshop rather than written by each shop (the agent has no diagnosis tool and no tool that prices anything outside the catalog; what it writes in its own words is held by its prompt and measured by the eval), it works with **no service advisor** behind it, and it's one part of a front desk that also re-plans the day with the lead mechanic's approval.
 
 ## 3. Where we fit
 
@@ -87,7 +87,7 @@ US workshop software is a system of record that a person drives; AI receptionist
 | Workshop software (Tekmetric, Shopmonkey, WinMENTOR) | Partly (calendar, reminders) | n/a | By hand on a board | n/a | WinMENTOR only |
 | AI receptionists (AutoLeap AIR, Allo, Podium, Carly) | Yes | Allo: won't diagnose; books a drop-off (prompt rule) | No | Not stated (Carly's example sends full names) | No |
 | Booking platforms (Anolla, BMW Digital Service) | Yes | No AI diagnosis; BMW: mechanic explains by video | No | Not stated | Anolla: Romanian site; BMW: built in Romania |
-| **Our app** | **Yes** | **Yes, enforced by the permission table** | **Yes: agent proposes, lead mechanic approves** | **Yes: references only** | **Yes (RON, Romanian workshops)** |
+| **Our app** | **Yes** | **Yes, built in: no diagnosis tool, catalog prices only (0 diagnoses in the eval)** | **Yes: agent proposes, lead mechanic approves** | **Yes: references only** | **Yes (RON, Romanian workshops)** |
 
 ## 4. Numbers for slides
 

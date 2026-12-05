@@ -75,13 +75,13 @@ A monthly subscription per workshop (SaaS), with no setup fee, no per-call fee a
 
 Pilot offer: free for 60 days, then 50% off for the first 12 months for the first 10 workshops.
 
-### What competitors charge (from their own pages, opened Dec 4, 2026)
+### What competitors charge (from their own pages, opened Dec 4, 2026; AutoLeap AIR and Allo checked again Dec 5)
 
 | Product | Price | What you get |
 | --- | --- | --- |
 | [AutoLeap](https://autoleap.com/pricing/) (US shop software) | $179/month billed yearly ($199 monthly), up to $409/month | Shop management. The AI receptionist is not included. |
-| [AutoLeap AIR](https://autoleap.com/air/) (US AI receptionist) | $99/month for 200 calls, $199/month for 500 calls, or $1 per call; possible $100 setup fee | Answers the phone 24/7 and adds appointment requests to the calendar. |
-| [Allo](https://www.withallo.com/ai-receptionist/auto-repair-shops) (AI receptionist) | $32 per seat per month billed yearly ($45 monthly); the receptionist takes a seat, and so does each person on the team | Answers calls; its example setup says it never diagnoses or prices a repair over the phone. |
+| [AutoLeap AIR](https://autoleap.com/air/) (US AI receptionist) | $99/month for 200 calls, $199/month for 500 calls, or $1 per call; possible $100 setup fee | Answers the phone 24/7, books into AutoLeap's calendar during the call (for AutoLeap users) and forwards callers who need a person to the team. $0.75 per call over the plan. |
+| [Allo](https://www.withallo.com/ai-receptionist/auto-repair-shops) (AI receptionist) | $32 per seat per month billed yearly ($45 monthly); the receptionist takes a seat, and so does each person on the team | Answers calls; its example setup, which each shop writes for itself, says it never diagnoses or prices a repair over the phone, and hands car-status and estimate calls to the service advisor. |
 | [Tekmetric](https://www.tekmetric.com/pricing) (US shop software) | $179/month billed yearly ($199 monthly), up to $409/month | No AI receptionist on the pricing page. |
 | [Shopmonkey](https://www.shopmonkey.io/pricing) (US shop software) | $215/month billed yearly ($239 monthly), 3 user licences | No AI front desk on the pricing page. |
 | [Anolla](https://anolla.com/ro/software-pentru-reparatii-auto) (booking, Romanian site) | Free plan at 0 EUR; paid features priced per feature, [not listed on the page](https://anolla.com/ro/functionalitati) | Online booking calendar for mechanics, bays and equipment. |
@@ -127,22 +127,24 @@ Prices from [Anthropic's pricing page](https://platform.claude.com/docs/en/about
 
 ## 4. Competition and our moat
 
+**In one line:** AI receptionists answer the phone for a shop that has staff behind it; we are the front desk for a workshop that has none, and we re-plan the day when it falls apart.
+
 | | Online booking 24/7 | AI agent books on its own | Won't diagnose, books a mechanic instead | Re-plans the day, a human approves | Built for Romania | Price |
 | --- | --- | --- | --- | --- | --- | --- |
 | Phone, WhatsApp, notebook (today) | No | No | Depends who answers | By hand | Yes | Free, costs mechanic time |
 | AutoLeap + AIR (US) | Yes | Yes (phone) | Not stated | No | No | $179 + $99/month |
-| Allo (AI receptionist) | By phone | Yes (phone) | Yes, as a rule in its example setup | No | No | $32–45 per seat per month |
+| Allo (AI receptionist) | By phone | Yes (phone) | If the shop writes the rule (it's in the example setup) | No | No | $32–45 per seat per month |
 | Tekmetric, Shopmonkey (US) | Partly | No | n/a | By hand on a board | No | $179–239/month |
 | Anolla (booking) | Yes | No | No | No | Romanian site | Free plan + paid features |
 | Zarina ERP, WinMENTOR (Romanian ERP) | Not on the product pages | No | n/a | No | Yes | Zarina €2,990 one-off; WinMENTOR price not public |
-| **Our app** | **Yes** | **Yes (web)** | **Yes, enforced by the server** | **Yes** | **Yes** | **249–899 RON/month** |
+| **Our app** | **Yes** | **Yes (web)** | **Yes, built in: no diagnosis tool, catalog prices only, 0 diagnoses in our test** | **Yes** | **Yes** | **249–899 RON/month** |
 
 BMW's "Digital Service Only" app, built in Romania, is the closest local product, but it serves one brand's dealers and has no AI agent (see [`research.md`](research.md)).
 
 **Our moat, in three bullets:**
-- **Safe by construction.** "Never diagnose" is a row in a permission table the server enforces, and the agent has no tool that prices anything outside the catalog. On 30 labelled messages run through the live site it routed 28/30 correctly and sent 4/4 safety cases to a mechanic ([`triage-eval.md`](triage-eval.md)). Competitors write the rule into a prompt.
+- **Safe by construction.** "Never diagnose" is a row in the capability table, built in for every workshop: the agent has no diagnosis tool, prices come only from the catalog, and complex problems can only go to a mechanic's appointment. What it writes in its own words is held by its prompt and measured: on 30 labelled messages run through the live site it routed 28/30 correctly, sent 4/4 safety cases to a mechanic and gave 0 diagnoses ([`triage-eval.md`](triage-eval.md)). Allo has the rule only if the shop writes it into its setup.
 - **We run the day, not just the phone.** The re-plan with the lead mechanic's approval becomes part of the workshop's daily routine, which is harder to replace than a phone line. Every day also adds data on real job durations and disruptions, so the slots get more accurate over time.
-- **Local and private.** Romanian language, RON, the agent never sees personal data, and EU hosting. We sell through the parts distributors that already visit these workshops every day (section 5); the US AI receptionists sell in the US.
+- **Local and private.** Romanian language, RON, the agent never sees personal data, and EU hosting. The phone receptionists hear the caller by design: AutoLeap AIR's page says it collects names, numbers and vehicle details, and Allo keeps a recording and transcript of each call; neither page mentions Romanian. We sell through the parts distributors that already visit these workshops every day (section 5); the US AI receptionists sell in the US.
 
 ## 5. Go-to-market
 
