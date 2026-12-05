@@ -24,16 +24,30 @@ export function DemoResetButton() {
   async function reset() {
     setPending(true);
     setError(null);
+    let reason: string;
+    /** A refusal (4xx) won't go away by retrying; a server fault or no answer might. */
+    let retryable = true;
     try {
       const res = await fetch("/api/demo/reset", { method: "POST" });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; reason?: string; jobs?: number };
-      if (!res.ok || !body.ok) throw new Error(body.reason ?? "The reset failed. Try again.");
-      toast.success(`Demo data reset: ${body.jobs ?? 15} jobs on today's board.`);
-      window.location.reload();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "The reset failed. Try again.");
-      setPending(false);
+      if (res.ok && body.ok) {
+        toast.success(`Demo data reset: ${body.jobs ?? 15} jobs on today's board.`);
+        window.location.reload();
+        return;
+      }
+      // The route's `reason` is written for people (e.g. "Only the lead mechanic can reset").
+      retryable = res.status >= 500;
+      reason =
+        body.reason ??
+        (res.status >= 500 ? `The workshop server had a problem (error ${res.status}).` : `The reset was refused (error ${res.status}).`);
+    } catch {
+      // fetch itself failed: no answer from the server.
+      reason = "The workshop server didn't answer. Check the connection.";
     }
+    const message = `${reason} Nothing was reset${retryable ? "; try again" : ""}.`;
+    setError(message);
+    toast.error("Couldn't reset the demo data", { id: "demo-reset", description: message });
+    setPending(false);
   }
 
   return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { FriendlyError, OFFLINE, SignedOutError, asFriendly, httpFailure } from "@/components/board/failures";
 import type { BoardJob, Plan } from "@/components/board/model";
 
 const POLL_MS = 5000;
@@ -8,14 +9,15 @@ const IS_DEV = process.env.NODE_ENV === "development";
 
 export type JobStatus = "scheduled" | "in_progress" | "done";
 
-/** GET /api/board answered 401: the staff session has ended. */
-class SignedOutError extends Error {}
-
+/** Throws a SignedOutError (401) or a FriendlyError: never the server's raw text. */
 async function fetchPlan(): Promise<Plan> {
-  const r = await fetch("/api/board", { cache: "no-store" });
-  if (r.status === 401) throw new SignedOutError("Signed out");
+  const r = await fetch("/api/board", { cache: "no-store" }).catch((e) => {
+    throw asFriendly(e);
+  });
+  if (r.status === 401) throw new SignedOutError();
+  if (!r.ok) throw new FriendlyError(httpFailure(r.status));
   const body = await r.json().catch(() => null);
-  if (!r.ok || !body || !Array.isArray(body.jobs)) throw new Error(body?.error ?? `HTTP ${r.status}`);
+  if (!body || !Array.isArray(body.jobs)) throw new FriendlyError("The workshop server sent an unreadable plan.");
   return body as Plan;
 }
 
@@ -39,6 +41,9 @@ export function useMyJobs(role: "lead" | "mechanic", mechanicId?: string) {
   const [sample, setSample] = useState(false);
   const sampleRef = useRef(false);
   const hasPlan = useRef(false);
+  /** When a poll fails after a good one: the time of the jobs still on screen. */
+  const [staleSince, setStaleSince] = useState<Date | null>(null);
+  const lastOkAt = useRef<Date | null>(null);
 
   const [attempt, setAttempt] = useState(0);
   const reload = useRef<() => void>(() => {});
@@ -51,7 +56,9 @@ export function useMyJobs(role: "lead" | "mechanic", mechanicId?: string) {
         const next = await fetchPlan();
         if (!alive) return;
         hasPlan.current = true;
+        lastOkAt.current = new Date();
         setPlan(next);
+        setStaleSince(null);
         setError(null);
         setSignedOut(false);
       } catch (e) {
@@ -63,8 +70,10 @@ export function useMyJobs(role: "lead" | "mechanic", mechanicId?: string) {
           setPlan(await loadSample(mechanicId, role));
           return;
         }
+        // Keep the last jobs on screen and say how old they are.
+        if (hasPlan.current) setStaleSince(lastOkAt.current);
         setSignedOut(e instanceof SignedOutError);
-        setError(e instanceof Error ? e.message : String(e));
+        setError(asFriendly(e).message);
       }
     };
     reload.current = load;
@@ -93,18 +102,22 @@ export function useMyJobs(role: "lead" | "mechanic", mechanicId?: string) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ status }),
         });
+        if (r.status === 401) return "You've been signed out, so nothing changed. Sign in again.";
+        // A 5xx is a server fault: say so plainly. Below that, the server's own refusal
+        // (e.g. the capability check's "A mechanic may not: …") is written for people.
+        if (r.status >= 500) return "The workshop server couldn't save this, so nothing changed. Try again.";
         const body = await r.json().catch(() => null);
-        if (!r.ok) return body?.error ?? `The workshop server answered ${r.status}.`;
+        if (!r.ok) return typeof body?.error === "string" ? body.error : `${httpFailure(r.status)} Nothing changed.`;
         apply();
         reload.current();
         return null;
       } catch {
-        return "Couldn't reach the workshop server. Check the connection and try again.";
+        return `${OFFLINE} Nothing changed; try again.`;
       }
     },
     [],
   );
 
   const jobs = plan ? [...plan.jobs].sort(byStart) : [];
-  return { plan, jobs, error, signedOut, sample, retry, setStatus };
+  return { plan, jobs, error, signedOut, staleSince, sample, retry, setStatus };
 }

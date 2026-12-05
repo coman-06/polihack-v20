@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { randomUUID, useAgent, useCopilotChatConfiguration, useCopilotKit } from "@copilotkit/react-core/v2";
-import { ChevronDown, LogIn, MessageSquareText, RotateCw, TriangleAlert } from "lucide-react";
+import { ChevronDown, LogIn, MessageSquareText, RotateCw, TriangleAlert, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { clock } from "@/components/board/failures";
 import { SIGN_IN_HREF } from "@/components/board/states";
 import { MyJobsList, MyJobsSkeleton } from "@/components/mechanic-panel/my-jobs";
 import { ReportProblem } from "@/components/mechanic-panel/report-problem";
@@ -27,7 +28,7 @@ type Sent = { state: "sending" | "sent" | "failed"; message: string };
  * workshop agent so the re-plan starts in the chat.
  */
 export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
-  const { plan, jobs, error, signedOut, sample, retry, setStatus } = useMyJobs(role, mechanicId);
+  const { plan, jobs, error, signedOut, staleSince, sample, retry, setStatus } = useMyJobs(role, mechanicId);
   const { agent } = useAgent({ agentId: WORKSHOP_AGENT });
   const { copilotkit } = useCopilotKit();
   const chat = useCopilotChatConfiguration();
@@ -90,7 +91,12 @@ export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
       {!isLead && open && (
         <div id="my-jobs-list" className="border-t">
           {plan ? (
-            <MyJobsList jobs={jobs} onStatus={setStatus} />
+            <>
+              {/* A poll failed after a good one: keep the jobs, say how old they are. (The lead's
+                  panel shows only today's numbers; the board under it carries the same notice.) */}
+              {error && <PanelStale since={staleSince} signedOut={signedOut} onRetry={retry} />}
+              <MyJobsList jobs={jobs} onStatus={setStatus} />
+            </>
           ) : signedOut ? (
             <PanelSignedOut />
           ) : error ? (
@@ -101,7 +107,9 @@ export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
         </div>
       )}
       {isLead && !plan && error && (
-        <div className="border-t">{signedOut ? <PanelSignedOut /> : <PanelError message={error} onRetry={retry} />}</div>
+        <div className="border-t">
+          {signedOut ? <PanelSignedOut /> : <PanelError title="Today's numbers couldn't load." message={error} onRetry={retry} />}
+        </div>
       )}
     </section>
   );
@@ -186,19 +194,49 @@ function AgentNote({ sent, onDismiss, onRetry }: { sent: Sent; onDismiss: () => 
   );
 }
 
-function PanelError({ message, onRetry }: { message: string; onRetry: () => void }) {
+function PanelError({
+  title = "Your jobs couldn't load.",
+  message,
+  onRetry,
+}: {
+  title?: string;
+  message: string;
+  onRetry: () => void;
+}) {
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3 px-4 py-4 text-sm">
       <TriangleAlert className="size-5 shrink-0 text-destructive" aria-hidden />
       <p className="min-w-0 flex-1">
-        <span className="font-medium">Your jobs couldn&apos;t load.</span>{" "}
-        <span className="text-muted-foreground">Check the connection and try again.</span>
-        <span className="block font-mono text-xs text-muted-foreground/80">{message}</span>
+        <span className="font-medium">{title}</span>{" "}
+        {/* Already a friendly sentence (board/failures.ts), never the server's raw text. */}
+        <span className="text-muted-foreground">{message}</span>
       </p>
       <Button size="sm" variant="outline" onClick={onRetry}>
         <RotateCw data-icon="inline-start" />
         Try again
       </Button>
+    </div>
+  );
+}
+
+function PanelStale({ since, signedOut, onRetry }: { since: Date | null; signedOut: boolean; onRetry: () => void }) {
+  const from = since ? `, showing your jobs from ${clock(since)}` : "";
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-amber-50/70 px-4 py-1.5 text-xs dark:bg-amber-950/30">
+      <p className="flex min-w-0 flex-1 items-center gap-1.5 text-amber-900 dark:text-amber-200">
+        {signedOut ? <LogIn className="size-3.5 shrink-0" aria-hidden /> : <WifiOff className="size-3.5 shrink-0" aria-hidden />}
+        {signedOut ? `You've been signed out${from}.` : `Couldn't refresh${from}.`}
+      </p>
+      {signedOut ? (
+        <a href={SIGN_IN_HREF} className="font-medium text-amber-900 underline underline-offset-2 dark:text-amber-200">
+          Sign in again
+        </a>
+      ) : (
+        <Button variant="ghost" size="xs" onClick={onRetry} className="text-amber-900 dark:text-amber-200 max-sm:h-9">
+          <RotateCw data-icon="inline-start" aria-hidden />
+          Try again
+        </Button>
+      )}
     </div>
   );
 }

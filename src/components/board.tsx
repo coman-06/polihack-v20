@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Flip } from "gsap/Flip";
 import { useGSAP } from "@gsap/react";
-import { Ban, Bot, CalendarX2, LogIn, PackageOpen, WifiOff } from "lucide-react";
+import { Ban, Bot, CalendarX2, LogIn, PackageOpen, RotateCw, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -12,6 +12,7 @@ import { AgentViewBanner } from "@/components/board/agent-view-banner";
 import { ChangeStrip } from "@/components/board/change-strip";
 import { JobBlock } from "@/components/board/job-block";
 import { BoardEmpty, BoardError, BoardSignedOut, BoardSkeleton, SIGN_IN_HREF } from "@/components/board/states";
+import { clock } from "@/components/board/failures";
 import { useAgentViewAccess } from "@/components/board/use-agent-view-access";
 import { useBoard, type SampleName } from "@/components/board/use-board";
 import {
@@ -96,7 +97,7 @@ export function Board() {
   const canAgentView = useAgentViewAccess();
   const [agentViewOn, setAgentViewOn] = useState(false);
   const agentView = agentViewOn && canAgentView;
-  const { plan, error, signedOut, retry, sample, switchSample } = useBoard(beforeChange, agentView ? "agent" : "board");
+  const { plan, error, signedOut, staleSince, retry, sample, switchSample } = useBoard(beforeChange, agentView ? "agent" : "board");
 
   // Reduced motion: no glide, only the highlight. The context reverts this on unmount.
   useGSAP(() => {
@@ -159,6 +160,7 @@ export function Board() {
           onSample={switchSample}
           agentView={canAgentView && !sample ? { on: agentView, set: setAgentViewOn } : null}
         />
+        {error && !sample && <StaleNotice since={staleSince} signedOut={signedOut} onRetry={retry} />}
         {report && <ChangeStrip report={report} plan={plan} stuck={needsNewTime(plan)} onDismiss={() => setReport(null)} />}
         {agentView && <AgentViewBanner plan={plan} />}
         <Timeline plan={plan} changes={changes} />
@@ -256,13 +258,10 @@ function Toolbar({
         </Tooltip>
       )}
       {!sample &&
-        (signedOut ? (
-          <a href={SIGN_IN_HREF} className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive underline-offset-4 hover:underline">
-            <LogIn className="size-3.5" /> Signed out · sign in again
-          </a>
-        ) : stale ? (
-          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
-            <WifiOff className="size-3.5" /> Reconnecting…
+        // The notice under the toolbar says why and offers the way back (retry or sign in).
+        (stale || signedOut ? (
+          <span className="inline-flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+            <WifiOff className="size-3.5" aria-hidden /> Not live
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -270,6 +269,35 @@ function Toolbar({
             Live
           </span>
         ))}
+    </div>
+  );
+}
+
+/**
+ * A poll failed after a good one: the last plan stays on screen, and this says how old
+ * it is. It goes away by itself as soon as a poll works again.
+ */
+function StaleNotice({ since, signedOut, onRetry }: { since: Date | null; signedOut: boolean; onRetry: () => void }) {
+  const from = since ? `, showing the plan from ${clock(since)}` : "";
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-amber-500/30 bg-amber-50/70 px-4 py-1.5 text-xs dark:bg-amber-950/30"
+    >
+      <p className="flex min-w-0 flex-1 items-center gap-1.5 text-amber-900 dark:text-amber-200">
+        {signedOut ? <LogIn className="size-3.5 shrink-0" aria-hidden /> : <WifiOff className="size-3.5 shrink-0" aria-hidden />}
+        {signedOut ? `You've been signed out${from}.` : `Couldn't refresh${from}.`}
+      </p>
+      {signedOut ? (
+        <a href={SIGN_IN_HREF} className="font-medium text-amber-900 underline underline-offset-2 dark:text-amber-200">
+          Sign in again
+        </a>
+      ) : (
+        <Button variant="ghost" size="xs" onClick={onRetry} className="text-amber-900 dark:text-amber-200 max-sm:h-9">
+          <RotateCw data-icon="inline-start" aria-hidden />
+          Try again
+        </Button>
+      )}
     </div>
   );
 }
