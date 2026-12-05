@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Clock, Loader2, PackageOpen, Play, Wrench } from "lucide-react";
+import { ArrowRightLeft, CalendarX2, Check, Clock, Loader2, PackageOpen, Play, Sparkles, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,9 +19,18 @@ const STATUS_TONE: Record<string, string> = {
 export function MyJobsList({
   jobs,
   onStatus,
+  movedIds,
+  newIds,
+  stuckIds,
 }: {
   jobs: BoardJob[];
   onStatus: (jobId: string, status: JobStatus) => Promise<string | null>;
+  /** Moved by the last re-plan: marked "Moved" while its notice shows. */
+  movedIds?: Set<string>;
+  /** Came from another mechanic in the last re-plan: marked "New" while its notice shows. */
+  newIds?: Set<string>;
+  /** On a lift that's out of service today. */
+  stuckIds?: Set<string>;
 }) {
   if (jobs.length === 0) {
     return (
@@ -37,13 +46,32 @@ export function MyJobsList({
   return (
     <ul className="@container max-h-64 divide-y overflow-y-auto overscroll-contain" aria-label="My jobs today">
       {jobs.map((j) => (
-        <JobRow key={j.id} job={j} onStatus={onStatus} />
+        <JobRow
+          key={j.id}
+          job={j}
+          onStatus={onStatus}
+          moved={movedIds?.has(j.id)}
+          isNew={newIds?.has(j.id)}
+          stuck={stuckIds?.has(j.id)}
+        />
       ))}
     </ul>
   );
 }
 
-function JobRow({ job, onStatus }: { job: BoardJob; onStatus: (jobId: string, status: JobStatus) => Promise<string | null> }) {
+function JobRow({
+  job,
+  onStatus,
+  moved,
+  isNew,
+  stuck,
+}: {
+  job: BoardJob;
+  onStatus: (jobId: string, status: JobStatus) => Promise<string | null>;
+  moved?: boolean;
+  isNew?: boolean;
+  stuck?: boolean;
+}) {
   const [pending, setPending] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const action: { next: JobStatus; label: string; icon: typeof Play } | null =
@@ -90,10 +118,33 @@ function JobRow({ job, onStatus }: { job: BoardJob; onStatus: (jobId: string, st
           className={cn(
             "inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-medium",
             STATUS_TONE[job.status] ?? STATUS_TONE.scheduled,
+            // On a phone, "Scheduled" (the plain default) makes way for a Moved, New or new-time badge.
+            (moved || isNew || stuck) && job.status === "scheduled" && "@max-sm:hidden",
           )}
         >
           {statusLabel(job.status)}
         </span>
+        {/* Icon and word, like the board's job blocks: not colour alone. On a phone the word
+            goes to screen readers only (like the board's narrow blocks), so time, status, badge
+            and the button still share one line; the notice above says it in words. */}
+        {moved && (
+          <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-amber-700 px-2.5 text-xs font-semibold text-white @max-sm:px-1.5 dark:bg-amber-400 dark:text-amber-950">
+            <ArrowRightLeft className="size-3.5" aria-hidden />
+            <span className="@max-sm:sr-only">Moved</span>
+          </span>
+        )}
+        {isNew && (
+          <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-amber-700 px-2.5 text-xs font-semibold text-white @max-sm:px-1.5 dark:bg-amber-400 dark:text-amber-950">
+            <Sparkles className="size-3.5" aria-hidden />
+            <span className="@max-sm:sr-only">New</span>
+          </span>
+        )}
+        {stuck && (
+          <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-red-700 px-2.5 text-xs font-semibold text-white @max-sm:px-1.5 dark:bg-red-400 dark:text-red-950">
+            <CalendarX2 className="size-3.5" aria-hidden />
+            <span className="@max-sm:sr-only">Needs a new time</span>
+          </span>
+        )}
         {/* Sized to its label on phones, so time, status and the button share one line. */}
         <div className="ml-auto shrink-0 text-right @xl:w-24">
           {action && Icon && (

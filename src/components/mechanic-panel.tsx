@@ -7,7 +7,9 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { clock } from "@/components/board/failures";
+import { needsNewTime } from "@/components/board/model";
 import { SIGN_IN_HREF } from "@/components/board/states";
+import { ChangesNotice } from "@/components/mechanic-panel/changes-notice";
 import { MyJobsList, MyJobsSkeleton } from "@/components/mechanic-panel/my-jobs";
 import { ReportProblem } from "@/components/mechanic-panel/report-problem";
 import { useMyJobs } from "@/components/mechanic-panel/use-my-jobs";
@@ -28,7 +30,10 @@ type Sent = { state: "sending" | "sent" | "failed"; message: string };
  * workshop agent so the re-plan starts in the chat.
  */
 export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
-  const { plan, jobs, error, signedOut, staleSince, sample, retry, setStatus } = useMyJobs(role, mechanicId);
+  const { plan, jobs, error, signedOut, staleSince, sample, retry, setStatus, changes, dismissChanges } = useMyJobs(
+    role,
+    mechanicId,
+  );
   const { agent } = useAgent({ agentId: WORKSHOP_AGENT });
   const { copilotkit } = useCopilotKit();
   const chat = useCopilotChatConfiguration();
@@ -88,6 +93,15 @@ export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
 
       {sent && <AgentNote sent={sent} onDismiss={() => setSent(null)} onRetry={() => sendToAgent(sent.message)} />}
 
+      {!isLead && (
+        // Always in the DOM, so a re-plan is read out once when its text arrives (as on the board).
+        <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+          {changes?.summary ?? ""}
+        </p>
+      )}
+      {/* Above the list and outside it: a mechanic with the list folded still sees what moved. */}
+      {!isLead && plan && changes && <ChangesNotice changes={changes} plan={plan} onDismiss={dismissChanges} />}
+
       {!isLead && open && (
         <div id="my-jobs-list" className="border-t">
           {plan ? (
@@ -95,7 +109,13 @@ export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
               {/* A poll failed after a good one: keep the jobs, say how old they are. (The lead's
                   panel shows only today's numbers; the board under it carries the same notice.) */}
               {error && <PanelStale since={staleSince} signedOut={signedOut} onRetry={retry} />}
-              <MyJobsList jobs={jobs} onStatus={setStatus} />
+              <MyJobsList
+                jobs={jobs}
+                onStatus={setStatus}
+                movedIds={changes?.movedIds}
+                newIds={changes?.newIds}
+                stuckIds={new Set(needsNewTime(plan).map((j) => j.id))}
+              />
             </>
           ) : signedOut ? (
             <PanelSignedOut />

@@ -3,8 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FriendlyError, OFFLINE, SignedOutError, asFriendly, httpFailure } from "@/components/board/failures";
 import type { BoardJob, Plan } from "@/components/board/model";
+import { describe, fetchDestinations, myReport, needsDestinations, type MyChanges } from "./my-changes";
 
 const POLL_MS = 5000;
+/**
+ * Changes this close together are one change, as on the board: the server writes a
+ * re-plan row by row, so it can land over two polls; the notice still says all of it.
+ */
+const SAME_CHANGE_MS = 12_000;
 const IS_DEV = process.env.NODE_ENV === "development";
 
 export type JobStatus = "scheduled" | "in_progress" | "done";
@@ -48,8 +54,53 @@ export function useMyJobs(role: "lead" | "mechanic", mechanicId?: string) {
   const [attempt, setAttempt] = useState(0);
   const reload = useRef<() => void>(() => {});
 
+  /** What the last re-plan changed in this mechanic's own jobs (mechanics only). */
+  const [changes, setChanges] = useState<MyChanges | null>(null);
+  /** The last plan the server sent, compared with the next one. Kept through failed polls. */
+  const shown = useRef<Plan | null>(null);
+  /** The plan before the change on show: a change close behind it is reported together. */
+  const changeBase = useRef<Plan | null>(null);
+  const lastChangeAt = useRef(0);
+  const changeSeq = useRef(0);
+
   useEffect(() => {
     let alive = true;
+
+    // A mechanic's /api/board holds only their own jobs, so the board's diff of two polls is
+    // already "what changed for me". Where a job went (another day or mechanic) comes from the
+    // activity log, which says it in references only.
+    const noteChange = async (prev: Plan | null, next: Plan) => {
+      if (!prev || prev.day !== next.day) {
+        // First load or a new day: nothing to compare with.
+        changeBase.current = null;
+        if (prev) setChanges(null);
+        return;
+      }
+      if (!myReport(prev, next)) return;
+      const now = Date.now();
+      const grouped = changeBase.current !== null && now - lastChangeAt.current <= SAME_CHANGE_MS;
+      if (!grouped) changeBase.current = prev;
+      lastChangeAt.current = now;
+      const report = myReport(changeBase.current!, next);
+      const seq = ++changeSeq.current;
+      if (!report) {
+        // Moved and moved back within one change: nothing differs from before it any more.
+        setChanges(null);
+        return;
+      }
+      let log = needsDestinations(report) ? await fetchDestinations() : null;
+      // The server writes the job first and its log entry right after: one more look if it lags.
+      if (log && [...report.added, ...report.leftToday].some((j) => !log!.has(j.id))) {
+        await new Promise((r) => setTimeout(r, 1500));
+        log = (await fetchDestinations()) ?? log;
+      }
+      if (!alive || seq !== changeSeq.current) return;
+      const notice = describe(report, next, mechanicId!, log);
+      // Within one change, a notice with nothing left to say replaces the old one. A later change
+      // with nothing to say (a new booking) leaves the last notice up.
+      if (notice || grouped) setChanges(notice);
+    };
+
     const load = async () => {
       if (sampleRef.current) return;
       try {
@@ -57,6 +108,9 @@ export function useMyJobs(role: "lead" | "mechanic", mechanicId?: string) {
         if (!alive) return;
         hasPlan.current = true;
         lastOkAt.current = new Date();
+        const prev = shown.current;
+        shown.current = next;
+        if (role === "mechanic" && mechanicId) void noteChange(prev, next);
         setPlan(next);
         setStaleSince(null);
         setError(null);
@@ -86,6 +140,11 @@ export function useMyJobs(role: "lead" | "mechanic", mechanicId?: string) {
   }, [mechanicId, role, attempt]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
+
+  const dismissChanges = useCallback(() => {
+    setChanges(null);
+    changeBase.current = null;
+  }, []);
 
   /** Calls the status API. Resolves to the server's refusal message, or null when it worked. */
   const setStatus = useCallback(
@@ -119,5 +178,5 @@ export function useMyJobs(role: "lead" | "mechanic", mechanicId?: string) {
   );
 
   const jobs = plan ? [...plan.jobs].sort(byStart) : [];
-  return { plan, jobs, error, signedOut, staleSince, sample, retry, setStatus };
+  return { plan, jobs, error, signedOut, staleSince, sample, retry, setStatus, changes, dismissChanges };
 }
