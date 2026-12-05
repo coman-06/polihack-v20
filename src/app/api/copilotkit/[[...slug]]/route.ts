@@ -5,7 +5,7 @@ import {
   InMemoryAgentRunner,
 } from "@copilotkit/runtime/v2";
 import { createWorkshopAgent } from "@/lib/agent";
-import { createFrontDeskAgent, createGuestAgent } from "@/lib/frontdesk";
+import { clarifyingQuestionsAsked, createFrontDeskAgent, createGuestAgent } from "@/lib/frontdesk";
 import { createScriptedWorkshopAgent, scriptedFallbackOn } from "@/lib/scripted-agent";
 import { isStaff, userFromRequest } from "@/lib/session";
 
@@ -21,7 +21,8 @@ const runtime = new CopilotRuntime({
   agents: ({ request }): Record<string, BuiltInAgent> => {
     const user = userFromRequest(request);
     if (isStaff(user)) return { workshop: scriptedFallbackOn(request) ? createScriptedWorkshopAgent() : createWorkshopAgent(user) };
-    if (user?.role === "customer" && user.customerId) return { frontdesk: createFrontDeskAgent(user.customerId) };
+    if (user?.role === "customer" && user.customerId)
+      return { frontdesk: createFrontDeskAgent(user.customerId, Number(request.headers.get(QUESTIONS_HEADER)) || 0) };
     return { frontdesk: createGuestAgent() };
   },
   runner: new InMemoryAgentRunner(),
@@ -45,7 +46,11 @@ function clientIp(request: Request) {
   return request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
 }
 
-type IncomingMessage = { role?: string; content?: unknown };
+type IncomingMessage = { role?: string; content?: unknown; toolCalls?: unknown };
+
+// The front desk's clarifying questions so far, counted from the conversation
+// the browser sends. Set only here, on every run, so a client can't choose it.
+const QUESTIONS_HEADER = "x-frontdesk-questions";
 
 function messageLength(m: IncomingMessage): number {
   if (typeof m.content === "string") return m.content.length;
@@ -54,8 +59,24 @@ function messageLength(m: IncomingMessage): number {
   return 0;
 }
 
-async function guard(request: Request): Promise<Response | null> {
-  if (!new URL(request.url).pathname.endsWith("/run")) return null;
+// Returns a response to send instead of running the agent, or the request to run
+// (with the question count added).
+async function guard(request: Request): Promise<Response | Request> {
+  // The runtime gets a fresh request with the count header (Next's own request
+  // can't be copied with new Request(request)). The bodies here are small JSON.
+  const text = await request.text();
+  const pass = (asked = 0) => {
+    const headers = new Headers(request.headers);
+    headers.delete("content-length");
+    headers.set(QUESTIONS_HEADER, String(asked));
+    const init = { method: request.method, headers, body: text || undefined };
+    try {
+      return new Request(request.url, { ...init, signal: request.signal });
+    } catch {
+      return new Request(request.url, init);
+    }
+  };
+  if (!new URL(request.url).pathname.endsWith("/run")) return pass();
 
   const ip = clientIp(request);
   const now = Date.now();
@@ -71,18 +92,22 @@ async function guard(request: Request): Promise<Response | null> {
   }
 
   try {
-    const body = (await request.clone().json()) as { messages?: IncomingMessage[] };
+    const body = JSON.parse(text) as { messages?: IncomingMessage[] };
     const tooLong = (body.messages ?? []).some((m) => m?.role === "user" && messageLength(m) > MAX_MESSAGE_CHARS);
     if (tooLong) {
       return Response.json({ error: `Please keep messages under ${MAX_MESSAGE_CHARS} characters.` }, { status: 413 });
     }
+    return pass(clarifyingQuestionsAsked(body.messages ?? []));
   } catch {
     // Not JSON: the runtime answers it.
   }
-  return null;
+  return pass();
 }
 
 export const GET = handler;
-export const POST = async (request: Request) => (await guard(request)) ?? handler(request);
+export const POST = async (request: Request) => {
+  const checked = await guard(request);
+  return checked instanceof Response ? checked : handler(checked);
+};
 export const PATCH = handler;
 export const DELETE = handler;

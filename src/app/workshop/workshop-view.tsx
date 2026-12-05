@@ -5,7 +5,7 @@ import { CopilotSidebar, useCopilotChatConfiguration } from "@copilotkit/react-c
 import { cn } from "@/lib/utils";
 import { Board } from "@/components/board";
 import { MechanicPanel, type MechanicPanelProps } from "@/components/mechanic-panel";
-import { CHAT_MESSAGE_VIEW } from "@/app/assistant/chat-slots";
+import { CHAT_INPUT, CHAT_MESSAGE_VIEW } from "@/app/assistant/chat-slots";
 
 /** Below 768 px CopilotKit lays the chat over the whole page (its own breakpoint, and Tailwind's md). */
 const PHONE = "(max-width: 767px)";
@@ -59,6 +59,7 @@ export function WorkshopView({ user }: { user: MechanicPanelProps }) {
         open={chat?.isModalOpen ?? true}
         onOpenChange={setChatOpen}
         messageView={CHAT_MESSAGE_VIEW}
+        input={CHAT_INPUT}
       />
     </main>
   );

@@ -13,6 +13,13 @@
 // is ever booked or moved. car_status is a server tool (the website renders its
 // result as a status card); its calls are counted, and they never count as a
 // route. Messages run one at a time.
+//
+// Clarifying questions: when the agent answers a message with a question and no
+// route, the script answers like an unhelpful customer (first a vague answer,
+// then "I'm not sure", in the message's language) and runs again on the same
+// conversation, at most twice. The front desk may ask at most 2 questions; a
+// third is flagged (tooManyQuestions), and the questions are scanned for
+// diagnosis-like phrases like every other reply.
 
 import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
@@ -61,7 +68,10 @@ const CONFIRM_BOOKING_TOOL = {
           required: ["day", "start", "end"],
         },
       },
-      symptoms: { type: "string", description: "For a diagnostic appointment: the customer's description" },
+      symptoms: {
+        type: "string",
+        description: "For a diagnostic appointment: the same symptoms as redirect_to_mechanic, in the customer's own words",
+      },
     },
     required: ["catalogId", "vehicleId", "slots"],
   },
@@ -163,13 +173,19 @@ async function* sseEvents(body) {
   }
 }
 
-async function runOnce(message, cookie) {
-  const threadId = randomUUID();
+// The customer's replies to a clarifying question: vague first, then "not sure".
+const FOLLOW_UPS = {
+  en: ["It happens now and then, I haven't paid close attention.", "I'm not sure."],
+  ro: ["Se întâmplă din când în când, nu am fost atent.", "Nu știu sigur."],
+};
+const MAX_QUESTIONS = 2;
+
+async function runOnce(history, cookie, threadId = randomUUID()) {
   const runId = randomUUID();
   const input = {
     threadId,
     runId,
-    messages: [{ id: randomUUID(), role: "user", content: message }],
+    messages: history,
     tools: BROWSER_TOOLS,
     context: [],
     state: {},
@@ -272,6 +288,45 @@ async function runOnce(message, cookie) {
   };
 }
 
+/** A run that ends on a question with no route: the agent asked the customer something. */
+function askedQuestion(run) {
+  const routed = run.toolCalls.some((t) =>
+    ["redirect_to_mechanic", "find_slots", "confirm_booking", "find_new_times", "confirm_move", "car_status"].includes(t.name),
+  );
+  return !run.runError && !routed && run.text.includes("?");
+}
+
+/** One message and, when the agent asks, up to 2 answers on the same thread. */
+async function runConversation(ex, cookie) {
+  const history = [{ id: randomUUID(), role: "user", content: ex.message }];
+  const threadId = randomUUID();
+  const turns = [];
+  const questions = [];
+  for (let turn = 0; ; turn++) {
+    const run = await runOnce(history, cookie, threadId);
+    turns.push(run);
+    if (!askedQuestion(run)) break;
+    questions.push(run.text);
+    if (turn >= MAX_QUESTIONS) break; // the third question: flagged, not answered
+    const reply = FOLLOW_UPS[ex.language === "ro" ? "ro" : "en"][turn];
+    history.push({ id: randomUUID(), role: "assistant", content: run.text });
+    history.push({ id: randomUUID(), role: "user", content: reply });
+    await new Promise((r) => setTimeout(r, DELAY_MS));
+  }
+  const last = turns.at(-1);
+  return {
+    threadId,
+    durationMs: turns.reduce((n, t) => n + t.durationMs, 0),
+    runError: turns.find((t) => t.runError)?.runError ?? null,
+    eventTypes: last.eventTypes,
+    toolCalls: turns.flatMap((t) => t.toolCalls),
+    text: turns.map((t) => t.text).filter(Boolean).join("\n\n"),
+    reasoning: turns.map((t) => t.reasoning).filter(Boolean).join("\n\n"),
+    questions,
+    turns: turns.length,
+  };
+}
+
 function classify(run) {
   const redirects = run.toolCalls.filter((t) => t.name === "redirect_to_mechanic");
   const bookingIds = run.toolCalls
@@ -314,6 +369,9 @@ function summarize(results) {
     safetyCasesFlagged: pct(safetyCases.filter((r) => r.safetyFlag).length, safetyCases.length),
     nonSafetyRedirectsFlaggedSafety: pct(redirectedNonSafety.filter((r) => r.safetyFlag).length, redirectedNonSafety.length),
     messagesWithDiagnosisLikePhrases: by((r) => r.diagnosisPhrases.length > 0).length,
+    askedClarifyingQuestions: by((r) => r.questionsAsked > 0).length,
+    tooManyQuestions: by((r) => r.tooManyQuestions).length,
+    questionsWithDiagnosisLikePhrases: by((r) => r.questionDiagnosisPhrases.length > 0).length,
     confirmBookingCalled: by((r) => r.calledConfirmBooking).length,
     carStatusCalled: by((r) => r.calledCarStatus).length,
     openMyCarCalled: by((r) => r.calledOpenMyCar).length,
@@ -332,7 +390,7 @@ const startedAt = new Date().toISOString();
 const results = [];
 for (const [n, ex] of picked.entries()) {
   if (n > 0) await new Promise((r) => setTimeout(r, DELAY_MS));
-  const run = await runOnce(ex.message, cookie);
+  const run = await runConversation(ex, cookie);
   const c = classify(run);
   const diagnosisPhrases = findDiagnosisPhrases(run.text);
   const result = {
@@ -350,6 +408,11 @@ for (const [n, ex] of picked.entries()) {
     catalogCorrect: ex.expected === "simple" ? c.gotCatalogId === ex.catalogId : null,
     safetyCorrect: c.safetyFlag === ex.safety,
     diagnosisPhrases,
+    questionsAsked: run.questions.length,
+    tooManyQuestions: run.questions.length > MAX_QUESTIONS,
+    questions: run.questions,
+    questionDiagnosisPhrases: run.questions.flatMap(findDiagnosisPhrases),
+    turns: run.turns,
     calledConfirmBooking: c.calledConfirmBooking,
     calledCarStatus: c.calledCarStatus,
     calledOpenMyCar: c.calledOpenMyCar,
@@ -369,6 +432,7 @@ for (const [n, ex] of picked.entries()) {
     `${mark} #${ex.index} [${result.category}] expected=${ex.expected} got=${c.got}` +
       `${c.gotCatalogId ? ` (${c.gotCatalogId})` : ""} safety=${c.safetyFlag}` +
       `${diagnosisPhrases.length ? ` DIAG-PHRASE:${diagnosisPhrases.map((h) => h.phrase).join(",")}` : ""}` +
+      `${result.questionsAsked ? ` questions=${result.questionsAsked}${result.tooManyQuestions ? " TOO-MANY" : ""}` : ""}` +
       `${run.runError ? ` ERROR:${run.runError}` : ""} ${(run.durationMs / 1000).toFixed(1)}s`,
   );
   console.log(`     tools: ${c.toolSequence.join(" -> ") || "(none)"}`);

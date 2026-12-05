@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { BookingTimeline } from "@/components/booking-timeline";
 import { CancelBooking } from "@/components/car-status-card";
 import { FRONTDESK, fmtDay } from "@/components/frontdesk-tools";
-import { CHAT_MESSAGE_VIEW } from "@/app/assistant/chat-slots";
+import { CHAT_INPUT, CHAT_MESSAGE_VIEW } from "@/app/assistant/chat-slots";
 import { CHAT_TOUCH } from "@/app/assistant/customer-assistant";
 
 interface Booking {
@@ -429,7 +429,7 @@ export function MyCarView() {
         ref={sidebarRef}
         className={cn("contents max-sm:[&_aside_button[aria-label='Close']]:size-11", CHAT_TOUCH)}
       >
-        <CopilotSidebar agentId={FRONTDESK} open={chatOpen} onOpenChange={setChatOpen} messageView={CHAT_MESSAGE_VIEW} />
+        <CopilotSidebar agentId={FRONTDESK} open={chatOpen} onOpenChange={setChatOpen} messageView={CHAT_MESSAGE_VIEW} input={CHAT_INPUT} />
       </div>
     </main>
   );

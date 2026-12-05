@@ -6,7 +6,7 @@ import { CopilotChat, CopilotKitCoreRuntimeConnectionStatus as Status, useAgent,
 import { ArrowRight, LoaderCircle, RotateCw, WifiOff } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { CHAT_MESSAGE_VIEW } from "./chat-slots";
+import { CHAT_INPUT, CHAT_MESSAGE_VIEW } from "./chat-slots";
 
 // Shared by both Assistant pages (customer and staff): the page frame, the chat's welcome
 // layout and the connection notice. Tools and suggestions are registered in src/components/agent-tools/.
@@ -143,6 +143,7 @@ export function StaffAssistant({ firstName, role }: { firstName: string; role: "
         <CopilotChat
           agentId="workshop"
           messageView={CHAT_MESSAGE_VIEW}
+          input={CHAT_INPUT}
           className="h-full min-h-0 flex-1"
           welcomeScreen={ChatWelcome}
           labels={{ chatInputPlaceholder: role === "lead" ? "e.g. Lift 2 is down until Thursday" : "e.g. I started J-107" }}

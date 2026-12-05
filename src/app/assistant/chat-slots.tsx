@@ -17,3 +17,11 @@ function ReasoningHeader(props: HeaderProps) {
 
 /** The `messageView` slot for every chat: the customer's and the staff's (page and side panel). */
 export const CHAT_MESSAGE_VIEW = { reasoningMessage: { header: ReasoningHeader } };
+
+/** The chats take no attachments, so the input has no "+" button. */
+function NoAddMenu() {
+  return null;
+}
+
+/** The `input` slot for every chat: the customer's and the staff's (page and side panel). */
+export const CHAT_INPUT = { addMenuButton: NoAddMenu };

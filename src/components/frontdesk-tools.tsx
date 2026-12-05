@@ -306,7 +306,7 @@ export function useFrontDeskTools() {
       catalogId: z.string(),
       vehicleId: z.string(),
       slots: z.array(z.object({ day: z.string(), start: z.string(), end: z.string() })),
-      symptoms: z.string().describe("For a diagnostic appointment: the customer's description").optional(),
+      symptoms: z.string().describe("For a diagnostic appointment: the same symptoms as redirect_to_mechanic, in the customer's own words").optional(),
     }),
     render: ({ args, status, respond }) => {
       if (status === ToolCallStatus.InProgress || !args.catalogId || !args.slots) return <Skeleton />;
