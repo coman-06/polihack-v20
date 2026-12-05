@@ -318,11 +318,24 @@ export function CancelBooking({
   const [step, setStep] = useState<"idle" | "confirm" | "busy" | "cancelled">("idle");
   const [error, setError] = useState<string | null>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  /** Set by "Keep it" and Esc: focus goes back to "Cancel booking", which replaced the question. */
+  const backToCancel = useRef(false);
 
   // The Cancel button disappears when the question opens: land keyboard focus on the safe answer.
   useEffect(() => {
     if (step === "confirm" && !error) keepRef.current?.focus();
+    if (step === "idle" && backToCancel.current) {
+      backToCancel.current = false;
+      cancelRef.current?.focus();
+    }
   }, [step, error]);
+
+  const keep = () => {
+    backToCancel.current = true;
+    setStep("idle");
+    setError(null);
+  };
 
   async function cancel() {
     setStep("busy");
@@ -362,14 +375,24 @@ export function CancelBooking({
 
   if (step === "idle")
     return (
-      <Button size="sm" variant="ghost" className="text-muted-foreground max-sm:min-h-11" onClick={() => setStep("confirm")}>
+      <Button ref={cancelRef} size="sm" variant="ghost" className="text-muted-foreground max-sm:min-h-11" onClick={() => setStep("confirm")}>
         <X data-icon="inline-start" aria-hidden />
         Cancel booking<span className="sr-only">: {what}</span>
       </Button>
     );
 
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Cancel ${what}?`}>
+    <div
+      className="flex flex-wrap items-center gap-2"
+      role="group"
+      aria-label={`Cancel ${what}?`}
+      // Esc answers "Keep it" (not while cancelling). preventDefault: My car then leaves its chat panel as it is.
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || step === "busy") return;
+        e.preventDefault();
+        keep();
+      }}
+    >
       <span className="text-[0.8125rem] font-medium">Cancel booking?</span>
       <Button size="sm" variant="destructive" className="max-sm:min-h-11" disabled={step === "busy"} onClick={cancel}>
         {step === "busy" ? (
@@ -381,10 +404,7 @@ export function CancelBooking({
           "Yes, cancel"
         )}
       </Button>
-      <Button ref={keepRef} size="sm" variant="ghost" className="max-sm:min-h-11" disabled={step === "busy"} onClick={() => {
-          setStep("idle");
-          setError(null);
-        }}>
+      <Button ref={keepRef} size="sm" variant="ghost" className="max-sm:min-h-11" disabled={step === "busy"} onClick={keep}>
         Keep it
       </Button>
       {error && (
