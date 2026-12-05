@@ -11,6 +11,7 @@ import { BookingTimeline } from "@/components/booking-timeline";
 import { CancelBooking } from "@/components/car-status-card";
 import { FRONTDESK, fmtDay } from "@/components/frontdesk-tools";
 import { CHAT_MESSAGE_VIEW } from "@/app/assistant/chat-slots";
+import { CHAT_TOUCH } from "@/app/assistant/customer-assistant";
 
 interface Booking {
   jobId: string;
@@ -56,6 +57,25 @@ const LOAD_ERROR: Record<LoadError, { title: string; body: string }> = {
   },
 };
 
+// Small shadcn buttons are 28-32 px: on a phone they get a 44 px target.
+const TOUCH = "max-sm:min-h-11";
+
+const when = (b: Booking) => (b.start ? `${fmtDay(b.day)}, ${b.start}` : "a time to be confirmed");
+
+/** One sentence on what changed since the last refresh: moved, new status, new or gone. Empty when nothing did. */
+function changes(before: Map<string, Booking>, now: Booking[]): string {
+  const said: string[] = [];
+  for (const b of now) {
+    const old = before.get(b.jobId);
+    if (!old) said.push(`New booking: ${b.service}, ${when(b)}.`);
+    else if (old.day !== b.day || old.start !== b.start) said.push(`${b.service} moved to ${when(b)}.`);
+    else if (old.status !== b.status) said.push(`${b.service}: ${STATUS[b.status] ?? b.status}.`);
+  }
+  const ids = new Set(now.map((b) => b.jobId));
+  for (const old of before.values()) if (!ids.has(old.jobId)) said.push(`${old.service} is no longer booked.`);
+  return said.join(" ");
+}
+
 /** A message from the last 24 hours counts as new. */
 const isFresh = (m: { at: string }) => Date.now() - new Date(m.at).getTime() < 24 * 60 * 60 * 1000;
 
@@ -67,12 +87,48 @@ export function MyCarView() {
   const [retrying, setRetrying] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  // What changed in the bookings since the last refresh, read out once (role="status").
+  const [news, setNews] = useState("");
+  const seen = useRef<Map<string, Booking> | null>(null);
 
   // The closed sidebar is hidden from screen readers but its input and buttons stay
   // in the Tab order (axe: aria-hidden-focus). Make it inert while closed.
   useEffect(() => {
     sidebarRef.current?.querySelector("aside")?.toggleAttribute("inert", !chatOpen);
   }, [chatOpen, data]);
+
+  // Escape closes the chat panel (CopilotKit's doesn't), wherever the focus is: after "Ask for another time"
+  // it stays on that button.
+  useEffect(() => {
+    if (!chatOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // A dialog or menu on top of the page closes first.
+      if (document.querySelector("[role=dialog][data-open], [role=menu]")) return;
+      setChatOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [chatOpen]);
+
+  useEffect(() => {
+    // Opened another way (the chat's own button): that button gets the focus back.
+    if (chatOpen && !opener.current && document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
+      opener.current = document.activeElement;
+    if (chatOpen) {
+      // Land in the chat's text box, so a keyboard user can type at once (the panel stops being inert first).
+      const t = setTimeout(() => sidebarRef.current?.querySelector<HTMLElement>("aside textarea")?.focus(), 50);
+      return () => clearTimeout(t);
+    }
+    if (!opener.current) return;
+    const back = opener.current;
+    opener.current = null;
+    // "Ask for another time" is disabled while the agent answers (or gone after a cancel) and can't take
+    // the focus: the chat's own button can.
+    if (back.isConnected && !back.matches(":disabled")) back.focus();
+    else sidebarRef.current?.querySelector<HTMLElement>("[data-slot=chat-toggle-button]")?.focus();
+  }, [chatOpen]);
 
   // Never shows the raw error: a friendly message for each kind of failure.
   const load = useCallback(
@@ -84,6 +140,11 @@ export function MyCarView() {
         .catch((): LoadError => "network")
         .then((result) => {
           if (typeof result === "string") return setError(result);
+          if (seen.current) {
+            const said = changes(seen.current, result.bookings);
+            if (said) setNews(said);
+          }
+          seen.current = new Map(result.bookings.map((b) => [b.jobId, b]));
           setData(result);
           setError(null);
         }),
@@ -115,7 +176,8 @@ export function MyCarView() {
     el.focus({ preventScroll: true });
   }, [data]);
 
-  async function askForAnotherTime(b: Booking) {
+  async function askForAnotherTime(b: Booking, from: HTMLElement) {
+    opener.current = from;
     setChatOpen(true);
     agent.addMessage({
       id: randomUUID(),
@@ -141,11 +203,11 @@ export function MyCarView() {
             <p className="mt-1 max-w-[44ch] text-sm text-pretty text-muted-foreground">{copy.body}</p>
           </div>
           {error === "signed-out" ? (
-            <Link href="/sign-in?next=/my-car" className={buttonVariants({ size: "sm" })}>
+            <Link href="/sign-in?next=/my-car" className={cn(buttonVariants({ size: "sm" }), TOUCH)}>
               Sign in again
             </Link>
           ) : (
-            <Button size="sm" variant="outline" onClick={retry} disabled={retrying}>
+            <Button size="sm" variant="outline" className={TOUCH} onClick={retry} disabled={retrying}>
               <RotateCw data-icon="inline-start" aria-hidden className={cn(retrying && "animate-spin")} />
               {retrying ? "Trying again…" : "Try again"}
             </Button>
@@ -171,6 +233,10 @@ export function MyCarView() {
         </p>
       </header>
 
+      <p role="status" className="sr-only">
+        {news}
+      </p>
+
       {data && error && (
         // A later refresh failed: keep what we have, and say so.
         <div
@@ -184,11 +250,11 @@ export function MyCarView() {
               : "We couldn't refresh this page. You're seeing your bookings as they were a moment ago."}
           </p>
           {error === "signed-out" ? (
-            <Link href="/sign-in?next=/my-car" className={buttonVariants({ size: "sm", variant: "outline" })}>
+            <Link href="/sign-in?next=/my-car" className={cn(buttonVariants({ size: "sm", variant: "outline" }), TOUCH)}>
               Sign in again
             </Link>
           ) : (
-            <Button size="sm" variant="outline" onClick={retry} disabled={retrying}>
+            <Button size="sm" variant="outline" className={TOUCH} onClick={retry} disabled={retrying}>
               <RotateCw data-icon="inline-start" aria-hidden className={cn(retrying && "animate-spin")} />
               {retrying ? "Trying again…" : "Try again"}
             </Button>
@@ -261,7 +327,7 @@ export function MyCarView() {
                     Tell us what your car is doing. Simple jobs get a price and a slot straight away.
                   </p>
                 </div>
-                <Link href="/assistant" className={cn(buttonVariants({ size: "sm" }), "gap-1.5")}>
+                <Link href="/assistant" className={cn(buttonVariants({ size: "sm" }), "gap-1.5", TOUCH)}>
                   Describe a problem
                   <ArrowRight data-icon="inline-end" aria-hidden />
                 </Link>
@@ -310,12 +376,19 @@ export function MyCarView() {
                     {(b.canMove || b.canCancel) && (
                       <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/30 px-4 py-2.5">
                         <p className="text-xs text-muted-foreground">Doesn&apos;t suit you?</p>
-                        <div className="flex flex-wrap items-center gap-2">
+                        {/* Cancel booking and its "Yes, cancel" / "Keep it" come from the shared CancelBooking: 44 px here too. */}
+                        <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&_button]:min-h-11 max-sm:[&>*]:flex-1">
                           {b.canCancel && (
                             <CancelBooking jobId={b.jobId} what={`${b.service}, ${b.car}`} onChange={() => load()} />
                           )}
                           {b.canMove && (
-                            <Button size="sm" variant="outline" disabled={agent.isRunning} onClick={() => askForAnotherTime(b)}>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className={TOUCH}
+                              disabled={agent.isRunning}
+                              onClick={(e) => askForAnotherTime(b, e.currentTarget)}
+                            >
                               <CalendarClock data-icon="inline-start" aria-hidden />
                               Ask for another time
                             </Button>
@@ -352,7 +425,10 @@ export function MyCarView() {
         </>
       )}
 
-      <div ref={sidebarRef} className="contents">
+      <div
+        ref={sidebarRef}
+        className={cn("contents max-sm:[&_aside_button[aria-label='Close']]:size-11", CHAT_TOUCH)}
+      >
         <CopilotSidebar agentId={FRONTDESK} open={chatOpen} onOpenChange={setChatOpen} messageView={CHAT_MESSAGE_VIEW} />
       </div>
     </main>
