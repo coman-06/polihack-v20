@@ -7,7 +7,7 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 **Setup, 13:35–13:50**
 - [ ] **B** (normal window): `/sign-in` → **Lead mechanic · Ioana M.** Tabs `/workshop`, `/activity`, `/account`. On `/account`: **Reset demo data** → **Reset**; then nobody uses the site.
 - [ ] **B** `/account` → **Demo settings → Workshop chat** reads **AI agent**, not **Scripted fallback on**.
-- [ ] **A** (private window): `/sign-in` → **Demo customer · Dorin** (opens `/assistant`). Tabs `/assistant`, `/my-car`, GitHub `docs/capabilities.md` (at **How each rule is enforced**), GitHub `docs/how-it-works.md`.
+- [ ] **A** (private window): `/sign-in` → **Demo customer · Dorin** (opens `/assistant`). Tabs `/assistant`, `/my-car`, GitHub `docs/capabilities.md` (at **How each rule is enforced**; **The same 18 capabilities, with their tools** is just above it), GitHub `docs/how-it-works.md`.
 - [ ] Both maximised, **zoom 125%**: 4 lifts visible with the chat open.
 - [ ] **Live site current:** **Demo settings** on `/account`, **Agent's view** on `/workshop`, **Pick a time first** → **Confirm <day> at <time>** on a booking card (at rehearsal). Missing → team lead.
 - [ ] Hotspot on and joined once; notifications off; screenshots folder ready. Reload every tab, **send nothing**.
@@ -21,7 +21,7 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 6. **1:40** B · options cards (9 s; run 1: **Not placed today: pick an option**) → J-107: the **Mon 07.12 10:30** button (model-written, wording varies) → **Approve** (4 s) → "Applied: 1 jobs moved, outage recorded…" (3 s).
 7. **2:10** est. B · **Agent's view** (at once) → point at **C-1001**, first job on Lift 1. Leave it on.
 8. **2:25** est. A `/my-car` · reload → point at "From the workshop", **Mon 7 Dec, 10:30–13:30**, "The workshop moved it to Mon 7 Dec, 10:30".
-9. **2:45** est. A GitHub `docs/capabilities.md` · at **How each rule is enforced**; scroll up to the table once, then back.
+9. **2:45** est. A GitHub `docs/capabilities.md` · open section **The same 18 capabilities, with their tools** (the judges' table: capability, human only, agent friendly, restrictions, tool type), then scroll to **How each rule is enforced**.
 10. **3:00** est. B `/workshop` · `Lower the estimate of J-104 to 100 RON.` → "Refused by the server…" (5 s) → `/activity`, reload, **Refused**.
 11. **3:25** est. B `/activity` · stay.
 
@@ -39,7 +39,7 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 | 1:40 | Two don't fit: **A2UI** cards, real slots. Monday for Dorin: **another approval**. | **A2UI, human in the loop** |
 | 2:10 est. | What the agent receives: **C-1001 and the car, never a name**. Name added after approval. | **GDPR, live** |
 | 2:25 est. | His name, his new time on the **live timeline**. Another time? **Only his click moves it.** | **Complete workflow, GDPR** |
-| 2:45 est. | **One file, checked on every request.** Each rule links to its code: let's break one. | **Capability mapping** |
+| 2:45 est. | **One file, checked on every request.** The judges' table: **each capability, its tool type**. Each rule links to its code: let's break one. | **Capability mapping** |
 | 3:00 est. | Lower an accepted price: **the server refuses, not the prompt.** Logged under Refused. | **Capability mapping enforced, auditability** |
 | 3:25 est. | A person approves every change. Questions? | |
 

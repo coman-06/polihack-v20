@@ -1,6 +1,6 @@
 # Q&A bank: the 24 hardest judge questions
 
-Issue #64. For Sunday's two Q&A rounds: 1:30 after the tech demo (14:05) and 2:00 after the pitch (17:30). Drill these on Saturday. Issue #95 added questions 11 (mistakes and undo) and 12 (is the parts search scraping?) and updated what is now 17 (what next) now that the parts search is built. Issue #130 added question 13 (suggestions to the mechanic are not a diagnosis). Issue #164 folded "why not an OLX MCP server?" into 12, added who buys a part, and the Undo after a reload in 11.
+Issue #64. For Sunday's two Q&A rounds: 1:30 after the tech demo (14:05) and 2:00 after the pitch (17:30). Drill these on Saturday. Issue #95 added questions 11 (mistakes and undo) and 12 (is the parts search scraping?) and updated what is now 17 (what next) now that the parts search is built. Issue #130 added question 13 (suggestions to the mechanic are not a diagnosis). Issue #164 folded "why not an OLX MCP server?" into 12, added who buys a part, and the Undo after a reload in 11. Issue #169 rewrote 4 as "Do your agents use A2A or MCP Apps?".
 
 **How to use it:**
 - **Sources:** each answer is at most two sentences, with its source in brackets, as in [`pitch-deck.md`](pitch-deck.md). Drop the brackets when you speak.
@@ -9,7 +9,7 @@ Issue #64. For Sunday's two Q&A rounds: 1:30 after the tech demo (14:05) and 2:0
 
 **Grouping:** by judging criterion, weighted as in [`brief.md`](brief.md): technical 50% (13 questions), pitch 25% (4), validation 12.5% (3), market 12.5% (4, with the competition).
 
-**Length:** the 24 answers come to about 1,005 spoken words, about 6:40 at 150 words a minute, counting only the answer lines (with 12's "Who buys the part?") without the brackets and **Show:** lines. Nobody has read them aloud with a stopwatch yet.
+**Length:** the 24 answers come to about 1,050 spoken words, about 7:00 at 150 words a minute, counting only the answer lines (with 12's "Who buys the part?") without the brackets and **Show:** lines. Nobody has read them aloud with a stopwatch yet.
 
 ## Technical (50%)
 
@@ -25,8 +25,8 @@ The server refuses: every change the agent makes to jobs calls the capability ch
 The model gets references like C-1042 and the car, never names, phones, emails or plates; the server adds a first name after approval [`README.md`, GDPR by design]. Known limit: what a customer types reaches the model as typed [same].
 **Show:** the Agent's view on `/workshop` (Show raw data); [`docs/how-it-works.md`](how-it-works.md) §7.
 
-**4. Why not A2A or MCP?** (A2A also in demo-script Q5)
-Our two agents never talk to each other, so A2A would add a hop for nothing [`README.md`, Interoperability]. MCP Apps was only an option; we shipped AG-UI and A2UI [`brief.md`, Decisions]. For an OLX MCP server, see 12.
+**4. Do your agents use A2A or MCP Apps?** (A2A also in demo-script Q5 and pitch-outline Q10)
+No: the front desk and the workshop agent serve different people and never talk to each other, so A2A would add a hop for nothing; it's our route to a parts supplier's agent later [`src/lib/frontdesk.ts`, `createFrontDeskAgent`; `src/lib/agent.ts`, `createWorkshopAgent`]. MCP Apps serve UI from an MCP server in an iframe, but our cards are our own components drawing tool results (generative UI), registered once in `src/components/agent-tools/`, or A2UI from our catalog (`src/components/a2ui-catalog.tsx`, passed to CopilotKit in `src/app/providers.tsx`). For an OLX MCP server, see 12.
 **Show:** [`docs/how-it-works.md`](how-it-works.md) §3.
 
 **5. What happens when the API is down?**

@@ -48,6 +48,8 @@ export interface PartsReport {
       status: "ok" | "unavailable";
       searchedAt: string;
       listings: Listing[];
+      /** A search that didn't answer: "used" (OLX, Publi24, Autovit) or "new" (eMAG, PieseAuto). */
+      missed?: ("used" | "new")[];
       searchLinks: { site: string; url: string }[];
     };
   }[];
@@ -68,11 +70,11 @@ const clock = (iso: string) =>
         timeZone: "Europe/Bucharest",
       }).format(new Date(iso));
 
-/** Only http(s) links leave the app: a bad URL in a report must not become a javascript: link. */
+/** Only https links leave the app: a bad URL in a report must not become a javascript: or plain http link. */
 const safeUrl = (u: string) => {
   try {
     const url = new URL(u);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+    return url.protocol === "https:" ? url.href : null;
   } catch {
     return null;
   }
@@ -83,7 +85,12 @@ function parseReport(raw: unknown): PartsReport | { error: string } | null {
   const o = raw as Record<string, unknown>;
   if (typeof o.error === "string") return { error: o.error };
   if (!Array.isArray(o.parts)) return null;
-  return o as unknown as PartsReport;
+  // A part without its stock list can't be shown: leave it out rather than break the page.
+  const parts = o.parts.filter(
+    (p): p is PartsReport["parts"][number] =>
+      !!p && typeof p === "object" && typeof (p as { need?: unknown }).need === "string" && Array.isArray((p as { inStock?: unknown }).inStock),
+  );
+  return { ...(o as unknown as PartsReport), parts };
 }
 
 function ListingRow({ listing }: { listing: Listing }) {
@@ -124,8 +131,9 @@ function OfferGroup({ label, listings }: { label: string; listings: Listing[] })
     <div>
       <p className="text-xs font-semibold tracking-wide text-foreground/70 uppercase">{label}</p>
       <ul className="divide-y">
-        {listings.slice(0, MAX_PER_GROUP).map((l) => (
-          <ListingRow key={l.url} listing={l} />
+        {listings.slice(0, MAX_PER_GROUP).map((l, i) => (
+          // Two offers can share one URL (a page that lists several ads).
+          <ListingRow key={`${i}-${l.url}`} listing={l} />
         ))}
       </ul>
     </div>
@@ -136,9 +144,10 @@ function PartItem({ part }: { part: PartsReport["parts"][number] }) {
   const inStock = part.inStock.filter((p) => p.stock > 0);
   const empty = part.inStock.filter((p) => p.stock <= 0);
   const buy = part.buy;
-  // Results from before the shops were added have no kind: they are second-hand ads.
-  const offersNew = buy?.listings.filter((l) => l.kind === "new") ?? [];
-  const offersUsed = buy?.listings.filter((l) => l.kind !== "new") ?? [];
+  // Older saved reports have no kind: their listings were all shop offers, so they count as new.
+  const offersNew = buy?.listings.filter((l) => l.kind !== "used") ?? [];
+  const offersUsed = buy?.listings.filter((l) => l.kind === "used") ?? [];
+  const missed = buy?.missed ?? [];
   const links = (buy?.searchLinks ?? []).map((l) => ({ ...l, href: safeUrl(l.url) })).filter((l) => l.href);
 
   return (
@@ -180,16 +189,27 @@ function PartItem({ part }: { part: PartsReport["parts"][number] }) {
               <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
               Couldn&apos;t search the shops right now.
             </p>
-          ) : offersNew.length + offersUsed.length === 0 ? (
-            <p className="text-foreground/75">No offers found for this car.</p>
           ) : (
             <>
               <OfferGroup label="New" listings={offersNew} />
               <OfferGroup label="Second-hand" listings={offersUsed} />
-              <p className="flex items-start gap-1.5 text-xs text-foreground/70">
-                <Info className="mt-px size-3.5 shrink-0" aria-hidden />
-                Live web results; check the offer before buying.
-              </p>
+              {missed.map((kind) => (
+                <p key={kind} className="flex items-start gap-1.5 text-foreground/75">
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
+                  {kind === "new"
+                    ? "Couldn't search eMAG and PieseAuto right now."
+                    : "Couldn't search OLX, Publi24 and Autovit right now."}
+                </p>
+              ))}
+              {offersNew.length + offersUsed.length === 0 && missed.length === 0 && (
+                <p className="text-foreground/75">No offers found for this car.</p>
+              )}
+              {offersNew.length + offersUsed.length > 0 && (
+                <p className="flex items-start gap-1.5 text-xs text-foreground/70">
+                  <Info className="mt-px size-3.5 shrink-0" aria-hidden />
+                  Live web results; check the offer before buying.
+                </p>
+              )}
             </>
           )}
           {links.length > 0 && (

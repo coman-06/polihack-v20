@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowRightLeft, Ban, CalendarX2, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UndoReplan, useCanUndo } from "@/components/workshop-tool-cards";
@@ -42,6 +42,39 @@ interface LastApplied {
   appliedAt: string;
   undoable: boolean;
   undoneAt: string | null;
+}
+
+/**
+ * When part of the strip leaves the page while it holds keyboard focus (the "Undone…" line
+ * after an Undo, which the board's next poll removes; or Dismiss), the browser drops focus to
+ * <body>. This hands it to the board's day heading instead, so a keyboard or screen-reader user
+ * keeps their place. Focus that is elsewhere (the chat, another control) is left alone.
+ */
+function useFocusFallback<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  // A layout effect's cleanup runs before React removes the DOM nodes, so focus is still inside.
+  useLayoutEffect(() => {
+    const node = ref.current;
+    return () => {
+      if (!node?.contains(document.activeElement)) return;
+      queueMicrotask(() => {
+        // By now the nodes are gone; move focus only if it really fell to <body>.
+        if (document.activeElement && document.activeElement !== document.body) return;
+        document.getElementById("board-day")?.focus({ preventScroll: true });
+      });
+    };
+  }, []);
+  return ref;
+}
+
+/** A wrapper that hands focus to the day heading when it unmounts holding it (see useFocusFallback). */
+function FocusFallback({ className, children }: { className?: string; children: React.ReactNode }) {
+  const ref = useFocusFallback<HTMLDivElement>();
+  return (
+    <div ref={ref} className={className}>
+      {children}
+    </div>
+  );
 }
 
 /**
@@ -102,11 +135,13 @@ export function ChangeStrip({
   // strip doesn't grow and the board still fits the 720 px demo screen.
   const [undoActive, setUndoActive] = useState(false);
   const showList = !(undoId && undoActive);
+  const sectionRef = useFocusFallback<HTMLElement>();
 
   return (
     // Not a live region itself: it appears together with its text, which screen readers often
     // skip. The board announces changeSummary() from a region that is always there.
     <section
+      ref={sectionRef}
       aria-label="What changed"
       className="@container border-b border-amber-500/30 bg-amber-50/70 px-4 py-1 dark:bg-amber-950/30"
     >
@@ -122,7 +157,9 @@ export function ChangeStrip({
             </p>
             {undoable && (
               // Thumb-sized (44 px) Undo and confirm buttons on a phone; compact on the laptop.
-              <div className="contents max-sm:[&_button]:h-11 max-sm:[&_button]:px-3.5">
+              // The strip can stay while its Undo goes (the undo itself is the next change it
+              // shows), so the Undo has its own focus fallback.
+              <FocusFallback className="contents max-sm:[&_button]:h-11 max-sm:[&_button]:px-3.5">
                 <UndoReplan
                   key={undoable.proposalId}
                   proposalId={undoable.proposalId}
@@ -130,7 +167,7 @@ export function ChangeStrip({
                   compact
                   onActiveChange={setUndoActive}
                 />
-              </div>
+              </FocusFallback>
             )}
           </div>
 
@@ -233,8 +270,14 @@ export function RestoredChangeStrip({ onDismiss }: { onDismiss: () => void }) {
   const canUndo = useCanUndo();
   const last = useRestorable(canUndo);
   if (!last) return null;
+  return <RestoredStrip last={last} onDismiss={onDismiss} />;
+}
+
+function RestoredStrip({ last, onDismiss }: { last: LastApplied; onDismiss: () => void }) {
+  const ref = useFocusFallback<HTMLElement>();
   return (
     <section
+      ref={ref}
       aria-label="What changed"
       className="@container border-b border-amber-500/30 bg-amber-50/70 px-4 py-1 dark:bg-amber-950/30"
     >

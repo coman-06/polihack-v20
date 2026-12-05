@@ -38,6 +38,7 @@ interface FindPartResult {
     status: "ok" | "saved" | "unavailable";
     searchedAt: string;
     listings: { title: string; priceText: string | null; url: string; site: string; kind?: "used" | "new" }[];
+    missed?: ("used" | "new")[];
   };
 }
 
@@ -83,11 +84,12 @@ const safeUrl = (url: string) => {
   }
 };
 
-function Shell({ children, busy }: { children: React.ReactNode; busy?: boolean }) {
+/** `label` names the card for screen readers ("Parts for J-110"), so several cards in one chat differ. */
+function Shell({ children, busy, label }: { children: React.ReactNode; busy?: boolean; label: string }) {
   return (
     <section
       aria-busy={busy || undefined}
-      aria-label="Parts card"
+      aria-label={label}
       className="my-1.5 w-full max-w-md overflow-hidden rounded-lg border bg-card text-sm text-card-foreground shadow-xs"
     >
       {children}
@@ -118,7 +120,7 @@ function SectionTitle({ icon: Icon, children }: { icon: typeof Package; children
 
 function Searching({ query, jobId }: { query?: string; jobId?: string }) {
   return (
-    <Shell busy>
+    <Shell busy label={jobId ? `Parts for ${jobId}` : "Parts"}>
       <Header title={jobId ? `Parts for ${jobId}` : "Parts"} sub={query} />
       <div className="space-y-2 px-3 py-2.5">
         <p role="status" className="flex items-center gap-2 text-foreground/75">
@@ -344,6 +346,7 @@ function PartsCard({ r }: { r: FindPartResult }) {
   // Results from before the shops were added have no kind: they are second-hand ads.
   const listings = r.web.listings.filter((l) => l.kind !== "new").slice(0, MAX_LISTINGS);
   const shopOffers = r.web.listings.filter((l) => l.kind === "new").slice(0, MAX_LISTINGS);
+  const missed = Array.isArray(r.web.missed) ? r.web.missed : [];
   const title = r.for ? (
     <>
       Parts for {r.for.jobId} <span className="font-normal text-foreground/70">· {r.for.vehicle}</span>
@@ -352,7 +355,7 @@ function PartsCard({ r }: { r: FindPartResult }) {
     <>Parts: {r.query}</>
   );
   return (
-    <Shell>
+    <Shell label={r.for ? `Parts for ${r.for.jobId}, ${r.for.vehicle}` : `Parts: ${r.query}`}>
       <Header title={title} sub={r.for ? r.query : undefined} />
       <div className="space-y-2.5 px-3 py-2">
         <div>
@@ -379,11 +382,16 @@ function PartsCard({ r }: { r: FindPartResult }) {
           ) : (
             <p className="flex items-center gap-1.5 text-foreground/70">
               <SearchX className="size-4 shrink-0" aria-hidden />
-              {r.web.status === "unavailable" ? "No listings to show." : "No second-hand listings found."}
+              {r.web.status === "unavailable"
+                ? "No listings to show."
+                : missed.includes("used")
+                  ? "Couldn't search OLX, Publi24 and Autovit right now."
+                  : "No second-hand listings found."}
             </p>
           )}
         </div>
-        {r.web.status === "ok" && (
+        {/* Only results that searched the shops have `missed` (older chats searched classifieds only). */}
+        {r.web.status === "ok" && Array.isArray(r.web.missed) && (
           <div>
             <SectionTitle icon={ShoppingCart}>New, in parts shops</SectionTitle>
             {shopOffers.length ? (
@@ -395,7 +403,7 @@ function PartsCard({ r }: { r: FindPartResult }) {
             ) : (
               <p className="flex items-center gap-1.5 text-foreground/70">
                 <SearchX className="size-4 shrink-0" aria-hidden />
-                No new offers found on eMAG or PieseAuto.
+                {missed.includes("new") ? "Couldn't search eMAG and PieseAuto right now." : "No new offers found on eMAG or PieseAuto."}
               </p>
             )}
           </div>
@@ -417,7 +425,7 @@ export function usePartsCard() {
       const r = parse(result);
       if (!r || "error" in r) {
         return (
-          <Shell>
+          <Shell label={parameters.jobId ? `Parts for ${parameters.jobId}` : "Parts"}>
             <Header title={parameters.jobId ? `Parts for ${parameters.jobId}` : "Parts"} sub={parameters.query} />
             <p role="alert" className="flex items-start gap-2 px-3 py-2.5 text-red-700 dark:text-red-400">
               <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
