@@ -71,7 +71,7 @@ A monthly subscription per workshop (SaaS), with no setup fee, no per-call fee a
 | --- | --- | --- | --- |
 | **Start** | 1–2 lifts | **249 RON/month** (≈€47, ≈$50) | Online front desk: catalog bookings with price ranges and real slots, the diagnostic redirect, the "my car" page. Up to 200 agent conversations a month. |
 | **Workshop** (core) | 2–6 lifts | **499 RON/month** (≈€93, ≈$101) | Everything in Start, plus disruption re-planning with the lead mechanic's approval and automatic customer messages. Up to 800 conversations. |
-| **Pro** | 6–10 lifts or 2 sites | **899 RON/month** (≈€168, ≈$181) | Everything in Workshop, plus the parts finder (once it exists), several sites, priority support. Up to 2,000 conversations. |
+| **Pro** | 6–10 lifts or 2 sites | **899 RON/month** (≈€168, ≈$181) | Everything in Workshop, plus the parts finder (for each job: our stock, then new offers from parts shops and second-hand ads, with links), several sites, priority support. Up to 2,000 conversations. |
 
 Pilot offer: free for 60 days, then 50% off for the first 12 months for the first 10 workshops.
 
@@ -158,7 +158,7 @@ The team is here, Cluj county has 344,550 cars and registered the second-most ca
 | **Direct: visits and calls** | ≈240 target workshops in Cluj county, so the founders can visit them all in person. | The 10 workshops in [`validation.md`](validation.md) section 3.1, starting on Saturday. |
 | **Parts distributors' workshop networks** | Distributors visit workshops daily and run branded networks: AD Garage has 120+ locations in Romania ([AD Garage partner in Cluj](https://niklas-service.ro/ad-garage-cluj-niklas-service/)); Automeister is in Cluj ([Service Auto Util](https://autoutil-service.ro/en/service-auto-util/)); Unix Auto runs a UNIX Partner Service network ([Unix Auto](https://www.unixauto.com/about-us/our-history)). | Pitch one network to offer us as a perk to its Cluj partner workshops. |
 | **Workshop associations** | The Patronatul Operatorilor de Service Auto represents repair businesses ([Agerpres, May 2025](https://agerpres.ro/economic/2025/05/30/patronatul-operatorilor-de-service-auto-solicita-actualizarea-tarifelor-de-manopera--1454668)). | Ask for a slot in its newsletter or at a members' meeting. |
-| **Ovoko Pro (later, for the parts finder)** | Ovoko calls itself Europe's largest used-parts marketplace and launched Ovoko Pro for business buyers in 2026 ([Ovoko](https://about.ovoko.com/)). | Partnership talk once the parts finder exists. |
+| **Ovoko Pro (later, for the parts finder)** | Ovoko calls itself Europe's largest used-parts marketplace and launched Ovoko Pro for business buyers in 2026 ([Ovoko](https://about.ovoko.com/)). | Partnership talk now that the parts finder exists. |
 | **Dealer networks (later)** | BMW's Romanian network already takes 65+ online bookings a day, so dealers know the value ([Newsweek România](https://newsweek.ro/auto/o-aplicatie-inventata-si-dezvoltata-in-romania-digitalizeaza-serviceurile-auto-din-intreaga-lume)). Multi-brand dealer groups could license the re-plan module. | After 30 independent customers. |
 
 ### The first 10 customers
