@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightLeft, Bot, CalendarX2, PackageOpen, Sparkles } from "lucide-react";
+import { ArrowRightLeft, Bot, CalendarX2, Check, PackageOpen, Sparkles, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { type ViewJob, type ViewPlan, mechanicAccent, pct, ron, statusLabel, toMin } from "./model";
@@ -23,14 +23,18 @@ export function JobBlock({ job, plan, change, blocked, focused }: Props) {
   const left = pct(toMin(job.start!));
   const width = Math.max(pct(toMin(job.end!)) - left, 0.5);
   const waiting = job.status === "waiting_parts";
+  const working = job.status === "in_progress";
+  const done = job.status === "done";
   // Still drawn on a lift that's out of service: it can't happen here, it needs a new time.
-  const stuck = Boolean(blocked) && job.status !== "done";
+  const stuck = Boolean(blocked) && !done;
+  // Every status but "scheduled" is said in the block, not by colour alone (waiting for parts has its own badge).
+  const said = waiting ? ", waiting for parts" : working ? ", in progress" : done ? ", done" : "";
 
   return (
     <Tooltip>
       <TooltipTrigger
         data-flip-id={job.id}
-        aria-label={`${job.id}, ${job.vehicle}, ${job.work}, ${job.start} to ${job.end}${waiting ? ", waiting for parts" : ""}${stuck ? ", needs a new time" : ""}${change === "moved" ? ", moved" : change === "new" ? ", new" : ""}${focused ? ", shown by the assistant" : ""}`}
+        aria-label={`${job.id}, ${job.vehicle}, ${job.work}, ${job.start} to ${job.end}${said}${stuck ? ", needs a new time" : ""}${change === "moved" ? ", moved" : change === "new" ? ", new" : ""}${focused ? ", shown by the assistant" : ""}`}
         className={cn(
           "board-job group @container absolute bottom-1.5 flex overflow-hidden rounded-md border bg-card text-left text-card-foreground shadow-xs",
           blocked ? "top-7.5" : "top-1.5",
@@ -39,6 +43,8 @@ export function JobBlock({ job, plan, change, blocked, focused }: Props) {
           "transition-[box-shadow,background-color,border-color] duration-700 ease-out",
           "hover:z-10 hover:shadow-md",
           waiting && "border-dashed border-amber-500/70 dark:border-amber-400/60",
+          // Done: a quieter block (with a check in it), so the eye goes to the work still ahead.
+          done && "bg-muted/70 text-foreground/75 dark:bg-muted/40",
           blocked && "border-destructive/70",
           // dark:border-destructive too, or a waiting job's dark:border-amber wins in dark mode.
           stuck && "border-2 border-dashed border-destructive bg-red-50 dark:border-destructive dark:bg-red-950/60",
@@ -51,15 +57,28 @@ export function JobBlock({ job, plan, change, blocked, focused }: Props) {
         {/* Short screens (h-16 rows): less padding and no gaps, so car, work and mechanic all fit unclipped. */}
         <span className="flex min-w-0 flex-1 flex-col justify-center gap-px px-2 py-1 text-xs leading-[1.3] [@media(max-height:820px)_and_(min-width:640px)]:gap-0 [@media(max-height:820px)_and_(min-width:640px)]:py-0.5">
           <span className="flex min-w-0 items-center gap-1">
-            <span className="truncate font-semibold">{job.vehicle}</span>
+            {(working || done) && (
+              // Before the car, so it never truncates away: a wrench while someone works on it, a check when done.
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center rounded-sm p-0.5",
+                  working
+                    ? "bg-sky-100 text-sky-900 dark:bg-sky-500/20 dark:text-sky-200"
+                    : "bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200",
+                )}
+              >
+                {working ? <Wrench className="size-3" aria-hidden /> : <Check className="size-3" aria-hidden />}
+              </span>
+            )}
             {waiting && !stuck && !change && (
-              // Short screens: no room for a fourth line, so the Parts badge sits after the car
-              // and the work line stays. While the Moved/New badge shows, it gets the room.
-              // The block's aria-label already says "waiting for parts".
+              // Short screens: no room for a fourth line, so the Parts badge sits before the car, like
+              // the other status icons, and the work line stays. While the Moved/New badge shows, it
+              // gets the room. The block's aria-label already says "waiting for parts".
               <span className="hidden shrink-0 items-center rounded-sm bg-amber-100 p-0.5 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200 [@media(max-height:820px)_and_(min-width:640px)]:inline-flex">
                 <PackageOpen className="size-3" aria-hidden />
               </span>
             )}
+            <span className="truncate font-semibold">{job.vehicle}</span>
             {focused && (
               <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-sm bg-sky-700 px-1 text-xs leading-4 font-semibold text-white dark:bg-sky-400 dark:text-sky-950">
                 <Bot className="size-3" aria-hidden />

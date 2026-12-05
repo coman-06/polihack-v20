@@ -1,16 +1,25 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Car, CircleAlert, Settings2 } from "lucide-react";
+import { ArrowRight, Bot, Car, CircleAlert, Eye, RotateCcw, Settings2 } from "lucide-react";
 import { AgentModeToggle } from "@/components/agent-mode-toggle";
 import { DemoResetButton } from "@/components/demo-reset-button";
 import { SignOutButton } from "@/components/sign-out-button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/lib/db";
 import { currentUser, type SessionUser } from "@/lib/session";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Account" };
 
-const ROLE_LABEL = { customer: "Customer", mechanic: "Mechanic", lead: "Lead mechanic" } as const;
+const ROLE = {
+  customer: { label: "Customer", can: "You book repairs on the Assistant and follow your car on My car." },
+  mechanic: { label: "Mechanic", can: "You see your own jobs on the workshop board, mark them started or done, and report problems." },
+  lead: { label: "Lead mechanic", can: "You see the whole day, approve or reject every re-plan, and run the demo settings below." },
+} as const;
+
+// The shared buttons are small for desktop toolbars; on a phone they need a 44 px target.
+const TOUCH = "[&_button]:h-11 [&_a]:h-11 sm:[&_button]:h-8 sm:[&_a]:h-8";
 
 type OwnCar = { id: string; make: string; model: string; year: number; plate: string | null };
 
@@ -33,32 +42,50 @@ async function ownCars(customerId: string): Promise<OwnCar[] | null> {
 export default async function AccountPage() {
   const user = await currentUser();
   if (!user) redirect("/sign-in?next=/account");
+  const role = ROLE[user.role];
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Account</h1>
-        <p className="text-muted-foreground">Who you are signed in as, and what belongs to you.</p>
+        <p className="text-pretty text-muted-foreground">Who you&apos;re signed in as, and what belongs to you.</p>
       </header>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">{user.name}</CardTitle>
-          <CardDescription>{ROLE_LABEL[user.role]}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-pretty text-muted-foreground">
-            Demo account. All data is fictional.
-          </p>
-          <div className="-ml-2.5 sm:ml-0">
-            <SignOutButton />
+      <section aria-label="You" className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:p-5">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span
+            aria-hidden
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-foreground text-base font-semibold text-background"
+          >
+            {user.name.trim().charAt(0).toUpperCase() || "?"}
+          </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="truncate text-lg font-semibold tracking-tight">{user.name}</span>
+              <span className="rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground">{role.label}</span>
+            </p>
+            <p className="text-sm text-pretty text-muted-foreground">{role.can}</p>
+            <p className="text-sm text-muted-foreground">Demo account. All data is fictional.</p>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+        <div className={cn("shrink-0 max-sm:[&_button]:w-full max-sm:[&_button]:border-border", TOUCH)}>
+          <SignOutButton />
+        </div>
+      </section>
 
       {user.role === "customer" && user.customerId && <CarsSection customerId={user.customerId} />}
+      {user.role === "mechanic" && <NextStep href="/workshop" label="Open the workshop board" />}
       {user.role === "lead" && <DemoSettings />}
     </main>
+  );
+}
+
+function NextStep({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 gap-2 self-start sm:h-10")}>
+      {label}
+      <ArrowRight data-icon="inline-end" aria-hidden />
+    </Link>
   );
 }
 
@@ -66,73 +93,124 @@ async function CarsSection({ customerId }: { customerId: NonNullable<SessionUser
   const cars = await ownCars(customerId);
   return (
     <section aria-labelledby="cars-title" className="flex flex-col gap-3">
-      <h2 id="cars-title" className="text-lg font-semibold tracking-tight">
-        Your cars
-      </h2>
+      <header className="flex flex-col gap-0.5">
+        <h2 id="cars-title" className="text-lg font-semibold tracking-tight">
+          Your cars
+        </h2>
+        <p className="text-sm text-pretty text-muted-foreground">
+          The assistant only ever sees the make, model and year, never the plate.
+        </p>
+      </header>
       {cars === null ? (
-        <p
+        <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-pretty"
+          className="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
         >
-          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
-          We couldn&apos;t load your cars just now. Reload the page in a moment.
-        </p>
+          <p className="flex items-start gap-2 text-pretty">
+            <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-red-700 dark:text-red-300" />
+            We couldn&apos;t load your cars just now. Your bookings are safe.
+          </p>
+          {/* A full reload: this is a server page. */}
+          <a href="/account" className={cn(buttonVariants({ variant: "outline" }), "h-11 shrink-0 sm:h-8")}>
+            Try again
+          </a>
+        </div>
       ) : cars.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-4 text-sm text-pretty text-muted-foreground">
-          No cars on your account yet. A car is added when an account is created.
-        </p>
+        <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed p-5 text-sm">
+          <p className="flex items-start gap-2 text-pretty text-muted-foreground">
+            <Car aria-hidden className="mt-0.5 size-4 shrink-0" />
+            No cars on your account yet. A car is added when an account is created.
+          </p>
+          <NextStep href="/assistant" label="Describe a problem on the Assistant" />
+        </div>
       ) : (
-        <ul className="flex flex-col divide-y rounded-xl border bg-card">
-          {cars.map((c) => (
-            <li key={c.id} className="flex items-center gap-3 px-4 py-3">
-              <Car aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 font-medium">
-                {c.make} {c.model} <span className="font-normal text-muted-foreground tabular-nums">{c.year}</span>
-              </span>
-              {c.plate && (
-                <span className="shrink-0 rounded-md border bg-background px-2 py-0.5 font-mono text-sm tracking-wide">
-                  <span className="sr-only">Plate </span>
-                  {c.plate}
+        <>
+          <ul className="flex flex-col divide-y rounded-xl border bg-card">
+            {cars.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+                <Car aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 font-medium">
+                  {c.make} {c.model}{" "}
+                  <span className="font-normal text-muted-foreground tabular-nums">{c.year}</span>
                 </span>
-              )}
-            </li>
-          ))}
-        </ul>
+                {c.plate && (
+                  <span className="shrink-0 rounded-md border bg-background px-2 py-0.5 font-mono text-sm tracking-wide">
+                    <span className="sr-only">Plate </span>
+                    {c.plate}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <NextStep href="/my-car" label="See your bookings on My car" />
+        </>
       )}
     </section>
+  );
+}
+
+function SettingRow({
+  icon: Icon,
+  title,
+  line,
+  children,
+}: {
+  icon: typeof Bot;
+  title: string;
+  line: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <div className="flex min-w-0 items-start gap-3">
+        <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+        <div className="flex flex-col gap-0.5">
+          <p className="font-medium">{title}</p>
+          <p className="text-sm text-pretty text-muted-foreground">{line}</p>
+        </div>
+      </div>
+      <div className={cn("shrink-0 pl-8 sm:pl-0", TOUCH)}>{children}</div>
+    </li>
   );
 }
 
 function DemoSettings() {
   return (
     <section aria-labelledby="demo-title" className="flex flex-col gap-3">
-      <h2 id="demo-title" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-        <Settings2 aria-hidden className="size-5 text-muted-foreground" />
-        Demo settings
-      </h2>
+      <header className="flex flex-col gap-0.5">
+        <h2 id="demo-title" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+          <Settings2 aria-hidden className="size-5 text-muted-foreground" />
+          Demo settings
+        </h2>
+        <p className="text-sm text-pretty text-muted-foreground">
+          For the live demo. Only the lead mechanic sees these.
+        </p>
+      </header>
       <ul className="flex flex-col divide-y rounded-xl border bg-card">
-        <li className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-0.5">
-            <p className="font-medium">Workshop chat</p>
-            <p className="text-sm text-pretty text-muted-foreground">
-              Switch this browser to the scripted fallback, with no AI model, if the model API is down.
-            </p>
-          </div>
-          <div className="shrink-0">
-            <AgentModeToggle />
-          </div>
-        </li>
-        <li className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-0.5">
-            <p className="font-medium">Demo data</p>
-            <p className="text-sm text-pretty text-muted-foreground">
-              Put the workshop back to the starting day: jobs, lifts and messages.
-            </p>
-          </div>
-          <div className="shrink-0">
-            <DemoResetButton />
-          </div>
-        </li>
+        <SettingRow
+          icon={Eye}
+          title="Agent's view"
+          line="Redraws the board from exactly what the agent receives: references and cars, no names. The switch is in the board's header."
+        >
+          <Link href="/workshop" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")} data-slot="button">
+            Open the board
+            <ArrowRight data-icon="inline-end" aria-hidden />
+          </Link>
+        </SettingRow>
+        <SettingRow
+          icon={Bot}
+          title="Workshop chat"
+          line="If the model API is down, switch this browser to the scripted fallback: the same plan and approvals, no AI model."
+        >
+          <AgentModeToggle />
+        </SettingRow>
+        <SettingRow
+          icon={RotateCcw}
+          title="Demo data"
+          line="Puts the workshop back to the starting day: jobs, lifts, bookings and messages. Asks before it resets."
+        >
+          <DemoResetButton />
+        </SettingRow>
       </ul>
     </section>
   );

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Flip } from "gsap/Flip";
 import { useGSAP } from "@gsap/react";
-import { Ban, Bot, CalendarX2, ChevronLeft, ChevronRight, LoaderCircle, LogIn, PackageOpen, RotateCw, WifiOff } from "lucide-react";
+import { Ban, Bot, CalendarX2, Check, ChevronLeft, ChevronRight, LoaderCircle, LogIn, PackageOpen, RotateCw, WifiOff, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -259,7 +259,7 @@ function DaySwitcher({ shown, today }: { shown: string; today: string }) {
         size="icon-xs"
         aria-label={`Previous day, ${longDay(prev)}`}
         onClick={() => go(prev)}
-        className="max-sm:size-9"
+        className="max-sm:size-11"
       >
         <ChevronLeft aria-hidden />
       </Button>
@@ -268,7 +268,7 @@ function DaySwitcher({ shown, today }: { shown: string; today: string }) {
         size="xs"
         disabled={shown === today}
         onClick={() => go(today)}
-        className="max-sm:h-9 max-sm:px-3 max-sm:text-sm"
+        className="max-sm:h-11 max-sm:px-3 max-sm:text-sm"
       >
         Today
       </Button>
@@ -277,7 +277,7 @@ function DaySwitcher({ shown, today }: { shown: string; today: string }) {
         size="icon-xs"
         aria-label={`Next day, ${longDay(next)}`}
         onClick={() => go(next)}
-        className="max-sm:size-9"
+        className="max-sm:size-11"
       >
         <ChevronRight aria-hidden />
       </Button>
@@ -397,7 +397,7 @@ function Toolbar({
                   aria-pressed={agentView.on}
                   onClick={() => agentView.set(!agentView.on)}
                   className={cn(
-                    "max-sm:h-9 max-sm:px-3 max-sm:text-sm",
+                    "max-sm:h-11 max-sm:px-3 max-sm:text-sm",
                     agentView.on && "bg-emerald-700 text-white hover:bg-emerald-700/90 dark:bg-emerald-600",
                   )}
                 />
@@ -450,7 +450,7 @@ function StaleNotice({ since, signedOut, onRetry }: { since: Date | null; signed
           Sign in again
         </a>
       ) : (
-        <Button variant="ghost" size="xs" onClick={onRetry} className="text-amber-900 dark:text-amber-200 max-sm:h-9">
+        <Button variant="ghost" size="xs" onClick={onRetry} className="text-amber-900 dark:text-amber-200 max-sm:h-11">
           <RotateCw data-icon="inline-start" aria-hidden />
           Try again
         </Button>
@@ -618,6 +618,9 @@ function Timeline({
 
 function Legend({ plan }: { plan: ViewPlan }) {
   if (!plan.mechanics.length) return null;
+  // Named only on days that have them, so the 1152x720 legend stays on one line on the demo day.
+  const working = plan.jobs.some((j) => j.status === "in_progress");
+  const done = plan.jobs.some((j) => j.status === "done");
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t px-4 py-2 text-xs text-foreground/70">
       {plan.mechanics.map((m) => (
@@ -629,6 +632,23 @@ function Legend({ plan }: { plan: ViewPlan }) {
       <span className="inline-flex items-center gap-1.5 sm:ml-auto">
         <PackageOpen className="size-3.5 text-amber-700 dark:text-amber-400" aria-hidden /> Waiting for parts
       </span>
+      {/* The same chips as on the job blocks. */}
+      {working && (
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="inline-flex rounded-sm bg-sky-100 p-0.5 text-sky-900 dark:bg-sky-500/20 dark:text-sky-200">
+            <Wrench className="size-3" />
+          </span>
+          In progress
+        </span>
+      )}
+      {done && (
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="inline-flex rounded-sm bg-emerald-100 p-0.5 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200">
+            <Check className="size-3" />
+          </span>
+          Done
+        </span>
+      )}
     </div>
   );
 }

@@ -33,13 +33,13 @@ Small independent workshops often have no front desk. The phone is answered by a
 
 ### What the app does
 
-- **Customers** start on the home page (`/`), sign in (`/sign-in`) and land on the **Assistant** tab (`/assistant`): they describe the problem in their own words to the front-desk agent (or click a suggestion), then pick a time on its card and click **Confirm**. A booking or a move can be undone from the card for 15 minutes. Asking for the status shows a **car status card** (Booked, In the workshop, Waiting for parts, Ready). On **My car** (`/my-car`) they see their bookings and the workshop's messages, ask for another time, or **Cancel** a booking (with **Undo**).
-- **Mechanics** see their own jobs in a panel on `/workshop`, mark them started or done (done queues a "ready for pickup" message; a status pressed by mistake can go one step back), and report a problem from a dialog ("Lift 2 is broken", "running 30 minutes late", "parts didn't arrive") that goes to the workshop agent. After a re-plan, their panel says which of their own jobs moved, from where to where, and why. They can also ask the agent to find a part.
+- **Customers** start on the home page (`/`), sign in (`/sign-in`) and land on the **Assistant** tab (`/assistant`): they describe the problem in their own words to the front-desk agent (or click a suggestion), then pick a time on its card and click **Confirm**. A booking or a move can be undone from the card for 15 minutes. Asking for the status shows a **car status card** (Booked, In the workshop, Waiting for parts, Ready). Each booking also has a **live timeline** on the server: booked, moved, started, waiting for a part, the mechanic's updates, ready. `car_status` returns its newest steps, and `GET /api/bookings/[id]/timeline` returns all of them (see [Not on screen yet](#not-on-screen-yet)). On **My car** (`/my-car`) they see their bookings and the workshop's messages, ask for another time, or **Cancel** a booking (with **Undo**).
+- **Mechanics** see their own jobs in a panel on `/workshop`, mark them started or done (done queues a "ready for pickup" message; a status pressed by mistake can go one step back), and report a problem from a dialog ("Lift 2 is broken", "running 30 minutes late", "parts didn't arrive") that goes to the workshop agent. After a re-plan, their panel says which of their own jobs moved, from where to where, and why. They can also ask the workshop agent to find a part, to **suggest** what to check on a job (`job_brief`: likely causes, checks, parts we stock to have ready, the best-suited mechanic; staff only, the customer never sees it) or to **read the diagnostic tester** (`read_tester`: the fault codes in plain words and what is likely to fail soon, each prediction tied to readings in the report). The board marks jobs **waiting for parts**.
 - **The lead mechanic** sees the whole board, including customers' names, approves or rejects every re-plan the agent proposes, and can **Undo** an applied re-plan, in the chat or on the board's "What changed" strip. "Lift 2 is fixed" ends an outage the same way: a proposal, an approval, and an undo. The **Agent's view** switch on the board shows the same day as the agent receives it (see [GDPR by design](#gdpr-by-design)).
 - **Everyone on staff** can read the **activity log** (`/activity`): every proposal, approval, change and refusal, by references only, with filters for All, Agent, People and Refused. Staff also get the workshop agent full-page on the **Assistant** tab.
 - **The lead mechanic's Account** (`/account` → **Demo settings**) has **Reset demo data** and the switch to a **scripted fallback** with no AI model, if the model API fails during the demo (see [Agent execution](#agent-execution)).
 - **Judges and visitors** can read [How it works](docs/how-it-works.md) (the agents, the protocols, the approval flow, GDPR) and [Who may do what](docs/capabilities.md) (the capability table and how each rule is enforced).
-- **The agent** does the front desk's work: it sorts requests, finds free slots, re-plans the day, drafts the customer messages and searches for parts. It never diagnoses, never orders or cancels, and never sees personal data.
+- **The agent** does the front desk's work: it sorts requests, finds free slots, re-plans the day, drafts the customer messages and searches for parts. For mechanics it suggests what to check and reads the diagnostic tester. It never gives a customer a diagnosis, never orders or cancels, and never sees personal data.
 
 #### Workflow 1: a customer request, with the diagnosis failsafe
 
@@ -60,7 +60,7 @@ Small independent workshops often have no front desk. The phone is answered by a
 
 ## Capability mapping
 
-Who may do what. **Own only** = only their own car, booking or job. **Needs approval** = the agent may only propose; a human confirms.
+Who may do what: 18 capabilities. The agent is **allowed** 2, **needs approval** for 6 and may **never** do 10. **Own only** = only their own car, booking or job. **Needs approval** = the agent may only propose; a human confirms.
 
 | Capability | Customer | Mechanic | Lead mechanic | Agent |
 | --- | --- | --- | --- | --- |
@@ -71,8 +71,10 @@ Who may do what. **Own only** = only their own car, booking or job. **Needs appr
 | Book a diagnostic appointment with a mechanic | Own only | No | Yes | **Needs approval** (used for every complex or vague problem; the customer confirms) |
 | Move an appointment | Own only | No | Yes | **Needs approval** (the customer confirms the new time) |
 | Diagnose a complex or vague fault | No | Yes | Yes | **Never** (redirects to a mechanic instead of guessing) |
+| Suggest likely causes and checks to the mechanic | No | Yes | Yes | **Allowed** (staff only; the customer never sees the suggestions) |
 | Report a disruption (lift down, delay, absence) | No | Yes | Yes | **Never** |
-| Mark a job as started or done | No | Own only | Yes | **Never** (the customer is told automatically when their car is ready) |
+| Mark a job as started, waiting for parts or done | No | Own only | Yes | **Never** (the customer sees each step live, and is told when their car is ready) |
+| Send the customer an update on their car | No | Own only | Yes | **Never** (written by the mechanic; shows in the customer's live timeline) |
 | Re-plan the workshop's jobs | No | No | Yes | **Needs approval** (the lead mechanic approves) |
 | Order a part | No | Yes | Yes | **Needs approval** (searches our stock and second-hand ads; orders alone up to 300 RON, the lead mechanic approves above) |
 | Send a customer message | No | No | Yes | **Needs approval** (drafts with `{{customer_name}}`; sent when the change is approved) |
@@ -91,6 +93,13 @@ The table lives in one file, [`src/lib/capabilities.ts`](src/lib/capabilities.ts
 - **No estimate editor for people yet.** The agent's side is enforced: `change_estimate` is refused and logged.
 - **The diagnosis ban:** no agent has a diagnosis tool, and complex problems go to `redirect_to_mechanic`. What the agent writes in its own words is held by its instructions only, and [the eval](docs/triage-eval.md) measures it (0 diagnoses in 30 messages).
 
+#### Not on screen yet
+
+The server and agent sides of three mentor features are merged; their screens are still in review:
+- **The live timeline:** the route and `car_status` return it, but My car and the status card don't draw it yet.
+- **Waiting for parts and updates to the customer:** `/api/jobs/[id]/status` accepts `waiting_parts` with the part's name, and `/api/jobs/[id]/note` takes a mechanic's update. The board shows jobs waiting for parts, but the mechanic panel has only **Start** and **Done** for now.
+- **Suggestions and tester readings:** `job_brief` and `read_tester` work in the workshop chat, which shows CopilotKit's default tool row (the tool's name, and the raw result when opened) and the agent's one-sentence answer (which check to start with; what is most urgent). Their own cards, with every cause, check and prediction, are not built yet.
+
 ## Agent execution
 
 There are two agents. Each is built per request from the signed session cookie, so its tools are bound to who is asking: staff get the workshop agent, a customer gets the front desk bound to their own customer id, and a visitor who isn't signed in only gets a prompt to sign in ([`route.ts`](src/app/api/copilotkit/%5B%5B...slug%5D%5D/route.ts)).
@@ -107,6 +116,8 @@ There are two agents. Each is built per request from the signed session cookie, 
 | `propose_end_outage` | Server | "Lift 2 is fixed": saves a proposal that ends the lift's outage, approved and applied the same way. Jobs moved off the lift stay where they are. |
 | `change_estimate` | Server | Always refused for an accepted estimate. It shows the permission table at work in the demo. |
 | `find_part` | Server | Our stock, then second-hand ads on OLX, Publi24 and Autovit, shown as a parts card with links. The web search gets only the part and the car's make, model and year; sellers' contact details are removed. Nothing is bought or ordered. |
+| `job_brief` | Server | Suggestions for the mechanic on a job, usually a diagnostic appointment: likely causes, what to check first, parts we stock that fit the car, the best-suited mechanic and a safety note. Written from the customer's description and the car's make, model and year; staff only. |
+| `read_tester` | Server | Reads the diagnostic tester (OBD-II) on a job's car, or a report a staff member pasted: fault codes in plain words from our own code table, and what is likely to fail soon. The server keeps only predictions that cite readings really in the report. |
 | `show_on_board` | Browser | Switches the board to a day, or rings jobs or a lift for 15 seconds. |
 | `set_agent_view` | Browser | Lead mechanic only: turns the board's Agent's view on or off. |
 | `render_a2ui` | Runtime, drawn in the browser | Added by CopilotKit's A2UI middleware. Draws an options card when a job can't fit (see Interoperability). |
@@ -123,7 +134,7 @@ There are two agents. Each is built per request from the signed session cookie, 
 | `my_bookings` | Server | The customer's upcoming bookings and the workshop's latest messages to them. |
 | `find_new_times` | Server | Free times to move one of the customer's own bookings. |
 | `confirm_move` | Browser | A card with those times. The customer's click moves the booking through `/api/bookings/[id]/move`. |
-| `car_status` | Server | The customer's upcoming bookings with their progress and the latest message, drawn as a status card with **Ask for another time** and **Cancel booking**. |
+| `car_status` | Server | The customer's upcoming bookings with their progress, the newest steps of each one's timeline and the latest message, drawn as a status card with **Ask for another time** and **Cancel booking**. |
 | `open_my_car` | Browser | Opens My car, at one booking if asked. |
 
 The front desk has no tool that books, moves, cancels, prices outside the catalog or diagnoses.
@@ -234,7 +245,7 @@ sequenceDiagram
 
 With the scripted fallback switched on, the same sequence runs without the model: it calls the same tools in the same order and replaces the options card with a second approval card proposing each job's earliest real slot ([`scripted-agent.ts`](src/lib/scripted-agent.ts)).
 
-**API routes:** `/api/copilotkit` (both agents, AG-UI), `/api/proposals/[id]` and `/api/proposals/[id]/decision` (the approval card), `/api/bookings`, `/api/bookings/[id]/move`, `/api/bookings/[id]/cancel` and `/api/bookings/[id]/undo` (the customer's Confirm, Cancel and Undo), `/api/proposals/[id]/undo` and `/api/proposals/last-applied` (the lead's Undo), `/api/board` (the staff board), `/api/board/agent-view` (the board's Agent's view: the day as the agent's tools receive it), `/api/jobs/[id]/status` (the mechanic panel), `/api/my-car`, `/api/activity`, `/api/session` and `/api/demo/reset`.
+**API routes:** `/api/copilotkit` (both agents, AG-UI), `/api/proposals/[id]` and `/api/proposals/[id]/decision` (the approval card), `/api/bookings`, `/api/bookings/[id]/move`, `/api/bookings/[id]/cancel` and `/api/bookings/[id]/undo` (the customer's Confirm, Cancel and Undo), `GET /api/bookings/[id]/timeline` (a booking's live timeline: the customer's own, or any for staff), `/api/proposals/[id]/undo` and `/api/proposals/last-applied` (the lead's Undo), `/api/board` (the staff board), `/api/board/agent-view` (the board's Agent's view: the day as the agent's tools receive it), `/api/jobs/[id]/status` (the mechanic panel: started, waiting for parts, done), `POST /api/jobs/[id]/note` (a mechanic's update to the customer), `GET /api/jobs/[id]/brief` (the suggestions for the mechanic, staff only), `/api/my-car`, `/api/activity`, `/api/session` and `/api/demo/reset`.
 
 ## GDPR by design
 
@@ -243,6 +254,7 @@ With the scripted fallback switched on, the same sequence runs without the model
 - **Names are filled in on the server, after approval.** The agent writes customer messages with `{{customer_name}}`. The server reads a customer's first name only to fill in a message the lead mechanic approved: when `apply_proposal` runs, it puts the first name in and queues the message. What the tool returns to the agent is the moved job references and counts, never the name. When `my_bookings` reads those messages back for the front desk, it strips the greeting with the name.
 - **Personal data is filtered out of what agents can read.** Proposal texts with phone numbers, emails or Romanian plates are refused. A booking description that contains them is stored as "details withheld".
 - **The parts search sends no customer data.** `find_part` gives the web search only the part and the car's make, model and year, never a customer, plate or job detail, and drops sellers' phone numbers and emails from the results. The card links out to the ad; we don't copy listings ([`parts.ts`](src/lib/parts.ts)).
+- **Suggestions and tester readings stay with staff and carry no personal data.** `job_brief` sends the model only the customer's description and the car's make, model and year, and writes nothing when the description was withheld for personal data ([`brief.ts`](src/lib/brief.ts)). `read_tester` removes any VIN before the report reaches the model ([`tester.ts`](src/lib/tester.ts)). Neither reaches the customer or the front-desk agent.
 - **Customers reach only their own data.** `/api/my-car`, `my_bookings` and the move route look bookings up by the customer id in the signed session.
 - **Only our server reaches the database.** Row Level Security is on with no policies, so the public key reads nothing. The database is in the EU (Ireland), and the server functions run in Dublin next to it.
 - **All demo data is fictional:** people, phone numbers, emails and plates.

@@ -120,13 +120,16 @@ export function ChangeStrip({
               <span className="font-medium">{headline.join(" · ")}</span>
             </p>
             {undoable && (
-              <UndoReplan
-                key={undoable.proposalId}
-                proposalId={undoable.proposalId}
-                endOutage={undoable.kind === "end_outage"}
-                compact
-                onActiveChange={setUndoActive}
-              />
+              // Thumb-sized (44 px) Undo and confirm buttons on a phone; compact on the laptop.
+              <div className="contents max-sm:[&_button]:h-11 max-sm:[&_button]:px-3.5">
+                <UndoReplan
+                  key={undoable.proposalId}
+                  proposalId={undoable.proposalId}
+                  endOutage={undoable.kind === "end_outage"}
+                  compact
+                  onActiveChange={setUndoActive}
+                />
+              </div>
             )}
           </div>
 
@@ -187,7 +190,7 @@ export function ChangeStrip({
             </p>
           )}
         </div>
-        <Button variant="ghost" size="icon-sm" onClick={onDismiss} aria-label="Dismiss what changed" className="-mt-0.5 -mr-1.5 shrink-0 max-sm:size-10">
+        <Button variant="ghost" size="icon-sm" onClick={onDismiss} aria-label="Dismiss what changed" className="-mt-0.5 -mr-1.5 shrink-0 max-sm:size-11">
           <X />
         </Button>
       </div>

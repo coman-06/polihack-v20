@@ -5,9 +5,9 @@
 - **The agent never sees personal data.** It works with references like C-1042 and a car's make, model and year. Names, phone numbers, emails and plates stay on staff screens.
 - **The server enforces this table.** The table below is the same file the server's `check()` reads, so the rules and the checks can't drift apart. [How each rule is enforced](#how-each-rule-is-enforced) shows how each rule holds.
 
-## 16 capabilities
+## 18 capabilities
 
-**Agent: 1 allowed · 6 needs approval · 9 never**
+**Agent: 2 allowed · 6 needs approval · 10 never**
 
 - **Own only:** only their own car, bookings or jobs.
 - **Needs approval:** the agent only proposes; a person confirms before anything changes.
@@ -21,8 +21,10 @@
 | Book a diagnostic appointment with a mechanic | Own only | No | Yes | **Needs approval**: used for every complex or vague problem; the customer confirms |
 | Move an appointment | Own only | No | Yes | **Needs approval**: the customer confirms the new time |
 | Diagnose a complex or vague fault | No | Yes | Yes | **Never**: redirects to a mechanic instead of guessing |
+| Suggest likely causes and checks to the mechanic | No | Yes | Yes | **Allowed**: staff only; the customer never sees the suggestions |
 | Report a disruption (lift down, delay, absence) | No | Yes | Yes | **Never** |
-| Mark a job as started or done | No | Own only | Yes | **Never**: the customer is told automatically when their car is ready |
+| Mark a job as started, waiting for parts or done | No | Own only | Yes | **Never**: the customer sees each step live, and is told when their car is ready |
+| Send the customer an update on their car | No | Own only | Yes | **Never**: written by the mechanic; shows in the customer's live timeline |
 | Re-plan the workshop's jobs | No | No | Yes | **Needs approval**: the lead mechanic approves |
 | Order a part | No | Yes | Yes | **Needs approval**: searches our stock and second-hand ads; orders alone up to 300 RON, the lead mechanic approves above |
 | Send a customer message | No | No | Yes | **Needs approval**: drafts with `{{customer_name}}`; sent when the change is approved |
@@ -84,17 +86,29 @@ Almost never by the prompt. A rule holds because the server calls `check()`, bec
 - **The agent:** No diagnosis tool exists, and complex problems go to redirect_to_mechanic. What the agent writes in its own words is held by its instructions only; [docs/triage-eval.md](triage-eval.md) measures it.
 - **Code:** `redirect_to_mechanic` in [`src/lib/frontdesk.ts`](../src/lib/frontdesk.ts) · `PROMPT` in [`src/lib/frontdesk.ts`](../src/lib/frontdesk.ts)
 
+### Suggest likely causes and checks to the mechanic · agent: Allowed
+
+- **People:** The brief route answers only to staff and calls check() for diagnosis.suggest_to_mechanic; a customer gets 401, so the suggestions never reach them.
+- **The agent:** Only the workshop agent, built for staff sessions only, has job_brief and read_tester; the front desk has neither. The model gets the customer's description and the car's make, model and year, never personal data or a VIN. A description withheld for personal data gets no suggestions. Fault code meanings come from our own table, and the server drops any tester prediction that doesn't cite a reading really in the report. The agent's instructions forbid writing any of it into a customer message.
+- **Code:** `GET` in [`src/app/api/jobs/[id]/brief/route.ts`](../src/app/api/jobs/%5Bid%5D/brief/route.ts) · `mechanicBrief` in [`src/lib/brief.ts`](../src/lib/brief.ts) · `readTester` in [`src/lib/tester.ts`](../src/lib/tester.ts) · `createWorkshopAgent` in [`src/lib/agent.ts`](../src/lib/agent.ts)
+
 ### Report a disruption (lift down, delay, absence) · agent: Never
 
 - **People:** The workshop chat and Report a problem exist only for staff: the agent runtime builds the workshop agent for staff sessions only.
 - **The agent:** It can't record a disruption by itself: a lift outage is written only by applyProposal, after the lead mechanic approves.
 - **Code:** `CopilotRuntime` in [`src/app/api/copilotkit/[[...slug]]/route.ts`](../src/app/api/copilotkit/%5B%5B...slug%5D%5D/route.ts) · `applyProposal` in [`src/lib/workshop.ts`](../src/lib/workshop.ts)
 
-### Mark a job as started or done · agent: Never
+### Mark a job as started, waiting for parts or done · agent: Never
 
-- **People:** setJobStatus calls check() for job.update_status with “own” set only when the job is the mechanic's; refusals are logged.
-- **The agent:** No tool exists: the agent can't mark a job started or done.
-- **Code:** `setJobStatus` in [`src/lib/workshop.ts`](../src/lib/workshop.ts) · `PATCH` in [`src/app/api/jobs/[id]/status/route.ts`](../src/app/api/jobs/%5Bid%5D/status/route.ts)
+- **People:** setJobStatus calls check() for job.update_status with “own” set only when the job is the mechanic's; refusals are logged. The part a job waits for is at most 80 characters and is refused if it contains a phone number, email or plate. Each step appears in the customer's timeline, which the timeline route shows only to the booking's own customer, or to staff. The mechanic panel has only Start and Done for now; the waiting-for-parts button is not built yet.
+- **The agent:** No tool exists: the agent can't change a job's status.
+- **Code:** `setJobStatus` in [`src/lib/workshop.ts`](../src/lib/workshop.ts) · `PATCH` in [`src/app/api/jobs/[id]/status/route.ts`](../src/app/api/jobs/%5Bid%5D/status/route.ts) · `GET` in [`src/app/api/bookings/[id]/timeline/route.ts`](../src/app/api/bookings/%5Bid%5D/timeline/route.ts)
+
+### Send the customer an update on their car · agent: Never
+
+- **People:** addJobNote calls check() for job.note with “own” set only when the job is the mechanic's, and logs refusals. An update is at most 200 characters, is refused if it contains a phone number, email or plate, and can't be added to a cancelled job. No screen sends one yet; the route is ready for the mechanic panel.
+- **The agent:** No tool exists: the agent can't write to a customer's timeline.
+- **Code:** `addJobNote` in [`src/lib/workshop.ts`](../src/lib/workshop.ts) · `POST` in [`src/app/api/jobs/[id]/note/route.ts`](../src/app/api/jobs/%5Bid%5D/note/route.ts)
 
 ### Re-plan the workshop's jobs · agent: Needs approval
 
