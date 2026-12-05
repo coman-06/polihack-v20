@@ -15,7 +15,10 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
   try {
     const fresh = new URL(request.url).searchParams.get("fresh") === "1";
     const brief = await mechanicBrief(id, { fresh });
-    if ("error" in brief) return NextResponse.json(brief, { status: brief.error.startsWith("No job") ? 404 : 502 });
+    if ("error" in brief) {
+      const status = brief.error.startsWith("No job") ? 404 : brief.error.includes("no description") ? 422 : 502;
+      return NextResponse.json(brief, { status });
+    }
     return NextResponse.json(brief, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     console.error("brief failed", e);

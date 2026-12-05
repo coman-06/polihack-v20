@@ -68,7 +68,10 @@ export async function mechanicBrief(jobId: string, opts: { fresh?: boolean } = {
     if (s) return s;
   }
   const symptoms = symptomsOf(job.work);
-  if (!symptoms || containsPersonalData(symptoms)) return { error: `${jobId} has no description the agent may read.` };
+  // The bookings route writes "customer request (details withheld)" when the customer's text had
+  // personal data or was empty: there's nothing to go on, so no suggestions are invented from it.
+  if (!symptoms || /details withheld/i.test(symptoms) || containsPersonalData(symptoms))
+    return { error: `${jobId} has no description the agent may read.` };
   const vehicle = `${job.vehicle.make} ${job.vehicle.model} ${job.vehicle.year}`;
 
   const [{ data: mechanics }, { data: parts }, { data: dayJobs }] = await Promise.all([
