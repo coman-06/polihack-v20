@@ -103,7 +103,8 @@ function JobRow({ job, onStatus }: { job: BoardJob; onStatus: (jobId: string, st
               onClick={run}
               disabled={pending}
               aria-label={`${action.label} ${job.id}, ${job.vehicle}`}
-              className="@xl:w-full"
+              // Thumb-sized on phones (44 px), compact on desktop.
+              className="@xl:w-full max-sm:h-11 max-sm:min-w-24 max-sm:px-4 max-sm:text-sm"
             >
               {pending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Icon data-icon="inline-start" />}
               {pending ? "Saving" : action.label}

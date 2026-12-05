@@ -44,14 +44,14 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
         style={{ left: `${left}%`, width: `${width}%` }}
       >
         {/* Short screens (h-16 rows): less padding and no gaps, so car, work and mechanic all fit unclipped. */}
-        <span className="flex min-w-0 flex-1 flex-col justify-center gap-px px-2 py-1 text-[11px] leading-[1.3] [@media(max-height:820px)]:gap-0 [@media(max-height:820px)]:py-0.5">
+        <span className="flex min-w-0 flex-1 flex-col justify-center gap-px px-2 py-1 text-[11px] leading-[1.3] [@media(max-height:820px)_and_(min-width:640px)]:gap-0 [@media(max-height:820px)_and_(min-width:640px)]:py-0.5">
           <span className="flex min-w-0 items-center gap-1">
             <span className="truncate text-xs font-medium">{job.vehicle}</span>
             {waiting && !stuck && !change && (
               // Short screens: no room for a fourth line, so the Parts badge sits after the car
               // and the work line stays. While the Moved/New badge shows, it gets the room.
               // The block's aria-label already says "waiting for parts".
-              <span className="hidden shrink-0 items-center rounded-sm bg-amber-100 p-px text-amber-900 dark:bg-amber-500/20 dark:text-amber-200 [@media(max-height:820px)]:inline-flex">
+              <span className="hidden shrink-0 items-center rounded-sm bg-amber-100 p-px text-amber-900 dark:bg-amber-500/20 dark:text-amber-200 [@media(max-height:820px)_and_(min-width:640px)]:inline-flex">
                 <PackageOpen className="size-3" aria-hidden />
               </span>
             )}
@@ -80,7 +80,7 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
             </span>
           )}
           {waiting && !stuck && (
-            <span className="mt-0.5 inline-flex w-fit max-w-full items-center gap-1 rounded-sm bg-amber-100 px-1 py-px text-[10px] font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-200 [@media(max-height:820px)]:hidden">
+            <span className="mt-0.5 inline-flex w-fit max-w-full items-center gap-1 rounded-sm bg-amber-100 px-1 py-px text-[10px] font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-200 [@media(max-height:820px)_and_(min-width:640px)]:hidden">
               <PackageOpen className="size-3 shrink-0" />
               <span className="hidden truncate @[7.5rem]:inline">Waiting for parts</span>
               <span className="truncate @[7.5rem]:hidden">Parts</span>

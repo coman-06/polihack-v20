@@ -158,20 +158,27 @@ function AgentNote({ sent, onDismiss, onRetry }: { sent: Sent; onDismiss: () => 
         {failed ? (
           <>The agent couldn&apos;t start the re-plan. Try again, or type it in the chat.</>
         ) : sent.state === "sending" ? (
-          <>Sent to the agent. It&apos;s re-planning in the chat&hellip;</>
+          <>
+            Sent to the agent. It&apos;s re-planning in the chat&hellip;
+            {/* On a phone the chat covers the screen and is often closed again: say where to look. */}
+            <span className="sm:hidden"> Open the chat to follow it.</span>
+          </>
         ) : (
-          <>The agent has answered in the chat. The lead mechanic approves the new plan there.</>
+          <>
+            The agent has answered in the chat. The lead mechanic approves the new plan there.
+            <span className="sm:hidden"> Open the chat to read it.</span>
+          </>
         )}
         <span className="block truncate text-xs text-muted-foreground">&ldquo;{sent.message}&rdquo;</span>
       </p>
       {failed && (
-        <Button size="xs" variant="outline" onClick={onRetry}>
+        <Button size="xs" variant="outline" onClick={onRetry} className="max-sm:h-10 max-sm:px-3 max-sm:text-sm">
           <RotateCw data-icon="inline-start" />
           Try again
         </Button>
       )}
       {sent.state !== "sending" && (
-        <Button size="xs" variant="ghost" onClick={onDismiss}>
+        <Button size="xs" variant="ghost" onClick={onDismiss} className="max-sm:h-10 max-sm:px-3 max-sm:text-sm">
           Dismiss
         </Button>
       )}

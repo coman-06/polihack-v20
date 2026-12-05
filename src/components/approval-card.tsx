@@ -111,19 +111,23 @@ function ApprovalCard({
           const mechChanges = c.to.mechanicId !== c.from.mechanicId;
           return (
             <li key={c.id} className={cn("flex gap-3 px-3.5 py-2.5 transition-opacity", !on && "opacity-55")}>
-              <input
-                type="checkbox"
-                className="mt-1 size-4 shrink-0 accent-primary"
-                checked={on}
-                disabled={!respond || busy}
-                onChange={(e) => {
-                  const next = new Set(excluded);
-                  if (e.target.checked) next.delete(c.id);
-                  else next.add(c.id);
-                  setExcluded(next);
-                }}
-                aria-label={`Include ${c.jobId}`}
-              />
+              {/* On phones the padding makes a 44 px tap area around the box; on desktop it's just the box. */}
+              <label className="shrink-0 self-start max-sm:-m-3 max-sm:p-3">
+                <input
+                  type="checkbox"
+                  // A bigger box on phones, so it can be hit with a thumb.
+                  className="mt-1 size-4 shrink-0 accent-primary max-sm:mt-0.5 max-sm:size-5"
+                  checked={on}
+                  disabled={!respond || busy}
+                  onChange={(e) => {
+                    const next = new Set(excluded);
+                    if (e.target.checked) next.delete(c.id);
+                    else next.add(c.id);
+                    setExcluded(next);
+                  }}
+                  aria-label={`Include ${c.jobId}`}
+                />
+              </label>
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5" title={c.work}>
                   <span className="font-mono text-xs text-muted-foreground">{c.jobId}</span>
@@ -167,15 +171,16 @@ function ApprovalCard({
       <div className="flex flex-wrap items-center gap-2 border-t bg-muted/30 px-3.5 py-2.5">
         {respond ? (
           <>
-            <Button size="sm" onClick={() => decide(true)} disabled={busy}>
+            {/* Full-width, thumb-sized buttons on phones; compact in the desktop sidebar. */}
+            <Button size="sm" onClick={() => decide(true)} disabled={busy} className="max-sm:h-11 max-sm:flex-1 max-sm:text-sm">
               {busy ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Check data-icon="inline-start" />}
               Approve{excluded.size ? ` ${included} of ${total}` : ""}
             </Button>
-            <Button size="sm" variant="outline" onClick={() => decide(false)} disabled={busy}>
+            <Button size="sm" variant="outline" onClick={() => decide(false)} disabled={busy} className="max-sm:h-11 max-sm:flex-1 max-sm:text-sm">
               Reject
             </Button>
             {excluded.size > 0 && (
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground max-sm:basis-full">
                 {excluded.size} left out
               </span>
             )}
