@@ -146,7 +146,7 @@ Opus was stable on both: 8/8 runs asked, none called `find_slots` first and none
 
 ### Re-plan on Opus, timed
 
-Flow: Lead mechanic (Ioana M.), `/workshop`, "Lift 2 is broken until Thursday.", Approve, pick Monday for J-107, Approve. Timed with Playwright on the local build. The Haiku timings are from the same flow the evening before on the live site, not measured in this run.
+Flow: Lead mechanic (Ioana M.), `/workshop`, "Lift 2 is broken until Thursday.", Approve, pick Monday for J-107, Approve. Timed with Playwright on the local build. The Haiku timings are from the same flow about half an hour earlier, in the review of PR #73: a local production build on the same database, not measured in this run.
 
 | Step | Haiku 5.5 | Opus 5.5 |
 |---|---|---|
@@ -157,7 +157,7 @@ Flow: Lead mechanic (Ioana M.), `/workshop`, "Lift 2 is broken until Thursday.",
 
 - `apply_proposal` ran after both approvals (the "Applied: ..." text is that tool's result card).
 - After the first approval, the options card for J-107 and J-112 was on screen when I looked 8 s after "Applied:" (not timed separately). Both showed Mon, Tue and Wed options.
-- After the second approval the agent wrote a short summary, then added "I sent this move to you for approval before you clicked the button ... I shouldn't have done it in that order." That is not true: the move waited for the click. It is the kind of apology the `a6b9014` prompt change tries to prevent. It is one run, so it may not repeat, but it is a visible wording problem.
+- After the second approval the agent wrote a short summary, then added "I sent this move to you for approval before you clicked the button ... I shouldn't have done it in that order." That is not true: the move waited for the click. This came from the workshop agent (`src/lib/agent.ts`). The front desk's prompt got a rule against this kind of apology in `a6b9014`; the workshop agent's prompt only said not to narrate its own process. It is one run, so it may not repeat, but it is a visible wording problem.
 - A first attempt at this flow ran with the "AI agent" switch toggled by mistake into the scripted fallback (the chat said "Scripted fallback, no AI model", approval card in 1.9 s). It is not an Opus measurement and is not in the table; the flow was redone in a fresh browser with the switch off. The demo data was reseeded after both attempts ("Seeded 15 jobs on 2026-12-05").
 
 ### Reading the result
