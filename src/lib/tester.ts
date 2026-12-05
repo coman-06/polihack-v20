@@ -35,7 +35,7 @@ export interface TesterResult {
 }
 
 const CODES = codeTable as Record<string, string>;
-const VIN = /\b[A-HJ-NPR-Z0-9]{17}\b/g;
+const VIN = /\b[A-HJ-NPR-Z0-9]{17}\b/gi;
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 
 /** Fault codes and readings from a scanner report (our demo format, and most plain-text exports). */
@@ -84,16 +84,21 @@ const RISK_ORDER = { now: 0, soon: 1, watch: 2 } as const;
 // A stocked part matches a finding only if every main word of its name (before the
 // comma, without "(pair)" etc.) is in the finding: "Front shock absorbers (pair)"
 // needs "shock" and "absorber", so a finding about the front brake pads doesn't match it.
+// Front and rear parts don't match a finding about the other axle.
 const NAME_STOP = new Set(["front", "rear", "left", "right", "pair", "set", "and", "with", "for", "the", "kit", "box", "dot"]);
+const axle = (s: string) => (/\bfront\b/.test(s) ? "front" : /\brear\b/.test(s) ? "rear" : null);
 function matchesFinding(partName: string, findingText: string[]) {
-  const words = partName
-    .split(",")[0]
-    .toLowerCase()
-    .replace(/(.*?)/g, " ")
+  const name = partName.split(",")[0].toLowerCase();
+  const words = name
+    .replace(/\(.*?\)/g, " ")
     .split(/[^a-z]+/)
     .filter((w) => w.length >= 3 && !NAME_STOP.has(w))
     .map((w) => w.replace(/(es|s)$/, ""));
-  return words.length > 0 && findingText.some((t) => words.every((w) => t.includes(w)));
+  const side = axle(name);
+  return (
+    words.length > 0 &&
+    findingText.some((t) => words.every((w) => t.includes(w)) && (!side || !axle(t) || axle(t) === side))
+  );
 }
 
 type JobRow = { id: string; vehicle_id: string; vehicle: { make: string; model: string; year: number } };
