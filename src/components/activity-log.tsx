@@ -190,7 +190,7 @@ function FilterBar({
             aria-controls="activity-list"
             onClick={() => onChange(f.id)}
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium max-sm:h-11 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               pressed
                 ? "border-foreground bg-foreground text-background"
                 : "border-border text-foreground hover:bg-muted",

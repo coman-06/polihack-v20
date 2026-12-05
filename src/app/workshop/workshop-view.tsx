@@ -5,7 +5,7 @@ import { CopilotSidebar, useCopilotChatConfiguration } from "@copilotkit/react-c
 import { cn } from "@/lib/utils";
 import { Board } from "@/components/board";
 import { MechanicPanel, type MechanicPanelProps } from "@/components/mechanic-panel";
-import { CHAT_INPUT, CHAT_MESSAGE_VIEW } from "@/app/assistant/chat-slots";
+import { CHAT_INPUT, CHAT_MESSAGE_VIEW, CHAT_TOUCH } from "@/app/assistant/chat-slots";
 
 /** Below 768 px CopilotKit lays the chat over the whole page (its own breakpoint, and Tailwind's md). */
 const PHONE = "(max-width: 767px)";
@@ -41,6 +41,9 @@ export function WorkshopView({ user }: { user: MechanicPanelProps }) {
         "flex flex-1 flex-col gap-3 px-4 py-3 [--ring:oklch(0.269_0_0)] sm:px-5 dark:[--ring:oklch(0.922_0_0)] [@media(max-height:820px)_and_(min-width:640px)]:gap-2 [@media(max-height:820px)_and_(min-width:640px)]:pt-2",
         "[&_[data-copilot-sidebar]]:top-[3.5625rem]! [&_[data-copilot-sidebar]]:h-[calc(100dvh-3.5625rem)]! [&_[data-copilot-sidebar]]:max-h-[calc(100dvh-3.5625rem)]!",
         !chatReady && "max-md:[&_[data-copilot-sidebar]]:hidden!",
+        // On a phone the panel's Close, send and suggestions are 44 px, as in the customer's chats.
+        "max-sm:[&_aside_button[aria-label='Close']]:size-11",
+        CHAT_TOUCH,
       )}
     >
       {/* On short laptop screens (the 1152x720 demo) the title is for screen readers only: the active

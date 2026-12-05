@@ -12,7 +12,7 @@ import { CancelBooking } from "@/components/car-status-card";
 import { FRONTDESK, fmtDay } from "@/components/frontdesk-tools";
 import { PayOnline } from "@/components/pay-online";
 import { CHAT_INPUT, CHAT_MESSAGE_VIEW } from "@/app/assistant/chat-slots";
-import { CHAT_TOUCH } from "@/app/assistant/customer-assistant";
+import { CHAT_TOUCH } from "@/app/assistant/chat-slots";
 import { SentOnWhatsApp, WhatsAppCardLine, type WhatsAppState } from "@/components/whatsapp-toggle";
 
 interface Booking {
@@ -233,7 +233,12 @@ export function MyCarView() {
 
   return (
     // Projector: a darker muted grey on this page (7.6:1 on white, 4.9:1 washed out, instead of 4.7:1 and 3.4:1).
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 pt-8 pb-12 sm:px-6 sm:pt-12 [--muted-foreground:oklch(0.44_0_0)] dark:[--muted-foreground:oklch(0.708_0_0)] [html:not(.dark)_&_[data-copilotkit]]:[--muted-foreground:oklch(0.44_0_0)]!">
+    // The chat panel starts below the site header (57 px), as on the board, so the theme toggle and
+    // Sign out stay in reach with the chat open; the header reads data-chat-below-header to span the page.
+    <main
+      data-chat-below-header
+      className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 pt-8 pb-12 sm:px-6 sm:pt-12 [--muted-foreground:oklch(0.44_0_0)] dark:[--muted-foreground:oklch(0.708_0_0)] [html:not(.dark)_&_[data-copilotkit]]:[--muted-foreground:oklch(0.44_0_0)]! [&_[data-copilot-sidebar]]:top-[3.5625rem]! [&_[data-copilot-sidebar]]:h-[calc(100dvh-3.5625rem)]! [&_[data-copilot-sidebar]]:max-h-[calc(100dvh-3.5625rem)]!"
+    >
       <header className="flex flex-col gap-2">
         <p className="text-sm font-medium text-muted-foreground">My car</p>
         <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
