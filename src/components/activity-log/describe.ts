@@ -148,10 +148,15 @@ const readable = (s: string) => s.replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (d) => sho
 
 /** A customer's booking change: drop the server's bookkeeping ("(undo by the customer, link …)"). */
 const bookingDetail = (detail: string) =>
-  readable(detail.replace(/\s*\((?:undo by the customer|cancelled by the customer)[^)]*\)\s*$/i, "")).trim() || null;
+  readable(
+    detail.replace(/\s*\((?:undo by the customer|cancelled by the customer|confirmed by the customer)[^)]*\)\s*$/i, ""),
+  ).trim() || null;
+
+const BOOKING_ACTIONS = ["book_job", "move_booking", "cancel_booking", "undo_book", "undo_move", "undo_cancel"];
 
 export function describe(entry: ActivityEntry): Sentence {
-  const known = SENTENCES[entry.action];
+  // Own keys only: an action named like an Object method ("toString") is unknown, not a function.
+  const known = Object.hasOwn(SENTENCES, entry.action) ? SENTENCES[entry.action] : undefined;
   const ref = entry.target ?? undefined;
   const detail = entry.detail?.trim() ?? "";
   const allowed = entry.allowed;
@@ -163,10 +168,10 @@ export function describe(entry: ActivityEntry): Sentence {
     const s = statusChange(ref, detail);
     if (s) return s;
   }
-  if (allowed && ["cancel_booking", "undo_book", "undo_move", "undo_cancel"].includes(entry.action)) {
+  if (known && allowed && BOOKING_ACTIONS.includes(entry.action)) {
     return { ...known[0], ref, detail: bookingDetail(detail) };
   }
-  if (entry.action === "end_outage" && allowed) {
+  if (known && entry.action === "end_outage" && allowed) {
     return { ...known[0], ref, detail: /\(approved\)\s*$/.test(detail) ? "Approved by the lead mechanic" : undefined };
   }
   // Logged with the proposal as target; the lift is in the detail ("L2 back in service, awaiting approval").
