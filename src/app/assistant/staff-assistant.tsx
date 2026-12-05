@@ -33,10 +33,13 @@ export const CHAT_FRAME = "relative flex min-h-0 flex-1 flex-col overflow-hidden
 export function ChatWelcome({ input, suggestionView }: { input: React.ReactElement; suggestionView: React.ReactElement }) {
   return (
     <div className="flex h-full min-h-0 flex-col justify-end gap-2 overflow-y-auto pt-4 pb-1">
-      <p className="px-4 text-sm font-medium text-muted-foreground max-sm:px-3">Start with one of these, or write your own:</p>
-      {/* On a phone the chat drops its side padding: keep the pills off the frame, in line with the label,
-          and make them thumb-sized (44 px). */}
-      <div className="max-sm:px-3 max-sm:[&_button]:min-h-11 max-sm:[&_button]:px-3.5">{suggestionView}</div>
+      {/* The label shows only with its suggestions: not while the chat connects, nor when the runtime is down. */}
+      <div className="flex flex-col gap-2 not-has-[button]:hidden">
+        <p className="px-4 text-sm font-medium text-muted-foreground max-sm:px-3">Start with one of these, or write your own:</p>
+        {/* On a phone the chat drops its side padding: keep the pills off the frame, in line with the label,
+            and make them thumb-sized (44 px). */}
+        <div className="max-sm:px-3 max-sm:[&_button]:min-h-11 max-sm:[&_button]:px-3.5">{suggestionView}</div>
+      </div>
       {input}
     </div>
   );
@@ -117,7 +120,8 @@ export function StaffAssistant({ firstName, role }: { firstName: string; role: "
     <main className={PAGE}>
       <header className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <h1 className={TITLE}>What&apos;s happening in the workshop, {name}?</h1>
+          {/* flex-1: a long name wraps the heading instead of pushing "Open the board" onto its own line. */}
+          <h1 className={cn(TITLE, "min-w-0 flex-1")}>What&apos;s happening in the workshop, {name}?</h1>
           <Link
             href="/workshop"
             className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5 max-sm:hidden sm:mt-1")}
