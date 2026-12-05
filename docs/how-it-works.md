@@ -250,7 +250,7 @@ Agent tools return references and the car's make, model and year. The agents nev
 
 Proposal texts with phone numbers, emails or plates are refused. The database is in the EU, and all demo data is fictional.
 
-**The one exception: WhatsApp updates.** The notifier agent gets a customer's phone number for one send at a time, and only after they confirmed twice; it reads consent again before every send. The two chat agents never see a phone number. For each update, the number goes to Anthropic's model (for that one message), Infobip and WhatsApp (Meta); the model gets the draft with `{{customer_name}}`, never the name. The customer stops it from Account or the stop link in every message. `/terms` says the same.
+**The one exception: WhatsApp updates.** The notifier agent gets a customer's phone number for one send at a time, and only after they confirmed twice; it reads consent again before every send. The two chat agents never see a phone number. For each update, the number goes to Anthropic's model (for that one message), Infobip and WhatsApp (Meta); the model gets the draft with `{{customer_name}}`, never the name. The customer stops it from Account or the stop link in every update. `/terms` says the same.
 
 ### See it live: the Agent's view
 
