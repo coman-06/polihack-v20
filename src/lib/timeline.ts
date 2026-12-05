@@ -149,10 +149,13 @@ function build(rows: Row[]): Timeline {
       case "cancel_booking":
         push({ at: r.at, kind: "cancelled", text: "Booking cancelled" });
         break;
-      case "undo_cancel":
+      case "undo_cancel": {
+        // An undone cancel disappears, like an undone move; "restored" only if there was nothing to take back.
+        const before = events.length;
         dropLast((e) => e.kind === "cancelled");
-        push({ at: r.at, kind: "restored", text: "Booking brought back" });
+        if (events.length === before) push({ at: r.at, kind: "restored", text: "Booking brought back" });
         break;
+      }
       case "undo_book":
         // The customer took a new booking back within 15 minutes: the job is cancelled.
         push({ at: r.at, kind: "cancelled", text: "Booking cancelled" });
