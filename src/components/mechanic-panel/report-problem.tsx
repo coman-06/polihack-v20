@@ -112,7 +112,7 @@ export function ReportProblem({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger
         render={
-          <Button variant="outline" size="sm" disabled={!plan}>
+          <Button variant="outline" size="sm" disabled={!plan} className="max-sm:h-11 max-sm:px-3.5 max-sm:text-sm">
             <TriangleAlert data-icon="inline-start" className="text-amber-600 dark:text-amber-400" />
             Report a problem
           </Button>
@@ -176,6 +176,7 @@ export function ReportProblem({
                   value={untilDay}
                   onChange={(e) => setUntilDay(e.target.value)}
                   required
+                  className="max-sm:h-11"
                 />
               </Field>
             </div>
@@ -209,7 +210,7 @@ export function ReportProblem({
                           variant={minutes === m ? "default" : "outline"}
                           aria-pressed={minutes === m}
                           onClick={() => setMinutes(m)}
-                          className="tabular-nums"
+                          className="tabular-nums max-sm:h-11 max-sm:px-3.5 max-sm:text-sm"
                         >
                           {m} min
                         </Button>
@@ -228,10 +229,10 @@ export function ReportProblem({
           )}
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)} className="max-sm:h-11">
               Cancel
             </Button>
-            <Button type="submit" disabled={!message || busy}>
+            <Button type="submit" disabled={!message || busy} className="max-sm:h-11">
               {busy ? "The agent is busy…" : "Send to the agent"}
             </Button>
           </DialogFooter>
@@ -273,7 +274,7 @@ function NativeSelect({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-8 w-full appearance-none truncate rounded-lg border border-input bg-transparent py-1 pr-8 pl-2.5 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 [&>option]:bg-popover [&>option]:text-popover-foreground"
+        className="h-8 w-full appearance-none truncate rounded-lg border border-input bg-transparent py-1 pr-8 pl-2.5 text-sm max-sm:h-11 max-sm:text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 [&>option]:bg-popover [&>option]:text-popover-foreground"
       >
         {children}
       </select>

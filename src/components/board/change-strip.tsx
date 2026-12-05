@@ -108,7 +108,7 @@ export function ChangeStrip({
             </p>
           )}
         </div>
-        <Button variant="ghost" size="icon-sm" onClick={onDismiss} aria-label="Dismiss what changed" className="-mt-0.5 -mr-1.5 shrink-0">
+        <Button variant="ghost" size="icon-sm" onClick={onDismiss} aria-label="Dismiss what changed" className="-mt-0.5 -mr-1.5 shrink-0 max-sm:size-10">
           <X />
         </Button>
       </div>

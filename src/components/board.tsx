@@ -242,7 +242,10 @@ function Toolbar({
                 size="xs"
                 aria-pressed={agentView.on}
                 onClick={() => agentView.set(!agentView.on)}
-                className={cn(agentView.on && "bg-emerald-700 text-white hover:bg-emerald-700/90 dark:bg-emerald-600")}
+                className={cn(
+                  "max-sm:h-9 max-sm:px-3 max-sm:text-sm",
+                  agentView.on && "bg-emerald-700 text-white hover:bg-emerald-700/90 dark:bg-emerald-600",
+                )}
               />
             }
           >
@@ -299,7 +302,7 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
       )}
       {/* Scrolls sideways inside the board on narrow screens, never the page. */}
       <div className="overflow-x-auto overscroll-x-contain pb-1 [scrollbar-color:var(--color-border)_transparent] [scrollbar-width:thin]">
-        <div className="min-w-[34rem]">
+        <div className="min-w-[46rem] sm:min-w-[34rem]">
           {/* Time axis */}
           <div className="flex" aria-hidden>
             <div className="sticky left-0 z-20 w-20 shrink-0 bg-card sm:w-28" />
@@ -316,7 +319,7 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
             </div>
           </div>
 
-          <div className="space-y-2 [@media(max-height:820px)]:space-y-1.5">
+          <div className="space-y-2 [@media(max-height:820px)_and_(min-width:640px)]:space-y-1.5">
             {plan.lifts.map((lift) => {
               const outage = activeOutage(plan, lift.id);
               const jobs = placed.filter((j) => j.liftId === lift.id);
@@ -334,7 +337,7 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
                       // line collapsed to nothing.
                       outage
                         ? "h-28 border-destructive/40 bg-destructive/5"
-                        : "h-21 bg-muted/40 [@media(max-height:820px)]:h-16",
+                        : "h-21 bg-muted/40 [@media(max-height:820px)_and_(min-width:640px)]:h-16",
                     )}
                   >
                     {/* Hour grid */}
