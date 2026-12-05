@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AgentViewBanner } from "@/components/board/agent-view-banner";
-import { ChangeStrip } from "@/components/board/change-strip";
+import { ChangeStrip, changeSummary } from "@/components/board/change-strip";
 import { JobBlock } from "@/components/board/job-block";
 import { BoardEmpty, BoardError, BoardSignedOut, BoardSkeleton, SIGN_IN_HREF } from "@/components/board/states";
 import { clock } from "@/components/board/failures";
@@ -31,6 +31,7 @@ import {
   needsNewTime,
   pct,
   shortDay,
+  toMin,
   workshopNow,
 } from "@/components/board/model";
 
@@ -149,9 +150,16 @@ export function Board() {
     );
   }
 
+  // What a screen reader hears when a re-plan lands. It lives in one region that stays in the
+  // DOM, so it is read once when the text changes; polls with the same plan leave it alone.
+  const announcement = report ? changeSummary(report, plan, needsNewTime(plan)) : "";
+
   return (
     <TooltipProvider delay={150}>
-      <section ref={root} aria-label={`Workshop board for ${longDay(plan.day)}`} className="min-w-0 rounded-xl border bg-card text-card-foreground shadow-xs">
+      <section ref={root} aria-labelledby="board-day" className="min-w-0 rounded-xl border bg-card text-card-foreground shadow-xs">
+        <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+          {announcement}
+        </p>
         <Toolbar
           plan={plan}
           stale={Boolean(error)}
@@ -189,86 +197,93 @@ function Toolbar({
   const waiting = plan.jobs.filter((j) => j.status === "waiting_parts").length;
   const out = plan.lifts.filter((l) => activeOutage(plan, l.id)).length;
   const stuck = needsNewTime(plan).length;
+  const counts = (
+    <p className="text-sm text-foreground/70">
+      {plan.jobs.length} {plan.jobs.length === 1 ? "job" : "jobs"}
+      {waiting > 0 && <> · {waiting} waiting for parts</>}
+      {out > 0 && (
+        <span className="font-medium text-red-700 dark:text-red-400">
+          {" "}
+          · <Ban className="inline size-3.5 align-[-2px]" aria-hidden /> {out} {out === 1 ? "lift" : "lifts"} out of service
+        </span>
+      )}
+      {stuck > 0 && (
+        <span className="font-medium text-red-700 dark:text-red-400">
+          {" "}
+          · <CalendarX2 className="inline size-3.5 align-[-2px]" aria-hidden /> {stuck} {stuck === 1 ? "needs" : "need"} a new
+          time
+        </span>
+      )}
+    </p>
+  );
+
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-4 py-2">
-      {/* flex-1 from a 12rem basis: after a re-plan the longer counts wrap inside this block
-          and "Live" stays on the first line, so the toolbar grows by one line, not two. */}
-      <div className="flex min-w-48 flex-1 flex-wrap items-baseline gap-x-2">
-        <h2 className="font-semibold">{longDay(plan.day)}</h2>
-        <p className="text-sm text-muted-foreground">
-          {plan.jobs.length} {plan.jobs.length === 1 ? "job" : "jobs"}
-          {waiting > 0 && <> · {waiting} waiting for parts</>}
-          {out > 0 && (
-            <span className="text-destructive">
-              {" "}
-              · {out} {out === 1 ? "lift" : "lifts"} out of service
-            </span>
-          )}
-          {stuck > 0 && (
-            <span className="font-medium text-destructive">
-              {" "}
-              · <CalendarX2 className="inline size-3.5 align-[-2px]" aria-hidden /> {stuck} {stuck === 1 ? "needs" : "need"} a
-              new time
-            </span>
-          )}
-        </p>
-      </div>
-      {sample && (
-        <div className="flex items-center gap-2 text-xs">
-          <span className="text-muted-foreground">Sample data</span>
-          <div role="group" aria-label="Sample day" className="inline-flex rounded-md border p-0.5">
-            {(["before", "after"] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                data-sample={s}
-                aria-pressed={sample === s}
-                onClick={() => onSample(s)}
-                className={cn(
-                  "rounded-sm px-2 py-1 font-medium transition-colors",
-                  sample === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
-                )}
-              >
-                {s === "before" ? "Before re-plan" : "After re-plan"}
-              </button>
-            ))}
+    // Two lines at most: the day and the switches, then the counts across the full width.
+    // (Beside the day, the counts after a re-plan wrapped into a narrow column: three lines.)
+    <div className="border-b px-4 py-1.5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <h2 id="board-day" className="mr-auto font-semibold">
+          <span className="sr-only">Workshop board, </span>
+          {longDay(plan.day)}
+        </h2>
+        {sample && (
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-muted-foreground">Sample data</span>
+            <div role="group" aria-label="Sample day" className="inline-flex rounded-md border p-0.5">
+              {(["before", "after"] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  data-sample={s}
+                  aria-pressed={sample === s}
+                  onClick={() => onSample(s)}
+                  className={cn(
+                    "rounded-sm px-2 py-1 font-medium transition-colors",
+                    sample === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  {s === "before" ? "Before re-plan" : "After re-plan"}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
-      {agentView && (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant={agentView.on ? "default" : "outline"}
-                size="xs"
-                aria-pressed={agentView.on}
-                onClick={() => agentView.set(!agentView.on)}
-                className={cn(
-                  "max-sm:h-9 max-sm:px-3 max-sm:text-sm",
-                  agentView.on && "bg-emerald-700 text-white hover:bg-emerald-700/90 dark:bg-emerald-600",
-                )}
-              />
-            }
-          >
-            <Bot data-icon="inline-start" aria-hidden />
-            Agent&apos;s view
-          </TooltipTrigger>
-          <TooltipContent side="bottom">Exactly what the agent&apos;s tools receive</TooltipContent>
-        </Tooltip>
-      )}
-      {!sample &&
-        // The notice under the toolbar says why and offers the way back (retry or sign in).
-        (stale || signedOut ? (
-          <span className="inline-flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
-            <WifiOff className="size-3.5" aria-hidden /> Not live
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span aria-hidden className="size-2 rounded-full bg-emerald-500" />
-            Live
-          </span>
-        ))}
+        )}
+        {agentView && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant={agentView.on ? "default" : "outline"}
+                  size="xs"
+                  aria-pressed={agentView.on}
+                  onClick={() => agentView.set(!agentView.on)}
+                  className={cn(
+                    "max-sm:h-9 max-sm:px-3 max-sm:text-sm",
+                    agentView.on && "bg-emerald-700 text-white hover:bg-emerald-700/90 dark:bg-emerald-600",
+                  )}
+                />
+              }
+            >
+              <Bot data-icon="inline-start" aria-hidden />
+              Agent&apos;s view
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Exactly what the agent&apos;s tools receive</TooltipContent>
+          </Tooltip>
+        )}
+        {!sample &&
+          // The notice under the toolbar says why and offers the way back (retry or sign in).
+          (stale || signedOut ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-400">
+              <WifiOff className="size-3.5" aria-hidden /> Not live
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-xs text-foreground/70">
+              <span aria-hidden className="size-2 rounded-full bg-emerald-600" />
+              Live
+            </span>
+          ))}
+      </div>
+      {counts}
     </div>
   );
 }
@@ -289,7 +304,10 @@ function StaleNotice({ since, signedOut, onRetry }: { since: Date | null; signed
         {signedOut ? `You've been signed out${from}.` : `Couldn't refresh${from}.`}
       </p>
       {signedOut ? (
-        <a href={SIGN_IN_HREF} className="font-medium text-amber-900 underline underline-offset-2 dark:text-amber-200">
+        <a
+          href={SIGN_IN_HREF}
+          className="rounded-sm font-medium text-amber-900 underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-amber-200"
+        >
           Sign in again
         </a>
       ) : (
@@ -322,7 +340,7 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
   const unplaced = plan.jobs.filter((j) => !isPlaced(j));
 
   return (
-    <div className="px-3 pt-2 pb-3 sm:px-4" data-board-timeline>
+    <div className="px-3 pt-1 pb-3 sm:px-4" data-board-timeline>
       {plan.jobs.length === 0 && (
         <div className="mb-4">
           <BoardEmpty day={longDay(plan.day)} />
@@ -334,11 +352,17 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
           {/* Time axis */}
           <div className="flex" aria-hidden>
             <div className="sticky left-0 z-20 w-20 shrink-0 bg-card sm:w-28" />
-            <div className="relative mb-1 h-4 flex-1 text-[11px] tabular-nums text-muted-foreground">
+            {/* 12 px labels need ~3rem per hour: below that (the demo screen with the chat open)
+                only every other hour is labelled, so neighbours never touch. The grid keeps every hour. */}
+            <div className="@container relative mb-0.5 h-4 flex-1 text-xs leading-4 font-medium tabular-nums text-foreground/70">
               {HOURS.map((h, i) => (
                 <span
                   key={h}
-                  className={cn("absolute", i === 0 ? "" : i === HOURS.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
+                  className={cn(
+                    "absolute",
+                    i === 0 ? "" : i === HOURS.length - 1 ? "-translate-x-full" : "-translate-x-1/2",
+                    i % 2 === 1 && "hidden @[36rem]:inline",
+                  )}
                   style={{ left: `${pct(h * 60)}%` }}
                 >
                   {String(h).padStart(2, "0")}:00
@@ -347,15 +371,28 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
             </div>
           </div>
 
-          <div className="space-y-2 [@media(max-height:820px)_and_(min-width:640px)]:space-y-1.5">
+          {/* Short screens: 4 px between rows, so after a re-plan the strip and all 4 lifts fit in 720 px. */}
+          <div className="space-y-2 [@media(max-height:820px)_and_(min-width:640px)]:space-y-1">
             {plan.lifts.map((lift) => {
               const outage = activeOutage(plan, lift.id);
-              const jobs = placed.filter((j) => j.liftId === lift.id);
+              // In start-time order, so Tab walks each lift from morning to evening.
+              const jobs = placed.filter((j) => j.liftId === lift.id).sort((a, b) => toMin(a.start!) - toMin(b.start!));
+              const kind = LIFT_KIND[lift.kind] ?? lift.kind;
+              // One label for the row ("Lift 2, two-post lift, out of service until Thu 10 Dec: ..."),
+              // so a screen reader says which lift a job is on; the visible labels repeat it and are hidden.
+              const label = [
+                lift.name,
+                kind.toLowerCase(),
+                outage ? `out of service until ${shortDay(outage.untilDay)}: ${outage.reason}` : null,
+                jobs.length === 0 ? "no jobs" : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`,
+              ]
+                .filter(Boolean)
+                .join(", ");
               return (
-                <div key={lift.id} className="flex items-stretch">
-                  <div className="sticky left-0 z-20 flex w-20 shrink-0 flex-col justify-center bg-card pr-2 sm:w-28">
-                    <p className="text-sm font-medium">{lift.name}</p>
-                    <p className="text-xs leading-tight text-muted-foreground">{LIFT_KIND[lift.kind] ?? lift.kind}</p>
+                <div key={lift.id} role="group" aria-label={label} className="flex items-stretch">
+                  <div aria-hidden className="sticky left-0 z-20 flex w-20 shrink-0 flex-col justify-center bg-card pr-2 sm:w-28">
+                    <p className="text-sm font-semibold">{lift.name}</p>
+                    <p className="text-xs leading-tight text-foreground/70">{kind}</p>
                   </div>
                   <div
                     className={cn(
@@ -379,10 +416,10 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
                           className="absolute inset-0 rounded-lg text-destructive opacity-[0.12]"
                           style={{ backgroundImage: "repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 11px)" }}
                         />
-                        <p className="absolute inset-x-0 top-0 flex h-6 items-center gap-1.5 truncate rounded-t-lg border-b border-destructive/30 bg-destructive/10 px-2 text-xs font-medium text-destructive">
-                          <Ban className="size-3.5 shrink-0" />
+                        <p aria-hidden className="absolute inset-x-0 top-0 flex h-6 items-center gap-1.5 truncate rounded-t-lg border-b border-red-600/30 bg-red-100 px-2 text-xs font-semibold text-red-800 dark:bg-red-950/70 dark:text-red-300">
+                          <Ban className="size-3.5 shrink-0" aria-hidden />
                           Out of service until {shortDay(outage.untilDay)}
-                          <span className="truncate font-normal opacity-80">· {outage.reason}</span>
+                          <span className="truncate font-normal">· {outage.reason}</span>
                         </p>
                       </>
                     )}
@@ -402,13 +439,13 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
 
       {unplaced.length > 0 && (
         <div className="mt-4 border-t pt-3">
-          <p className="mb-2 text-xs font-medium text-muted-foreground">Not on a lift yet</p>
+          <p className="mb-2 text-xs font-medium text-foreground/70">Not on a lift yet</p>
           <ul className="flex flex-wrap gap-2">
             {unplaced.map((j) => (
               <li key={j.id} className="inline-flex items-center gap-1.5 rounded-md border bg-muted/40 px-2 py-1 text-xs">
                 <span className="font-medium">{j.vehicle}</span>
-                <span className="text-muted-foreground">· {j.work}</span>
-                {j.status === "waiting_parts" && <PackageOpen className="size-3 text-amber-600 dark:text-amber-400" />}
+                <span className="text-foreground/70">· {j.work}</span>
+                {j.status === "waiting_parts" && <PackageOpen className="size-3.5 text-amber-700 dark:text-amber-400" aria-label="Waiting for parts" />}
               </li>
             ))}
           </ul>
@@ -421,7 +458,7 @@ function Timeline({ plan, changes }: { plan: ViewPlan; changes: Map<string, "mov
 function Legend({ plan }: { plan: ViewPlan }) {
   if (!plan.mechanics.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t px-4 py-2 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t px-4 py-2 text-xs text-foreground/70">
       {plan.mechanics.map((m) => (
         <span key={m.id} className="inline-flex items-center gap-1.5">
           <span aria-hidden className={cn("size-2.5 rounded-full", mechanicAccent(plan, m.id))} />
@@ -429,7 +466,7 @@ function Legend({ plan }: { plan: ViewPlan }) {
         </span>
       ))}
       <span className="inline-flex items-center gap-1.5 sm:ml-auto">
-        <PackageOpen className="size-3.5 text-amber-600 dark:text-amber-400" /> Waiting for parts
+        <PackageOpen className="size-3.5 text-amber-700 dark:text-amber-400" aria-hidden /> Waiting for parts
       </span>
     </div>
   );

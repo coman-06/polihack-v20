@@ -32,7 +32,8 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
         className={cn(
           "board-job group @container absolute bottom-1.5 flex overflow-hidden rounded-md border bg-card text-left text-card-foreground shadow-xs",
           blocked ? "top-7.5" : "top-1.5",
-          "outline-none focus-visible:ring-3 focus-visible:ring-ring/60",
+          // The ring shows at once on focus (duration-0); the 700 ms fade is for the "moved" highlight.
+          "outline-none focus-visible:ring-3 focus-visible:ring-ring/70 focus-visible:duration-0",
           "transition-[box-shadow,background-color,border-color] duration-700 ease-out",
           "hover:z-10 hover:shadow-md",
           waiting && "border-dashed border-amber-500/70 dark:border-amber-400/60",
@@ -44,46 +45,46 @@ export function JobBlock({ job, plan, change, blocked }: Props) {
         style={{ left: `${left}%`, width: `${width}%` }}
       >
         {/* Short screens (h-16 rows): less padding and no gaps, so car, work and mechanic all fit unclipped. */}
-        <span className="flex min-w-0 flex-1 flex-col justify-center gap-px px-2 py-1 text-[11px] leading-[1.3] [@media(max-height:820px)_and_(min-width:640px)]:gap-0 [@media(max-height:820px)_and_(min-width:640px)]:py-0.5">
+        <span className="flex min-w-0 flex-1 flex-col justify-center gap-px px-2 py-1 text-xs leading-[1.3] [@media(max-height:820px)_and_(min-width:640px)]:gap-0 [@media(max-height:820px)_and_(min-width:640px)]:py-0.5">
           <span className="flex min-w-0 items-center gap-1">
-            <span className="truncate text-xs font-medium">{job.vehicle}</span>
+            <span className="truncate font-semibold">{job.vehicle}</span>
             {waiting && !stuck && !change && (
               // Short screens: no room for a fourth line, so the Parts badge sits after the car
               // and the work line stays. While the Moved/New badge shows, it gets the room.
               // The block's aria-label already says "waiting for parts".
-              <span className="hidden shrink-0 items-center rounded-sm bg-amber-100 p-px text-amber-900 dark:bg-amber-500/20 dark:text-amber-200 [@media(max-height:820px)_and_(min-width:640px)]:inline-flex">
+              <span className="hidden shrink-0 items-center rounded-sm bg-amber-100 p-0.5 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200 [@media(max-height:820px)_and_(min-width:640px)]:inline-flex">
                 <PackageOpen className="size-3" aria-hidden />
               </span>
             )}
             {change && (
-              <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-sm bg-amber-700 px-1 py-px text-[10px] font-semibold text-white dark:bg-amber-400 dark:text-amber-950">
-                {change === "moved" ? <ArrowRightLeft className="size-2.5" /> : <Sparkles className="size-2.5" />}
+              <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-sm bg-amber-700 px-1 text-xs leading-4 font-semibold text-white dark:bg-amber-400 dark:text-amber-950">
+                {change === "moved" ? <ArrowRightLeft className="size-3" aria-hidden /> : <Sparkles className="size-3" aria-hidden />}
                 <span className="hidden @[7.5rem]:inline">{change === "moved" ? "Moved" : "New"}</span>
               </span>
             )}
           </span>
-          <span className="truncate text-muted-foreground">{job.work}</span>
-          <span className="flex min-w-0 items-center gap-1 text-muted-foreground">
-            <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", mechanicAccent(plan, job.mechanicId))} />
+          <span className="truncate text-foreground/70">{job.work}</span>
+          <span className="flex min-w-0 items-center gap-1 text-foreground/70">
+            <span aria-hidden className={cn("size-2 shrink-0 rounded-full", mechanicAccent(plan, job.mechanicId))} />
             <span className="truncate">
               {mechanic?.name ?? "No mechanic"} · {job.customerName ?? job.customerRef}
             </span>
           </span>
           {stuck && (
-            // red-600, not bg-destructive: the dark theme's destructive is too light for white 10 px text.
-            <span className="mt-0.5 inline-flex w-fit max-w-full items-center gap-1 rounded-sm bg-red-600 px-1 py-px text-[10px] font-semibold text-white">
+            // red-700, not bg-destructive: the dark theme's destructive is too light for white text.
+            <span className="mt-0.5 inline-flex w-fit max-w-full items-center gap-1 rounded-sm bg-red-700 px-1 text-xs leading-4 font-semibold text-white">
               {/* Sized so no label truncates: icon only, then "New time" alone, then icon and the full label. */}
-              <CalendarX2 className="size-3 shrink-0 @[5rem]:hidden @[8rem]:inline" />
-              <span className="hidden truncate @[8rem]:inline">Needs a new time</span>
-              <span className="hidden truncate @[5rem]:inline @[8rem]:hidden">New time</span>
+              <CalendarX2 className="size-3 shrink-0 @[5rem]:hidden @[9.5rem]:inline" aria-hidden />
+              <span className="hidden truncate @[9.5rem]:inline">Needs a new time</span>
+              <span className="hidden truncate @[5rem]:inline @[9.5rem]:hidden">New time</span>
               <span className="sr-only @[5rem]:hidden">Needs a new time</span>
             </span>
           )}
           {waiting && !stuck && (
-            <span className="mt-0.5 inline-flex w-fit max-w-full items-center gap-1 rounded-sm bg-amber-100 px-1 py-px text-[10px] font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-200 [@media(max-height:820px)_and_(min-width:640px)]:hidden">
-              <PackageOpen className="size-3 shrink-0" />
-              <span className="hidden truncate @[7.5rem]:inline">Waiting for parts</span>
-              <span className="truncate @[7.5rem]:hidden">Parts</span>
+            <span className="mt-0.5 inline-flex w-fit max-w-full items-center gap-1 rounded-sm bg-amber-100 px-1 text-xs leading-4 font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-200 [@media(max-height:820px)_and_(min-width:640px)]:hidden">
+              <PackageOpen className="size-3 shrink-0" aria-hidden />
+              <span className="hidden truncate @[9.5rem]:inline">Waiting for parts</span>
+              <span className="truncate @[9.5rem]:hidden">Parts</span>
             </span>
           )}
         </span>

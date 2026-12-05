@@ -119,7 +119,7 @@ export function ReportProblem({
         }
       />
       {/* Above the chat sidebar (z 1200), which would otherwise cover the form. */}
-      <DialogContent className="z-[1300] max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
+      <DialogContent className="z-[1300] max-h-[calc(100dvh-2rem)] overflow-y-auto [--ring:oklch(0.269_0_0)] sm:max-w-md dark:[--ring:oklch(0.922_0_0)]">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Report a problem</DialogTitle>
@@ -129,7 +129,7 @@ export function ReportProblem({
           </DialogHeader>
 
           <fieldset className="grid gap-2">
-            <legend className="mb-2 text-xs font-medium text-muted-foreground">What happened?</legend>
+            <legend className="mb-2 text-xs font-medium text-foreground/70">What happened?</legend>
             <div className="grid gap-2 sm:grid-cols-3">
               {KINDS.map((k) => (
                 <label
@@ -150,7 +150,7 @@ export function ReportProblem({
                   <k.icon className={cn("mt-0.5 size-4 shrink-0", kind === k.id ? "text-primary" : "text-muted-foreground")} aria-hidden />
                   <span>
                     <span className="block text-sm leading-tight font-medium">{k.label}</span>
-                    <span className="block text-xs text-muted-foreground">{k.hint}</span>
+                    <span className="block text-xs text-foreground/70">{k.hint}</span>
                   </span>
                 </label>
               ))}
@@ -200,7 +200,7 @@ export function ReportProblem({
                 </Field>
                 {kind === "late" && (
                   <fieldset>
-                    <legend className="mb-1.5 text-xs font-medium text-muted-foreground">How late?</legend>
+                    <legend className="mb-1.5 text-xs font-medium text-foreground/70">How late?</legend>
                     <div className="flex flex-wrap gap-1.5">
                       {LATE_MINUTES.map((m) => (
                         <Button
@@ -223,7 +223,7 @@ export function ReportProblem({
 
           {message && (
             <div className="rounded-lg border border-dashed px-3 py-2 text-sm">
-              <p className="text-xs font-medium text-muted-foreground">The agent will get</p>
+              <p className="text-xs font-medium text-foreground/70">The agent will get</p>
               <p className="mt-0.5">&ldquo;{message}&rdquo;</p>
             </div>
           )}
@@ -245,7 +245,7 @@ export function ReportProblem({
 function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={htmlFor} className="text-xs font-medium text-muted-foreground">
+      <label htmlFor={htmlFor} className="text-xs font-medium text-foreground/70">
         {label}
       </label>
       {children}

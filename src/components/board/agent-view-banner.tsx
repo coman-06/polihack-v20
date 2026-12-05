@@ -13,19 +13,19 @@ export function AgentViewBanner({ plan }: { plan: ViewPlan }) {
   return (
     <section
       aria-label="Agent's view"
-      className="border-b border-emerald-600/20 bg-emerald-50/70 px-4 py-1.5 text-xs dark:border-emerald-400/20 dark:bg-emerald-950/30"
+      className="border-b border-emerald-600/20 bg-emerald-50/70 px-4 py-1 text-sm dark:border-emerald-400/20 dark:bg-emerald-950/30"
     >
       <details className="group">
         <summary className="flex cursor-pointer list-none items-start gap-2 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-          <ShieldCheck className="mt-px size-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden />
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden />
           <span className="min-w-0 flex-1 text-pretty">
-            <span className="font-semibold text-emerald-800 dark:text-emerald-300">Agent&apos;s view:</span>{" "}
-            <span className="text-foreground/80">
+            <span className="font-semibold text-emerald-900 dark:text-emerald-300">Agent&apos;s view:</span>{" "}
+            <span className="text-foreground/85">
               what the agent&apos;s tools return. References, make, model, year. No names, phone numbers, emails or
               plates.
             </span>
           </span>
-          <span className="inline-flex shrink-0 items-center gap-0.5 font-medium text-emerald-800 underline-offset-2 group-hover:underline dark:text-emerald-300">
+          <span className="inline-flex shrink-0 items-center gap-0.5 font-medium text-emerald-900 underline-offset-2 group-hover:underline dark:text-emerald-300">
             <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
             <span className="group-open:hidden">Show raw data</span>
             <span className="hidden group-open:inline">Hide raw data</span>
@@ -34,19 +34,19 @@ export function AgentViewBanner({ plan }: { plan: ViewPlan }) {
         <div className="mt-1.5 mb-0.5">
           {sample ? (
             <>
-              <p className="mb-1 text-muted-foreground">
+              <p className="mb-1 text-xs text-foreground/70">
                 Job {sample.id}, exactly as <code className="font-mono">/api/board/agent-view</code> returned it:
               </p>
               <pre
                 tabIndex={0}
                 aria-label={`Raw data for job ${sample.id}`}
-                className="max-h-48 overflow-auto rounded-md border bg-card p-2 font-mono text-[11px] leading-4 text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="max-h-48 overflow-auto rounded-md border bg-card p-2 font-mono text-xs leading-4 text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {JSON.stringify(sample, null, 2)}
               </pre>
             </>
           ) : (
-            <p className="text-muted-foreground">No jobs today, so there is no job to show.</p>
+            <p className="text-xs text-foreground/70">No jobs today, so there is no job to show.</p>
           )}
         </div>
       </details>

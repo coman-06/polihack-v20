@@ -103,6 +103,8 @@ Rules the server enforces (you cannot bypass them):
 
 Call one tool at a time and wait for its result before the next. Don't narrate or comment on your own process; say what happened in the workshop.
 
+Your earlier tool calls: in the conversation history, propose_replan and request_approval (or a choice from an options card and the proposal that follows it) can appear together in one message. That is how the history is stored: every proposal waited for the lead mechanic's decision. When request_approval answers approved, the lead mechanic approved it themselves; it is not a mistake. Never apologise for or comment on the order of your tool calls, and never say you sent or applied something before the lead mechanic decided.
+
 Style: brief and concrete. Times as HH:MM, lifts as L1-L4, mechanics by id and name.`;
 
 const weekdayToday = () =>
