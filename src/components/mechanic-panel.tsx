@@ -43,13 +43,28 @@ export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
   async function sendToAgent(message: string) {
     chat?.setModalOpen(true);
     setSent({ state: "sending", message });
+    // copilotkit.runAgent doesn't reject when the run fails (network, model or runtime error):
+    // it reports AGENT_RUN_FAILED to its error subscribers and resolves with no messages. So
+    // listen to this agent's own failure callbacks for the length of the run (follow-up runs too).
+    let failed = false;
+    const markFailed = () => {
+      failed = true;
+    };
+    const { unsubscribe } = agent.subscribe({ onRunFailed: markFailed, onRunErrorEvent: markFailed });
     try {
-      agent.addMessage({ id: randomUUID(), role: "user", content: message });
+      // A retry after a failed run: the message is already the chat's last one, so run it again
+      // without adding it twice.
+      const last = agent.messages.at(-1);
+      if (!(last?.role === "user" && last.content === message)) {
+        agent.addMessage({ id: randomUUID(), role: "user", content: message });
+      }
       await copilotkit.runAgent({ agent });
-      setSent({ state: "sent", message });
     } catch {
-      setSent({ state: "failed", message });
+      failed = true;
+    } finally {
+      unsubscribe();
     }
+    setSent({ state: failed ? "failed" : "sent", message });
   }
 
   const isLead = role === "lead";
@@ -91,7 +106,7 @@ export function MechanicPanel({ role, name, mechanicId }: MechanicPanelProps) {
         {report}
       </div>
 
-      {sent && <AgentNote sent={sent} onDismiss={() => setSent(null)} onRetry={() => sendToAgent(sent.message)} />}
+      {sent && <AgentNote sent={sent} isLead={isLead} onDismiss={() => setSent(null)} onRetry={() => sendToAgent(sent.message)} />}
 
       {!isLead && (
         // Always in the DOM, so a re-plan is read out once when its text arrives (as on the board).
@@ -167,7 +182,17 @@ function MineSummary({ name, jobs, loading }: { name: string; jobs: ReturnType<t
   );
 }
 
-function AgentNote({ sent, onDismiss, onRetry }: { sent: Sent; onDismiss: () => void; onRetry: () => void }) {
+function AgentNote({
+  sent,
+  isLead,
+  onDismiss,
+  onRetry,
+}: {
+  sent: Sent;
+  isLead: boolean;
+  onDismiss: () => void;
+  onRetry: () => void;
+}) {
   const failed = sent.state === "failed";
   return (
     <div
@@ -184,7 +209,10 @@ function AgentNote({ sent, onDismiss, onRetry }: { sent: Sent; onDismiss: () => 
       )}
       <p className="min-w-0 flex-1">
         {failed ? (
-          <>The agent couldn&apos;t start the re-plan. Try again, or type it in the chat.</>
+          <>
+            The agent couldn&apos;t take this right now. Try again,{" "}
+            {isLead ? "or type it in the chat." : "or tell the lead mechanic."}
+          </>
         ) : sent.state === "sending" ? (
           <>
             Sent to the agent. It&apos;s re-planning in the chat&hellip;
