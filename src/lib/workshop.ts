@@ -210,7 +210,11 @@ export async function logActivity(entry: {
   allowed: boolean;
   detail?: string;
 }) {
-  const { error } = await db().from("activity_log").insert(entry);
+  // Targets can come straight from a URL: a control character (J-101%00) made the insert fail
+  // and the row was lost, and a 3,000-character id was stored whole. `detail` keeps its length:
+  // briefs and parts reports are saved in it as JSON.
+  const row = { ...entry, target: entry.target?.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 80), detail: entry.detail?.replace(/\u0000/g, "") };
+  const { error } = await db().from("activity_log").insert(row);
   if (error) console.error("activity_log insert failed", error.message);
 }
 
@@ -316,15 +320,26 @@ export async function validatePlan(
   return [...new Set(problems)];
 }
 
-const PERSONAL_DATA = [
-  /(?:\+40|\b0)\s?7\d{2}[\s.-]?\d{3}[\s.-]?\d{3}\b/, // Romanian mobile numbers (not dates or times)
-  /[\w.+-]+@[\w-]+\.[\w.]+/, // emails
-  /\b[A-Z]{1,2}\s?\d{2,3}\s?[A-Z]{3}\b/, // Romanian plates
-];
+// Free text must not carry a phone number, an email or a number plate (it can reach an agent).
+// Mobiles and landlines with +40 / 0040 / 40 / 0 and any grouping; emails, also "(at)"; plates in
+// capitals with any separator, and in any case when they start with a real county code.
+// A name cannot be recognised by a pattern: see docs/capabilities.md.
+const PHONE = /(?:(?:\+|\b00)40[\s.()/-]{0,2}|(?<!\d)40(?=7\d{8}(?!\d))|(?<![\d.,])\(?0)[237](?:[\s.()/-]{0,2}\d){8}(?!\d)/;
+const EMAIL = /[^\s@]+\s*(?:@|\(at\)|\[at\])\s*[^\s@]+\.[a-z]{2,}/i;
+const PLATE_UPPER = /(?<![A-Za-z0-9])[A-Z]{1,2}[\s.-]{0,2}\d{2,3}[\s.-]{0,2}[A-Z]{3}(?![A-Za-z0-9])/;
+const COUNTY = "AB|AR|AG|BC|BH|BN|BT|BV|BR|BZ|CS|CL|CJ|CT|CV|DB|DJ|GL|GR|GJ|HR|HD|IL|IS|IF|MM|MH|MS|NT|OT|PH|SM|SJ|SB|SV|TR|TM|TL|VS|VL|VN|B";
+const PLATE_ANYCASE = new RegExp(String.raw`(?<![A-Za-z0-9])(?:${COUNTY})[\s.-]{0,2}\d{2,3}[\s.-]{0,2}[A-Z]{3}(?![A-Za-z0-9])`, "gi");
+const ENGLISH_IS = /^is\s+\d+\s+[a-z]{3}$/; // "is 30 min" is not an Iasi plate
+// A date with a time after it ("07.12.2026 08:00") must not read as a phone number.
+const DATES = /\b\d{1,2}[./-]\d{1,2}[./-]\d{4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}:\d{2}\b/g;
 
 /** Rejects free text that looks like it carries personal data. */
-export function containsPersonalData(text: string): boolean {
-  return PERSONAL_DATA.some((re) => re.test(text));
+export function containsPersonalData(input: string): boolean {
+  // Our own references (J-110, P-18) are not plates: "J-110 ABS" must pass.
+  const text = input.replace(DATES, " ").replace(/\b[JCPLMV]-\d+\b/g, " ");
+  if (PHONE.test(text) || EMAIL.test(text) || PLATE_UPPER.test(text)) return true;
+  for (const m of text.matchAll(PLATE_ANYCASE)) if (!ENGLISH_IS.test(m[0])) return true;
+  return false;
 }
 
 export async function createReplanProposal(input: {
@@ -335,7 +350,7 @@ export async function createReplanProposal(input: {
   const perm = check("agent", "job.replan");
   if (!perm.ok) return { ok: false, problems: [perm.reason] };
 
-  const texts = [input.summary, ...input.changes.map((c) => c.messageDraft ?? "")];
+  const texts = [input.summary, input.outage?.reason ?? "", ...input.changes.map((c) => c.messageDraft ?? "")];
   if (texts.some(containsPersonalData)) {
     await logActivity({ actor: "agent", action: "propose_replan", allowed: false, detail: "Rejected: text contained personal data" });
     return { ok: false, problems: ["Texts must not contain phone numbers, emails or plates. Use {{customer_name}} in messages."] };

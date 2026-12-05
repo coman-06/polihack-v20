@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ToolCallStatus, useHumanInTheLoop } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import { ArrowRight, Ban, Check, CheckCircle2, ChevronRight, ClipboardCheck, Loader2, MessageSquareText, RotateCw, TriangleAlert } from "lucide-react";
@@ -44,18 +44,38 @@ function ApprovalCard({
   const [attempt, setAttempt] = useState(0);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  /** The viewer isn't the lead mechanic (a mechanic reported the problem): they can't approve. */
+  const [needsLead, setNeedsLead] = useState(false);
+  const respondRef = useRef(respond);
+  useEffect(() => {
+    respondRef.current = respond;
+  });
+  const toldAgent = useRef(false);
 
   useEffect(() => {
     let alive = true;
     fetch(`/api/proposals/${proposalId}`)
       .then(async (r) => {
+        if (r.status === 403) {
+          // Answer the agent, so the chat doesn't wait forever on a card nobody here can use.
+          if (alive) setNeedsLead(true);
+          if (toldAgent.current) return null;
+          toldAgent.current = true;
+          await respondRef.current?.({
+            decision: "needs_lead_mechanic",
+            proposalId,
+            nextStep:
+              "Nothing changed. Tell the mechanic in one short sentence that only the lead mechanic can approve a new plan, and to ask the lead mechanic to report the problem from their own chat. Do not call apply_proposal.",
+          });
+          return null;
+        }
         if (!r.ok) throw new FriendlyError(r.status === 404 ? "This proposal no longer exists." : httpFailure(r.status));
         const body = await r.json().catch(() => null);
         if (!body || !Array.isArray(body.changes)) throw new FriendlyError("The workshop server sent an unreadable proposal.");
         return body as ProposalView;
       })
       .then((p) => {
-        if (!alive) return;
+        if (!alive || !p) return;
         setProposal(p);
         setLoadError(null);
       })
@@ -109,6 +129,17 @@ function ApprovalCard({
         : "Nothing changed. Ask the lead mechanic what to change.",
     });
   }
+
+  if (needsLead)
+    return (
+      <div role="status" className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
+        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
+        <p className="min-w-0 flex-1">
+          <span className="font-medium">Only the lead mechanic can approve a new plan.</span>{" "}
+          <span className="text-muted-foreground">Nothing has changed. Ask the lead mechanic to report the problem from their own chat.</span>
+        </p>
+      </div>
+    );
 
   if (loadError)
     return (

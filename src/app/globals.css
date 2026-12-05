@@ -152,3 +152,8 @@
     @apply font-sans;
   }
 }
+/* Options cards (A2UI): while the agent runs, a second pick would be refused, so the buttons wait. */
+html[data-agent-busy] .a2ui-surface button {
+  pointer-events: none;
+  opacity: 0.55;
+}

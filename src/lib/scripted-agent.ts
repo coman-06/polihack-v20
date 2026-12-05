@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { BuiltInAgent, type BuiltInAgentCustomFactoryConfig } from "@copilotkit/runtime/v2";
 import { suggestReplan, type ReplanSuggestion } from "./replan";
-import { agentDayPlan, applyProposal, createReplanProposal, today } from "./workshop";
+import { agentDayPlan, applyProposal, containsPersonalData, createReplanProposal, today } from "./workshop";
 
 // The demo's fallback when the model misbehaves or the API is down: a scripted
 // workshop agent with no AI model. It handles a job update ("J-107 is waiting for
@@ -97,7 +97,9 @@ export function parseOutage(message: string, from = today()): { liftId: string; 
     }
   }
   if (untilDay < from) untilDay = from;
-  const reason = message.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s/)[0].slice(0, 80) || "reported by staff";
+  const said = message.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s/)[0].slice(0, 80);
+  // The reason is shown on the board and read by the agent: never a phone number or a plate.
+  const reason = said && !containsPersonalData(said) ? said : "reported by staff";
   return { liftId: `L${lift[1]}`, untilDay, reason };
 }
 
