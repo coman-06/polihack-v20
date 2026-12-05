@@ -1,12 +1,40 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CircleAlert, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 type As = "demo_customer" | "lead" | "mechanic";
+
+// The three one-click accounts: the judges' fast path. One line each on what that role sees.
+const DEMO: { as: As; initial: string; title: string; who: string; sees: string; fallback: string }[] = [
+  {
+    as: "demo_customer",
+    initial: "D",
+    title: "Demo customer",
+    who: "Dorin",
+    sees: "The Assistant and My car: describes a problem, books a slot and follows his Ford Focus live.",
+    fallback: "/assistant",
+  },
+  {
+    as: "mechanic",
+    initial: "A",
+    title: "Mechanic",
+    who: "Andrei P.",
+    sees: "His own jobs on the workshop board: marks them started or done and reports a broken lift.",
+    fallback: "/workshop",
+  },
+  {
+    as: "lead",
+    initial: "I",
+    title: "Lead mechanic",
+    who: "Ioana M.",
+    sees: "The whole day with customers' names: approves every re-plan and holds the demo settings.",
+    fallback: "/workshop",
+  },
+];
 
 // The same limits /api/session checks, so the form says what's wrong before it asks the server.
 const FIELDS = [
@@ -24,6 +52,7 @@ type Errors = Partial<Record<Field, string>>;
 
 const MAX_YEAR = 2027;
 
+// Messages never repeat what was typed: it may be personal data.
 function validate(name: Field, raw: string): string | undefined {
   const v = raw.trim();
   switch (name) {
@@ -50,34 +79,35 @@ function Spinner() {
   return <Loader2 aria-hidden className="animate-spin" />;
 }
 
-function Group({ title, description, children, className }: { title: string; description: string; children: ReactNode; className?: string }) {
-  const id = `group-${title.toLowerCase().replace(/\s+/g, "-")}`;
+function Problem({ message, alertRef }: { message: string; alertRef?: React.Ref<HTMLDivElement> }) {
   return (
-    <section aria-labelledby={id} className={cn("flex flex-col gap-4", className)}>
-      <header className="flex flex-col gap-1">
-        <h2 id={id} className="text-lg font-semibold tracking-tight">
-          {title}
-        </h2>
-        <p className="text-sm text-pretty text-muted-foreground">{description}</p>
-      </header>
-      {children}
-    </section>
+    <div
+      ref={alertRef}
+      role="alert"
+      className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-red-800 dark:text-red-300"
+    >
+      <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <p className="text-pretty">
+        <span className="font-medium">We couldn&apos;t sign you in.</span> {message}
+      </p>
+    </div>
   );
 }
 
 export function SignInForm({ next }: { next: string }) {
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Which part failed, so the message sits next to the button that was pressed.
+  const [error, setError] = useState<{ where: "demo" | "form"; message: string } | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const formRef = useRef<HTMLFormElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
 
-  // The error sits above both groups: bring it into view, since the button pressed may be far below it.
   useEffect(() => {
     if (error) alertRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [error]);
 
   async function signIn(body: Record<string, unknown>, fallback: string) {
+    const where = body.as === "new_customer" ? "form" : "demo";
     setBusy(String(body.as));
     setError(null);
     let res: Response;
@@ -88,12 +118,20 @@ export function SignInForm({ next }: { next: string }) {
         body: JSON.stringify(body),
       });
     } catch {
-      setError("We couldn't reach the workshop. Check your connection and try again.");
+      setError({ where, message: "We couldn't reach the workshop. Check your connection and try again." });
       setBusy(null);
       return;
     }
     if (!res.ok) {
-      setError((await res.json().catch(() => ({}))).error ?? "Please try again in a moment.");
+      // The server's reasons are fixed sentences, never the typed details.
+      const reason = (await res.json().catch(() => ({}))).error;
+      setError({
+        where,
+        message:
+          typeof reason === "string" && reason
+            ? reason.replace(/\.?$/, ".")
+            : "Something went wrong on our side. Try again in a moment.",
+      });
       setBusy(null);
       return;
     }
@@ -134,162 +172,138 @@ export function SignInForm({ next }: { next: string }) {
     );
   }
 
-  const account = (as: As, initial: string, title: string, who: string, can: string, fallback: string) => (
-    // A container query, not a breakpoint: the staff column is narrow on wide screens.
-    <div className="@container rounded-xl border bg-card">
-      <div className="flex flex-col gap-4 p-4 sm:p-5 @md:flex-row @md:items-center">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
-          <span
-            aria-hidden
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold"
-          >
-            {initial}
-          </span>
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="font-medium">
-              {title} <span className="font-normal text-muted-foreground">· {who}</span>
-            </p>
-            <p className="text-sm text-pretty text-muted-foreground">{can}</p>
-          </div>
-        </div>
-        <Button
-          size="lg"
-          className="shrink-0 @md:self-center"
-          onClick={() => signIn({ as }, fallback)}
-          disabled={busy !== null}
-          aria-label={busy === as ? `Signing in as ${title}` : `Continue as ${title}`}
-        >
-          {busy === as ? (
-            <>
-              <Spinner />
-              Signing in…
-            </>
-          ) : (
-            <>
-              Continue
-              <ArrowRight aria-hidden data-icon="inline-end" />
-            </>
-          )}
-        </Button>
-      </div>
-    </div>
-  );
+  const badCount = Object.values(errors).filter(Boolean).length;
 
   return (
-    <div className="flex flex-col gap-8">
-      {error && (
-        <div
-          ref={alertRef}
-          role="alert"
-          className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-        >
-          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <p className="text-pretty">
-            <span className="font-medium">We couldn&apos;t sign you in.</span> {error}
+    <div className="flex flex-col gap-14">
+      {/* The fast path: one click, no typing. */}
+      <section aria-labelledby="demo-title" className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 id="demo-title" className="text-lg font-semibold tracking-tight">
+            Demo accounts: one click, no typing
+          </h2>
+          <p className="text-sm text-pretty text-muted-foreground">
+            Pick who you want to be. All three share one fictional workshop, so a change one makes, the others see.
           </p>
-        </div>
-      )}
+        </header>
 
-      <div className="grid gap-12 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
-        <Group title="Customers" description="Describe your car's problem, book a slot and follow your car.">
-          {account(
-            "demo_customer",
-            "D",
-            "Demo customer",
-            "Dorin",
-            "Owns a Ford Focus. Describes a problem, books a slot and sees it on My car.",
-            "/assistant",
-          )}
+        {error?.where === "demo" && <Problem message={error.message} alertRef={alertRef} />}
 
-          <div className="flex flex-col gap-5 rounded-xl border bg-card p-4 sm:p-5">
-            <div className="flex flex-col gap-1">
-              <h3 className="font-medium">Create an account</h3>
-              <p className="flex items-start gap-2 text-sm text-pretty text-muted-foreground">
-                <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                Demo accounts. All data is fictional. The AI assistant never sees your name, phone,
-                email or plate.
-              </p>
-            </div>
-
-            <form ref={formRef} noValidate onSubmit={onSubmit}>
-              <fieldset disabled={busy !== null} className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
-                <legend className="sr-only">Your details and your car</legend>
-                {FIELDS.map((field) => {
-                  const id = `signup-${field.name}`;
-                  const msg = errors[field.name];
-                  return (
-                    <div key={field.name} className={cn("flex flex-col gap-1.5", field.wide && "sm:col-span-2")}>
-                      <label htmlFor={id} className="text-sm font-medium">
-                        {field.label}
-                      </label>
-                      <Input
-                        id={id}
-                        name={field.name}
-                        type={"type" in field ? field.type : "text"}
-                        inputMode={"inputMode" in field ? field.inputMode : undefined}
-                        autoComplete={"autoComplete" in field ? field.autoComplete : "off"}
-                        placeholder={field.placeholder}
-                        min={field.name === "year" ? 1980 : undefined}
-                        max={field.name === "year" ? MAX_YEAR : undefined}
-                        required
-                        aria-invalid={msg ? true : undefined}
-                        aria-describedby={msg ? `${id}-error` : undefined}
-                        onBlur={(e) => {
-                          if (e.currentTarget.value !== "" || errors[field.name]) checkField(field.name, e.currentTarget.value);
-                        }}
-                        onChange={(e) => {
-                          if (errors[field.name]) checkField(field.name, e.currentTarget.value);
-                        }}
-                        className="h-10"
-                      />
-                      {msg && (
-                        <p id={`${id}-error`} className="text-xs text-destructive">
-                          {msg}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-                <div className="pt-1 sm:col-span-2">
-                  <Button type="submit" size="lg" className="w-full sm:w-auto">
-                    {busy === "new_customer" ? (
-                      <>
-                        <Spinner />
-                        Creating your account…
-                      </>
-                    ) : (
-                      "Create account and continue"
-                    )}
-                  </Button>
+        <ul className="grid gap-3 md:grid-cols-3">
+          {DEMO.map((d) => (
+            <li key={d.as} className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <span
+                  aria-hidden
+                  className="grid size-10 shrink-0 place-items-center rounded-full bg-foreground text-sm font-semibold text-background"
+                >
+                  {d.initial}
+                </span>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <p className="font-medium">
+                    {d.title} <span className="font-normal text-muted-foreground">· {d.who}</span>
+                  </p>
+                  <p className="text-sm text-pretty text-muted-foreground">{d.sees}</p>
                 </div>
-              </fieldset>
-            </form>
-          </div>
-        </Group>
+              </div>
+              <Button
+                size="lg"
+                className="mt-auto h-11 w-full gap-2 sm:h-10"
+                onClick={() => signIn({ as: d.as }, d.fallback)}
+                disabled={busy !== null}
+                aria-label={busy === d.as ? `Signing in as ${d.title}` : `Continue as ${d.title}, ${d.who}`}
+              >
+                {busy === d.as ? (
+                  <>
+                    <Spinner />
+                    Signing in…
+                  </>
+                ) : (
+                  <>
+                    Continue as {d.who}
+                    <ArrowRight aria-hidden data-icon="inline-end" />
+                  </>
+                )}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-        <Group
-          title="Workshop staff"
-          description="Run the day on the workshop board, with the agent's help."
-          className="lg:pt-0"
-        >
-          {account(
-            "mechanic",
-            "A",
-            "Mechanic",
-            "Andrei P.",
-            "Sees his own jobs, marks them started or done, and reports disruptions like a broken lift.",
-            "/workshop",
-          )}
-          {account(
-            "lead",
-            "I",
-            "Lead mechanic",
-            "Ioana M.",
-            "Sees the whole day, including customers' names, and approves or rejects every re-plan.",
-            "/workshop",
-          )}
-        </Group>
-      </div>
+      {/* New customers: the slower path, below. */}
+      <section aria-labelledby="signup-title" className="flex max-w-2xl flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 id="signup-title" className="text-lg font-semibold tracking-tight">
+            New customer? Create an account
+          </h2>
+          <p className="flex items-start gap-2 text-sm text-pretty text-muted-foreground">
+            <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+            Use made-up details: this is a demo. The AI assistant never sees your name, phone, email or plate.
+          </p>
+        </header>
+
+        <form ref={formRef} noValidate onSubmit={onSubmit} className="rounded-xl border bg-card p-4 sm:p-5">
+          <fieldset disabled={busy !== null} className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
+            <legend className="sr-only">Your details and your car</legend>
+            {FIELDS.map((field) => {
+              const id = `signup-${field.name}`;
+              const msg = errors[field.name];
+              return (
+                <div key={field.name} className={cn("flex flex-col gap-1.5", field.wide && "sm:col-span-2")}>
+                  <label htmlFor={id} className="text-sm font-medium">
+                    {field.label}
+                  </label>
+                  <Input
+                    id={id}
+                    name={field.name}
+                    type={"type" in field ? field.type : "text"}
+                    inputMode={"inputMode" in field ? field.inputMode : undefined}
+                    autoComplete={"autoComplete" in field ? field.autoComplete : "off"}
+                    placeholder={field.placeholder}
+                    min={field.name === "year" ? 1980 : undefined}
+                    max={field.name === "year" ? MAX_YEAR : undefined}
+                    required
+                    aria-invalid={msg ? true : undefined}
+                    aria-describedby={msg ? `${id}-error` : undefined}
+                    onBlur={(e) => {
+                      if (e.currentTarget.value !== "" || errors[field.name]) checkField(field.name, e.currentTarget.value);
+                    }}
+                    onChange={(e) => {
+                      if (errors[field.name]) checkField(field.name, e.currentTarget.value);
+                    }}
+                    className="h-11 sm:h-10"
+                  />
+                  {msg && (
+                    <p id={`${id}-error`} className="flex items-start gap-1.5 text-sm text-red-700 dark:text-red-300">
+                      <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                      {msg}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+
+            <div className="flex flex-col gap-3 pt-1 sm:col-span-2">
+              {error?.where === "form" && <Problem message={error.message} alertRef={alertRef} />}
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                <Button type="submit" size="lg" className="h-11 w-full gap-2 sm:h-10 sm:w-auto">
+                  {busy === "new_customer" ? (
+                    <>
+                      <Spinner />
+                      Creating your account…
+                    </>
+                  ) : (
+                    "Create account and continue"
+                  )}
+                </Button>
+                <p aria-live="polite" className="text-sm text-muted-foreground">
+                  {badCount > 0 ? `${badCount === 1 ? "One field needs" : `${badCount} fields need`} a fix.` : null}
+                </p>
+              </div>
+            </div>
+          </fieldset>
+        </form>
+      </section>
     </div>
   );
 }

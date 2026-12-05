@@ -22,6 +22,11 @@ export default async function SignInPage({
           Book a repair and follow your car as a customer, or run the workshop&apos;s day as staff.
         </p>
       </header>
+      {target && (
+        <p role="status" className="-mt-4 max-w-2xl rounded-lg border bg-muted/50 px-4 py-3 text-sm text-pretty">
+          Sign in to open that page. You&apos;ll go straight there afterwards.
+        </p>
+      )}
       <SignInForm next={target} />
     </main>
   );

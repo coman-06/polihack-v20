@@ -13,9 +13,19 @@ const POLL_MS = 5000;
 const SAME_CHANGE_MS = 12_000;
 const IS_DEV = process.env.NODE_ENV === "development";
 
-export type JobStatus = "scheduled" | "in_progress" | "done";
+export type JobStatus = "scheduled" | "in_progress" | "waiting_parts" | "done";
 
-/** The one step back a mechanic can take (the server allows scheduled <-> in_progress <-> done). */
+/** The longest part name the server takes with "waiting for parts", and the longest customer update. */
+export const PART_MAX = 80;
+export const NOTE_MAX = 200;
+
+/** True while My jobs shows the sample day (development without a server): nothing is sent then. */
+const sampleMode = { on: false };
+
+/**
+ * The one step back a mechanic can take for a Start or a Done pressed by mistake
+ * (the server allows scheduled <-> in_progress <-> done; waiting for parts has Resume).
+ */
 export const STEP_BACK: Partial<Record<string, { to: JobStatus; label: string }>> = {
   in_progress: { to: "scheduled", label: "Not started yet" },
   done: { to: "in_progress", label: "Not done yet" },
@@ -125,6 +135,7 @@ export function useMyJobs(role: "lead" | "mechanic", mechanicId?: string) {
         if (!alive) return;
         if (IS_DEV && !hasPlan.current) {
           sampleRef.current = true;
+          sampleMode.on = true;
           hasPlan.current = true;
           setSample(true);
           setPlan(await loadSample(mechanicId, role));
@@ -152,9 +163,12 @@ export function useMyJobs(role: "lead" | "mechanic", mechanicId?: string) {
     changeBase.current = null;
   }, []);
 
-  /** Calls the status API. Resolves to the server's refusal message, or null when it worked. */
+  /**
+   * Calls the status API. With "waiting_parts", `note` names the part (optional, up to 80 characters);
+   * the customer sees it in their timeline. Resolves to the server's refusal message, or null when it worked.
+   */
   const setStatus = useCallback(
-    async (jobId: string, status: JobStatus): Promise<string | null> => {
+    async (jobId: string, status: JobStatus, note?: string): Promise<string | null> => {
       const apply = () =>
         setPlan((p) => (p ? { ...p, jobs: p.jobs.map((j) => (j.id === jobId ? { ...j, status } : j)) } : p));
       if (sampleRef.current) {
@@ -165,7 +179,7 @@ export function useMyJobs(role: "lead" | "mechanic", mechanicId?: string) {
         const r = await fetch(`/api/jobs/${encodeURIComponent(jobId)}/status`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status }),
+          body: JSON.stringify(note?.trim() ? { status, note: note.trim() } : { status }),
         });
         if (r.status === 401) return "You've been signed out, so nothing changed. Sign in again.";
         // A 5xx is a server fault: say so plainly. Below that, the server's own refusal
@@ -185,4 +199,27 @@ export function useMyJobs(role: "lead" | "mechanic", mechanicId?: string) {
 
   const jobs = plan ? [...plan.jobs].sort(byStart) : [];
   return { plan, jobs, error, signedOut, staleSince, sample, retry, setStatus, changes, dismissChanges };
+}
+
+/**
+ * The job's mechanic (or the lead) sends the customer a short update about their car (up to 200
+ * characters). It shows in the customer's timeline on My car. Resolves to a refusal message, or null.
+ */
+export async function sendJobNote(jobId: string, text: string): Promise<string | null> {
+  if (sampleMode.on) return null;
+  try {
+    const r = await fetch(`/api/jobs/${encodeURIComponent(jobId)}/note`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    if (r.status === 401) return "You've been signed out, so nothing was sent. Sign in again.";
+    if (r.status >= 500) return "The workshop server couldn't send this, so nothing was sent. Try again.";
+    if (r.ok) return null;
+    // The server's refusals (too long, personal data, not your job) are written for people.
+    const body = await r.json().catch(() => null);
+    return typeof body?.error === "string" ? body.error : `${httpFailure(r.status)} Nothing was sent.`;
+  } catch {
+    return `${OFFLINE} Nothing was sent; try again.`;
+  }
 }

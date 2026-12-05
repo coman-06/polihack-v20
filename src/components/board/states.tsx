@@ -1,6 +1,7 @@
 import { LogIn, RotateCw, TriangleAlert } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 /** Where a signed-out board sends staff: sign in, then back to the board. */
 export const SIGN_IN_HREF = "/sign-in?next=/workshop";
@@ -52,7 +53,7 @@ export function BoardError({ message, onRetry }: { message: string; onRetry: () 
         {/* `message` is already a friendly sentence (see failures.ts), never the server's raw text. */}
         <p className="mt-1 text-sm text-muted-foreground">{message} Try again in a moment.</p>
       </div>
-      <Button variant="outline" size="sm" onClick={onRetry}>
+      <Button variant="outline" size="sm" onClick={onRetry} className="max-sm:h-11 max-sm:px-4">
         <RotateCw data-icon="inline-start" />
         Try again
       </Button>
@@ -69,7 +70,7 @@ export function BoardSignedOut() {
         <p className="font-medium">You&apos;ve been signed out</p>
         <p className="mt-1 text-sm text-muted-foreground">The board is for workshop staff. Sign in again to see today&apos;s plan.</p>
       </div>
-      <a href={SIGN_IN_HREF} className={buttonVariants({ variant: "outline", size: "sm" })}>
+      <a href={SIGN_IN_HREF} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "max-sm:h-11 max-sm:px-4")}>
         Sign in
       </a>
     </div>
@@ -112,17 +113,17 @@ export function BoardDayError({
       </div>
       <div className="flex flex-wrap justify-center gap-2">
         {signedOut ? (
-          <a href={SIGN_IN_HREF} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <a href={SIGN_IN_HREF} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "max-sm:h-11 max-sm:px-4")}>
             Sign in
           </a>
         ) : (
-          <Button variant="outline" size="sm" onClick={onRetry}>
+          <Button variant="outline" size="sm" onClick={onRetry} className="max-sm:h-11 max-sm:px-4">
             <RotateCw data-icon="inline-start" />
             Try again
           </Button>
         )}
         {onToday && (
-          <Button variant="ghost" size="sm" onClick={onToday}>
+          <Button variant="ghost" size="sm" onClick={onToday} className="max-sm:h-11 max-sm:px-4">
             Back to today
           </Button>
         )}

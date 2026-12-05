@@ -1,13 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowRightLeft, CalendarX2, Check, Clock, Loader2, PackageOpen, Play, Sparkles, Undo2, Wrench } from "lucide-react";
+import {
+  ArrowRightLeft,
+  CalendarX2,
+  Check,
+  ChevronDown,
+  Clock,
+  Lightbulb,
+  Loader2,
+  MessageSquareText,
+  PackageOpen,
+  PackageSearch,
+  Play,
+  Send,
+  Sparkles,
+  Undo2,
+  Wrench,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { statusLabel, type BoardJob } from "@/components/board/model";
-import { STEP_BACK, type JobStatus } from "./use-my-jobs";
+import { JobBriefBlock, isDiagnostic } from "./job-brief";
+import { NOTE_MAX, PART_MAX, STEP_BACK, sendJobNote, type JobStatus } from "./use-my-jobs";
 
 const STATUS_TONE: Record<string, string> = {
   scheduled: "bg-muted text-muted-foreground",
@@ -16,7 +35,9 @@ const STATUS_TONE: Record<string, string> = {
   done: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
 };
 
-/** A mechanic's jobs for today, in start-time order, with Start and Done. */
+type OnStatus = (jobId: string, status: JobStatus, note?: string) => Promise<string | null>;
+
+/** A mechanic's jobs for today, in start-time order, with Start, Done, Waiting for parts and customer updates. */
 export function MyJobsList({
   jobs,
   onStatus,
@@ -25,7 +46,7 @@ export function MyJobsList({
   stuckIds,
 }: {
   jobs: BoardJob[];
-  onStatus: (jobId: string, status: JobStatus) => Promise<string | null>;
+  onStatus: OnStatus;
   /** Moved by the last re-plan: marked "Moved" while its notice shows. */
   movedIds?: Set<string>;
   /** Came from another mechanic in the last re-plan: marked "New" while its notice shows. */
@@ -60,6 +81,21 @@ export function MyJobsList({
   );
 }
 
+/**
+ * The list scrolls (256 px high), so a form, its error sentence or the suggestions could open
+ * below its fold: bring them into view when they appear.
+ */
+function useInView<T extends HTMLElement>(trigger: unknown) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "nearest" });
+  }, [trigger]);
+  return ref;
+}
+
+/** The small actions under a job: compact on desktop, thumb-sized on phones. */
+const SUB_ACTION = "h-6 px-2 text-xs text-foreground/75 max-sm:h-11 max-sm:px-3 max-sm:text-sm";
+
 function JobRow({
   job,
   onStatus,
@@ -68,7 +104,7 @@ function JobRow({
   stuck,
 }: {
   job: BoardJob;
-  onStatus: (jobId: string, status: JobStatus) => Promise<string | null>;
+  onStatus: OnStatus;
   moved?: boolean;
   isNew?: boolean;
   stuck?: boolean;
@@ -80,11 +116,21 @@ function JobRow({
       ? { next: "in_progress", label: "Start", icon: Play }
       : job.status === "in_progress"
         ? { next: "done", label: "Done", icon: Check }
-        : null;
+        : job.status === "waiting_parts"
+          ? { next: "in_progress", label: "Resume", icon: Play }
+          : null;
 
   // One step back, for a Start or a Done pressed by mistake.
   const back = STEP_BACK[job.status];
   const [stepping, setStepping] = useState(false);
+
+  /** One small form open at a time under the job: which part, or a word for the customer. */
+  const [panel, setPanel] = useState<null | "parts" | "note">(null);
+  const [briefOpen, setBriefOpen] = useState(false);
+  const briefRef = useInView<HTMLDivElement>(briefOpen);
+  const ids = useId();
+  const active = job.status !== "done";
+  const diagnostic = isDiagnostic(job.work);
 
   async function run() {
     if (!action) return;
@@ -93,6 +139,7 @@ function JobRow({
     const reason = await onStatus(job.id, action.next);
     setPending(false);
     setRefusal(reason);
+    if (!reason && action.label === "Resume") toast.success(`${job.id}: back at work`, { description: `${job.vehicle}: the part is in.` });
   }
 
   async function stepBack() {
@@ -105,6 +152,8 @@ function JobRow({
     if (reason) toast.error(`${job.id} didn't change`, { description: reason });
     else toast.success(`${job.id}: ${back.label.toLowerCase()}`, { description: `${job.vehicle} is back to ${statusLabel(back.to)}.` });
   }
+
+  const toggle = (p: "parts" | "note") => setPanel((cur) => (cur === p ? null : p));
 
   const Icon = action?.icon;
   const busy = pending || stepping;
@@ -128,7 +177,9 @@ function JobRow({
           </p>
           <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
             <Wrench className="size-3 shrink-0" aria-hidden />
-            <span className="truncate">{job.work}</span>
+            <span className="truncate" title={job.work}>
+              {job.work}
+            </span>
           </p>
         </div>
         <span
@@ -194,12 +245,206 @@ function JobRow({
           )}
         </div>
       </div>
+
       {refusal && (
         <p role="alert" className="mt-1.5 text-xs text-destructive @xl:pl-32">
           {refusal}
         </p>
       )}
+
+      {(active || diagnostic) && (
+        <div className="mt-0.5 -ml-2 flex flex-wrap items-center gap-x-1 @xl:ml-30">
+          {job.status === "in_progress" && (
+            <Button
+              size="xs"
+              variant="ghost"
+              className={cn(SUB_ACTION, panel === "parts" && "bg-muted text-foreground")}
+              aria-expanded={panel === "parts"}
+              aria-controls={`${ids}-parts`}
+              onClick={() => toggle("parts")}
+              disabled={busy}
+            >
+              <PackageSearch data-icon="inline-start" aria-hidden />
+              Waiting for parts
+            </Button>
+          )}
+          {active && (
+            <Button
+              size="xs"
+              variant="ghost"
+              className={cn(SUB_ACTION, panel === "note" && "bg-muted text-foreground")}
+              aria-expanded={panel === "note"}
+              aria-controls={`${ids}-note`}
+              onClick={() => toggle("note")}
+            >
+              <MessageSquareText data-icon="inline-start" aria-hidden />
+              Update the customer
+            </Button>
+          )}
+          {diagnostic && (
+            <Button
+              size="xs"
+              variant="ghost"
+              className={cn(SUB_ACTION, briefOpen && "bg-muted text-foreground")}
+              aria-expanded={briefOpen}
+              aria-controls={`${ids}-brief`}
+              onClick={() => setBriefOpen((o) => !o)}
+            >
+              <Lightbulb data-icon="inline-start" aria-hidden />
+              Agent&apos;s suggestions
+              <ChevronDown
+                data-icon="inline-end"
+                aria-hidden
+                className={cn("transition-transform motion-reduce:transition-none", briefOpen && "rotate-180")}
+              />
+            </Button>
+          )}
+        </div>
+      )}
+
+      {panel === "parts" && job.status === "in_progress" && (
+        <PartsForm id={`${ids}-parts`} job={job} onStatus={onStatus} onClose={() => setPanel(null)} />
+      )}
+      {panel === "note" && active && <NoteForm id={`${ids}-note`} job={job} onClose={() => setPanel(null)} />}
+      {diagnostic && briefOpen && (
+        <div ref={briefRef} id={`${ids}-brief`} className="mt-2 rounded-lg border bg-muted/30 px-3 py-2.5 @xl:ml-32">
+          <JobBriefBlock jobId={job.id} />
+        </div>
+      )}
     </li>
+  );
+}
+
+/** "Waiting for parts": which part, optional. The customer sees it in their timeline. */
+function PartsForm({ id, job, onStatus, onClose }: { id: string; job: BoardJob; onStatus: OnStatus; onClose: () => void }) {
+  const [part, setPart] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ref = useInView<HTMLFormElement>(error);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    const name = part.trim();
+    const reason = await onStatus(job.id, "waiting_parts", name || undefined);
+    setSaving(false);
+    if (reason) return setError(reason);
+    toast.success(`${job.id}: waiting for parts`, {
+      description: name ? `Waiting for: ${name}. The customer sees it on My car.` : "The customer sees it on My car.",
+    });
+    onClose();
+  }
+
+  return (
+    <form ref={ref} id={id} onSubmit={submit} className="mt-2 space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5 @xl:ml-32">
+      <label htmlFor={`${id}-input`} className="block text-xs font-medium">
+        Which part are you waiting for? <span className="font-normal text-foreground/70">(optional)</span>
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <Input
+          id={`${id}-input`}
+          value={part}
+          onChange={(e) => setPart(e.target.value)}
+          maxLength={PART_MAX}
+          placeholder="e.g. front shock absorber"
+          autoComplete="off"
+          autoFocus
+          disabled={saving}
+          aria-invalid={!!error || undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className="min-w-0 flex-1 basis-48 max-sm:h-11"
+        />
+        <div className="flex gap-2">
+          <Button type="submit" size="sm" disabled={saving} className="max-sm:h-11 max-sm:px-4">
+            {saving ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <PackageSearch data-icon="inline-start" />}
+            {saving ? "Saving" : "Mark waiting"}
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={onClose} disabled={saving} className="max-sm:h-11 max-sm:px-4">
+            Cancel
+          </Button>
+        </div>
+      </div>
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** A short word for the customer about their car. It shows in their timeline on My car. */
+function NoteForm({ id, job, onClose }: { id: string; job: BoardJob; onClose: () => void }) {
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ref = useInView<HTMLFormElement>(error);
+  const left = NOTE_MAX - text.length;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const msg = text.trim();
+    if (!msg) return;
+    setSending(true);
+    setError(null);
+    const reason = await sendJobNote(job.id, msg);
+    setSending(false);
+    if (reason) return setError(reason);
+    toast.success("Sent to the customer", { description: `${job.id} · ${job.vehicle}. It shows in their timeline.` });
+    onClose();
+  }
+
+  return (
+    <form ref={ref} id={id} onSubmit={submit} className="mt-2 space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5 @xl:ml-32">
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor={`${id}-text`} className="text-xs font-medium">
+          Update for the customer
+        </label>
+        <span
+          id={`${id}-count`}
+          aria-live="polite"
+          className={cn("text-xs tabular-nums", left <= 20 ? "font-medium text-amber-800 dark:text-amber-300" : "text-foreground/70")}
+        >
+          {text.length}/{NOTE_MAX}
+        </span>
+      </div>
+      <Textarea
+        id={`${id}-text`}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        maxLength={NOTE_MAX}
+        rows={2}
+        placeholder="e.g. The new pads are on; we're testing the brakes now."
+        autoFocus
+        disabled={sending}
+        aria-invalid={!!error || undefined}
+        aria-describedby={`${id}-help ${id}-count${error ? ` ${id}-error` : ""}`}
+        className="min-h-14 resize-none bg-background"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit();
+        }}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p id={`${id}-help`} className="text-xs text-foreground/70">
+          They see it on My car. No names or phone numbers.
+        </p>
+        <div className="flex gap-2">
+          <Button type="button" size="sm" variant="ghost" onClick={onClose} disabled={sending} className="max-sm:h-11 max-sm:px-4">
+            Cancel
+          </Button>
+          <Button type="submit" size="sm" disabled={sending || !text.trim()} className="max-sm:h-11 max-sm:px-4">
+            {sending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Send data-icon="inline-start" />}
+            {sending ? "Sending" : "Send"}
+          </Button>
+        </div>
+      </div>
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
 
