@@ -4,9 +4,9 @@ Issue #5. The 5-minute pitch is on Sunday at 17:30, followed by 2 minutes of que
 
 Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `docs/research.md` (issue #4), [`docs/market.md`](market.md), [`docs/validation.md`](validation.md), [`docs/triage-eval.md`](triage-eval.md) and the code on `main` (`src/lib/capabilities.ts`, `src/lib/agent.ts`, `src/components/a2ui-catalog.tsx`, `src/components/approval-card.tsx`).
 
-**The deck supersedes the slide list below:** [`pitch-deck.md`](pitch-deck.md) has 13 slides, including slide 11 on the competition ("Others answer the phone. We run the day."). The arguments and the questions here still hold. Since #95, slides 3 and 6 also carry our one-line framing: **"Claude Code, but for the auto workshop"**, an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo.
+**The deck supersedes the slide list below:** [`pitch-deck.md`](pitch-deck.md) has 15 slides (13, plus 2b and 9b from #169), including slide 11 on the competition ("Others answer the phone. We run the day."). The arguments and the questions here still hold. Since #95, slides 3 and 6 also carry our one-line framing: **"Claude Code, but for the auto workshop"**, an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo.
 
-**Timing:** 11 slides in 4:50, which leaves 10 seconds of slack. Seconds per slide are in each slide's heading; slide 5, the re-plan, gets the most.
+**Timing:** 11 slides in 4:50, which leaves 10 seconds of slack. Seconds per slide are in each slide's heading; slide 5, the re-plan, gets the most. Slides 2b and 9b below are deck slides, not counted here; the deck's timing (15 slides, 4:55) is in [pitch-deck.md](pitch-deck.md).
 
 ## Judging weights, and where we earn them
 
@@ -23,7 +23,7 @@ Slides 2 and 4 serve two criteria each; the extra seconds in brackets are part o
 
 Validation and market each get a full slide, sized to their weight. Don't cut slides 9 and 10 to save time; cut words from slides 3 and 7 instead. The deck's slides 2b (jobs to be done) and 9b (opportunity solution tree), added in #169, serve pitch and validation; they are in [`pitch-deck.md`](pitch-deck.md) and below.
 
-**The three checks, in one line:** desirability is the interviews (_to fill_, [`validation.md`](validation.md) §3.4); feasibility is the live demo and the eval (28/30 routed right, 0 diagnoses, [`triage-eval.md`](triage-eval.md)); viability is the pricing, 249, 499 or 899 RON a month with the AI at about 2% of it ([`market.md`](market.md) §3).
+**The three checks, in one line:** desirability is the interviews (_to fill_, [`validation.md`](validation.md) §3.4); feasibility is the live demo and the eval (28/30 routed right, 0 diagnoses, [`triage-eval.md`](triage-eval.md)); viability is the pricing, 249, 499 or 899 RON a month, with the AI on Haiku at about 2% of the 499 RON core price ([`market.md`](market.md) §3).
 
 ## The four mandatory requirements, and where they appear
 
@@ -65,7 +65,7 @@ Validation and market each get a full slide, sized to their weight. Don't cut sl
 
 ### 2b. Jobs to be done (10 s, deck slide 2b)
 
-**Headline:** Four people, four jobs, in their own words, each with the evidence we have.
+**Headline:** Four people, four jobs as we frame them, each with the evidence we have; the interviews check the framing.
 
 - **Driver with a vague symptom:** "Help me get my car looked at without being guessed at or overcharged." Evidence: the judges' feedback, an AI can misdiagnose from a description ([`validation.md`](validation.md) §2.1); drivers: _to fill_ (survey Q4).
 - **Driver with a known job:** "I need a price and a slot before I drive in." Evidence: BMW Group Romania's network, 65+ online bookings a day, dealer data ([`validation.md`](validation.md) §2.2).
@@ -157,7 +157,7 @@ Four columns, one number each (built from [`validation.md`](validation.md) secti
 - **Failsafe test (done):** 30 labelled messages through the live front desk on Claude Haiku 5.5: **28/30 routed correctly, 4/4 safety cases and 4/4 traps sent to a mechanic, 0 diagnoses.** Both misses were safe: the customer named a car that isn't on their account, and the agent asked which car before booking.
 - Bottom line: one quote from a workshop owner, with consent, attributed by role only.
 
-**Speaker note (until the interviews are in, use only the failsafe sentence):** "We didn't just ask whether people like the idea: workshop owners told us how many minutes the phone costs them, and we tested the rule you gave us on thirty real messages; it never sent a safety case to a booking."
+**Speaker note:** "We tested the rule you gave us on thirty labelled messages through the live site: it never sent a safety case to a booking." After the interviews, add only what validation.md §3.4 records: _to fill: "N workshop owners told us the phone costs them X minutes a day."_
 
 **Covers:** Validation.
 
@@ -166,7 +166,7 @@ Four columns, one number each (built from [`validation.md`](validation.md) secti
 **Headline:** One outcome, four bets, each with its riskiest assumption and its test.
 
 - **Outcome:** bookings and job updates handled without a front-desk advisor.
-- **Opportunities:** missed calls; customers phoning to ask "is my car ready?"; a broken lift wrecks the day; risky guesses about faults.
+- **Opportunities:** missed calls; customers phoning to ask "is my car ready?"; a broken lift wrecks the day; risky guesses about faults; finding the cheapest or closest second-hand part (the judges' suggestion, Fri Dec 4).
 - **Solutions, with the riskiest assumption and its test:**
   - The triage agent with the diagnostic redirect: "it never diagnoses and sends every risky problem to a mechanic". **Tested:** the 30-message eval, 28/30 routed right, 0 diagnoses, 0 dangerous misses ([`triage-eval.md`](triage-eval.md)).
   - My car's live timeline, with the mechanics' job updates from the chat: "drivers look instead of phoning". **To test** (interviews, survey: _to fill_).

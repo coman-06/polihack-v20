@@ -9,7 +9,7 @@ Issue #64. For Sunday's two Q&A rounds: 1:30 after the tech demo (14:05) and 2:0
 
 **Grouping:** by judging criterion, weighted as in [`brief.md`](brief.md): technical 50% (13 questions), pitch 25% (4), validation 12.5% (3), market 12.5% (4, with the competition).
 
-**Length:** the 24 answers come to about 1,045 spoken words, about 7:00 at 150 words a minute, counting only the answer lines (with 12's "Who buys the part?") without the brackets and **Show:** lines. Nobody has read them aloud with a stopwatch yet.
+**Length:** the 24 answers come to about 1,050 spoken words, about 7:00 at 150 words a minute, counting only the answer lines (with 12's "Who buys the part?") without the brackets and **Show:** lines. Nobody has read them aloud with a stopwatch yet.
 
 ## Technical (50%)
 
@@ -26,7 +26,7 @@ The model gets references like C-1042 and the car, never names, phones, emails o
 **Show:** the Agent's view on `/workshop` (Show raw data); [`docs/how-it-works.md`](how-it-works.md) §7.
 
 **4. Do your agents use A2A or MCP Apps?** (A2A also in demo-script Q5 and pitch-outline Q10)
-No: the front desk and the workshop agent serve different people and never talk to each other, so A2A would add a hop for nothing; it's our route to a parts supplier's agent later [`src/lib/frontdesk.ts`, `createFrontDeskAgent`; `src/lib/agent.ts`, `createWorkshopAgent`]. MCP Apps serve UI from an MCP server in an iframe, but our cards are our own components drawing tool results (generative UI) or A2UI from our catalog, all registered in one place [`src/components/agent-tools/`; `src/components/a2ui-catalog.tsx`]. For an OLX MCP server, see 12.
+No: the front desk and the workshop agent serve different people and never talk to each other, so A2A would add a hop for nothing; it's our route to a parts supplier's agent later [`src/lib/frontdesk.ts`, `createFrontDeskAgent`; `src/lib/agent.ts`, `createWorkshopAgent`]. MCP Apps serve UI from an MCP server in an iframe, but our cards are our own components drawing tool results (generative UI), registered once in `src/components/agent-tools/`, or A2UI from our catalog (`src/components/a2ui-catalog.tsx`, passed to CopilotKit in `src/app/providers.tsx`). For an OLX MCP server, see 12.
 **Show:** [`docs/how-it-works.md`](how-it-works.md) §3.
 
 **5. What happens when the API is down?**
