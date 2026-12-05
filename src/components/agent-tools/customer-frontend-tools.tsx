@@ -19,8 +19,9 @@ export function useCustomerFrontendTools() {
       description:
         "Open the customer's My car page in their browser. Only when the customer asks to see their bookings, messages or My car page.",
       parameters: z.object({ jobId: z.string().optional() }),
-      handler: async ({ jobId }) => {
-        router.push(jobId ? `/my-car#${jobId}` : "/my-car");
+      handler: async ({ jobId }, { isReplay }) => {
+        // A restored chat replays its old tool calls; don't navigate again for those.
+        if (!isReplay) router.push(jobId ? `/my-car#${jobId}` : "/my-car");
         return { opened: true };
       },
       render: function OpenMyCarCall({ status }) {
