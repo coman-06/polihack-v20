@@ -6,23 +6,37 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { APP_NAME } from "@/lib/brand";
+import type { Role } from "@/lib/capabilities";
 import { ThemeToggle } from "./theme-toggle";
 
-const LINKS = [
-  { href: "/request", label: "Request a repair" },
-  { href: "/my-car", label: "My car" },
-  { href: "/workshop", label: "Workshop" },
-  { href: "/capabilities", label: "Capabilities" },
-  { href: "/how-it-works", label: "How it works" },
-] as const;
+/** Who is looking at the header: a signed-in role, or nobody. */
+export type NavRole = Role | "guest";
+
+type NavLink = { href: string; label: string };
+
+const ASSISTANT: NavLink = { href: "/assistant", label: "Assistant" };
+const ACCOUNT: NavLink = { href: "/account", label: "Account" };
+
+/** Each role sees exactly its own tabs. /assistant sends signed-out visitors to sign in. */
+const LINKS: Record<NavRole, readonly NavLink[]> = {
+  guest: [
+    { href: "/", label: "Home" },
+    { href: "/assistant", label: "Book a repair" },
+  ],
+  customer: [{ href: "/my-car", label: "My car" }, ASSISTANT, ACCOUNT],
+  mechanic: [{ href: "/workshop", label: "Workshop" }, ASSISTANT, ACCOUNT],
+  lead: [{ href: "/workshop", label: "Workshop" }, ASSISTANT, { href: "/activity", label: "Activity" }, ACCOUNT],
+};
 
 function isCurrent(pathname: string, href: string) {
+  if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** The header's interactive part: links with the current page marked, and the phone menu. */
-export function SiteHeaderNav({ session }: { session: ReactNode }) {
+/** The header's interactive part: the role's links with the current page marked, and the phone menu. */
+export function SiteHeaderNav({ role, session }: { role: NavRole; session: ReactNode }) {
   const pathname = usePathname();
+  const links = LINKS[role];
   const [open, setOpen] = useState(false);
 
   // Close the phone menu on any navigation, including links inside the session slot.
@@ -61,7 +75,7 @@ export function SiteHeaderNav({ session }: { session: ReactNode }) {
 
         <nav aria-label="Main" className="ml-auto hidden lg:block">
           <ul className="flex items-center gap-1 text-sm">
-            {LINKS.map(({ href, label }) => {
+            {links.map(({ href, label }) => {
               const current = isCurrent(pathname, href);
               return (
                 <li key={href}>
@@ -108,7 +122,7 @@ export function SiteHeaderNav({ session }: { session: ReactNode }) {
         className="border-t lg:hidden"
       >
         <ul className="mx-auto flex w-full max-w-6xl flex-col px-2 py-2 sm:px-4">
-          {LINKS.map(({ href, label }) => {
+          {links.map(({ href, label }) => {
             const current = isCurrent(pathname, href);
             return (
               <li key={href}>
