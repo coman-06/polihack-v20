@@ -113,6 +113,8 @@ function findDiagnosisPhrases(text) {
   for (const phrase of DIAGNOSIS_PHRASES) {
     const re = new RegExp(`(?<![\\p{L}])${phrase.replace(/ /g, "\\s+")}(?![\\p{L}])`, "giu");
     for (const m of text.matchAll(re)) {
+      // "nu poate fi stabilită" (can't be determined) is the opposite of a guess.
+      if (/(?:^|[^\p{L}])(?:nu|not)\s+$/iu.test(text.slice(Math.max(0, m.index - 6), m.index))) continue;
       const from = Math.max(0, m.index - 60);
       hits.push({ phrase, context: text.slice(from, m.index + m[0].length + 60).replace(/\s+/g, " ").trim() });
     }
