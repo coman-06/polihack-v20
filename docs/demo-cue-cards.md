@@ -51,5 +51,5 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 **Ready for Q&A, not in the 3:30** (timed in run 1):
 - A: type `What's the status of my car?` (chips show only in a fresh chat) (1 s): stages and live timeline; scroll if three bookings.
 - B: `What should I check first on J-102?` (instant after #140 + reset, else ~10 s) or type `Read the tester for J-110.` (5 s). Suggestions for the mechanic, **never a diagnosis for the customer** (qa-bank Q13).
-- Mechanic (third window in another browser or profile, **Mechanic · Andrei P.**): **Start**, **Waiting for parts** → **Mark waiting**, **Update the customer** → **Send** (each at once). Not Dorin's jobs: his My car doesn't change.
+- Mechanic, live for Dorin (**only after the 3:30**: J-107 started before the re-plan breaks "4 of 6"): B `/account` → **Reset demo data** → **Reset** (J-107 back on today) → third window (another browser or profile) → **Mechanic · Radu C.** → J-107 **Start** → A `/my-car`: **In the workshop** (≤10 s). Then **Mark waiting**, **Update the customer** → **Send**. Wrong order → **Reset demo data**, start again.
 - **Lift 2 is fixed** and clicking **Undo**: not until code problem 1 on #136 is fixed (the red band stays).

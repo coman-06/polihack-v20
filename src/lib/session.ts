@@ -18,9 +18,11 @@ export interface SessionUser {
 }
 
 /** Demo staff accounts (fictional people from the seed data). */
-export const DEMO_STAFF: Record<"lead" | "mechanic", SessionUser> = {
+export const DEMO_STAFF: Record<"lead" | "mechanic" | "mechanic_radu", SessionUser> = {
   lead: { role: "lead", name: "Ioana M.", mechanicId: "M2" },
   mechanic: { role: "mechanic", name: "Andrei P.", mechanicId: "M1" },
+  // Radu has the demo customer Dorin's Ford Focus (J-107), so his Start shows on Dorin's My car live (#158).
+  mechanic_radu: { role: "mechanic", name: "Radu C.", mechanicId: "M3" },
 };
 
 /** The demo customer offered on /sign-in. */

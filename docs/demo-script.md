@@ -162,7 +162,13 @@ Each one was timed in run 1. Use them only if a judge asks; none is needed for t
 
 - **The car status card** (Window A, Assistant): type `What's the status of my car?` (1 s). The chips show only before the first message, so after 0:35 the chip **What's the status of my car?** is there only after a reload. Each booking with its stage and live timeline. With three bookings the card is taller than the window: scroll it.
 - **Suggestions and the tester for the mechanic** (Window B, workshop chat): `What should I check first on J-102?` (instant once #140 is merged and the data reset; ~10 s before) or `Read the tester for J-110.` (5 s; the chip of the same name shows only in a fresh chat, so type it after the demo's messages). One sentence back: suggestions for the mechanic, **never a diagnosis for the customer** ([`qa-bank.md`](qa-bank.md) Q13).
-- **The mechanic's side** needs a third window in another browser or profile (a second private window shares Window A's sign-in), signed in as **Mechanic · Andrei P.**: on a job, **Start** (at once), **Waiting for parts** → **Mark waiting** (at once), **Update the customer** → **Send** (at once). Andrei's jobs aren't Dorin's, so Dorin's My car doesn't change: show it on the mechanic panel only.
+- **The mechanic updates Dorin's car, live** (#158). **Only after the 3:30, never before the 1:00 re-plan:** a job that has started is no longer the planner's to move, so starting J-107 first changes the re-plan's "4 of 6 jobs placed".
+  1. The 3:30 moved J-107 to Monday, and a mechanic's **My jobs** lists today's jobs only. So first, Window B: `/account` → **Reset demo data** → **Reset**. J-107 is back on today's board: Lift 2, 10:30, Radu C.
+  2. A third window in another browser or profile (a second private window shares Window A's sign-in): `/sign-in` → **Mechanic · Radu C.** → **Continue as Radu C.** The header reads "Radu C. · Mechanic", and **My jobs** lists **J-107**, Dorin's Ford Focus 2015.
+  3. On J-107, **Start**. Window A, `/my-car`: the booking turns to **In the workshop** by itself within 10 s (the page checks every 10 s while the tab is visible; reload if it was in the background). **Waiting for parts** → **Mark waiting** and **Update the customer** → **Send** show up the same way.
+  4. Wrong order (J-107 started before a re-plan, or the re-plan no longer says "4 of 6 jobs placed")? **Reset demo data** and start again.
+
+  Not yet timed on production: Radu's sign-in arrives with #158. **Mechanic · Andrei P.** still shows the mechanic panel on its own, but his jobs aren't Dorin's.
 - **Lift 2 is fixed** (chip in a fresh chat, else type `Lift 2 is fixed and back in service.`; 2 s) and **Undo** (it asks first: **Undo** / **Keep it**): don't show them until the team lead fixes code problem 1 on #136: after the options approval, the board keeps Lift 2's red band even once it's fixed.
 
 ## Fallbacks
