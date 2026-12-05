@@ -5,6 +5,7 @@ import { CopilotSidebar, useCopilotChatConfiguration } from "@copilotkit/react-c
 import { cn } from "@/lib/utils";
 import { Board } from "@/components/board";
 import { MechanicPanel, type MechanicPanelProps } from "@/components/mechanic-panel";
+import { CHAT_MESSAGE_VIEW } from "@/app/assistant/chat-slots";
 
 /** Below 768 px CopilotKit lays the chat over the whole page (its own breakpoint, and Tailwind's md). */
 const PHONE = "(max-width: 767px)";
@@ -32,9 +33,13 @@ export function WorkshopView({ user }: { user: MechanicPanelProps }) {
     // with the "What changed" strip and the Agent's view banner both open.
     // A darker --ring here: the default focus ring (light grey at 50%) is hard to see when
     // tabbing through the board; this makes it about 3:1 on white, light on dark in dark mode.
+    // The chat panel starts below the site header (57 px), so Sign out and who's signed in stay
+    // in reach with the chat open; the header reads data-chat-below-header to span the page.
     <main
+      data-chat-below-header
       className={cn(
         "flex flex-1 flex-col gap-3 px-4 py-3 [--ring:oklch(0.269_0_0)] sm:px-5 dark:[--ring:oklch(0.922_0_0)] [@media(max-height:820px)_and_(min-width:640px)]:gap-2 [@media(max-height:820px)_and_(min-width:640px)]:pt-2",
+        "[&_[data-copilot-sidebar]]:top-[3.5625rem]! [&_[data-copilot-sidebar]]:h-[calc(100dvh-3.5625rem)]! [&_[data-copilot-sidebar]]:max-h-[calc(100dvh-3.5625rem)]!",
         !chatReady && "max-md:[&_[data-copilot-sidebar]]:hidden!",
       )}
     >
@@ -49,7 +54,12 @@ export function WorkshopView({ user }: { user: MechanicPanelProps }) {
       </header>
       <MechanicPanel {...user} />
       <Board />
-      <CopilotSidebar agentId="workshop" open={chat?.isModalOpen ?? true} onOpenChange={setChatOpen} />
+      <CopilotSidebar
+        agentId="workshop"
+        open={chat?.isModalOpen ?? true}
+        onOpenChange={setChatOpen}
+        messageView={CHAT_MESSAGE_VIEW}
+      />
     </main>
   );
 }

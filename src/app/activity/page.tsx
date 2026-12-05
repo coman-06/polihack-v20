@@ -4,7 +4,7 @@ import { ActivityLog } from "@/components/activity-log";
 import { currentUser, isStaff } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Activity · Workshop desk",
+  title: "Activity",
   description: "Everything the agent and the team did, including what the server refused",
 };
 

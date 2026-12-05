@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { currentUser, isStaff } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Page not found · Workshop desk" };
+export const metadata: Metadata = { title: "Page not found" };
 
 // A wrong link or an old bookmark: say so plainly, and offer the way back for who is signed in.
 export default async function NotFound() {

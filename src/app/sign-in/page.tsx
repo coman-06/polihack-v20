@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { APP_NAME } from "@/lib/brand";
 import { SignInForm } from "./sign-in-form";
 
-// The root layout adds " · Workshop desk".
 export const metadata: Metadata = { title: "Sign in" };
 
 export default async function SignInPage({
