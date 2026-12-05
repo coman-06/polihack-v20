@@ -39,6 +39,15 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-ink-muted: var(--brand-ink-muted);
+  --color-brand-cta: var(--brand-cta);
+  --color-brand-cta-ink: var(--brand-cta-ink);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-accent-ink: var(--brand-accent-ink);
+  --color-brand-tint: var(--brand-tint);
+  --color-brand-tint-ink: var(--brand-tint-ink);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -81,6 +90,16 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  /* Brand (home page): the hero block, its button, and accents on the white sections. */
+  --brand: oklch(0.29 0.07 258);
+  --brand-ink: oklch(0.985 0.005 250);
+  --brand-ink-muted: oklch(0.86 0.03 250);
+  --brand-cta: oklch(0.985 0.005 250);
+  --brand-cta-ink: oklch(0.27 0.07 258);
+  --brand-accent: oklch(0.55 0.15 255);
+  --brand-accent-ink: oklch(0.985 0.005 250);
+  --brand-tint: oklch(0.965 0.015 250);
+  --brand-tint-ink: oklch(0.4 0.12 258);
 }
 
 .dark {
@@ -115,6 +134,11 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --brand: oklch(0.32 0.07 258);
+  --brand-accent: oklch(0.68 0.13 255);
+  --brand-accent-ink: oklch(0.2 0.05 258);
+  --brand-tint: oklch(0.26 0.04 258);
+  --brand-tint-ink: oklch(0.82 0.08 255);
 }
 
 @layer base {
