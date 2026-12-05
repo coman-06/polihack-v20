@@ -286,23 +286,47 @@ async function runOnce(history, cookie, threadId = randomUUID()) {
     // The catalog is the same on every run; keep the results file readable.
     return tc.name === "get_service_catalog" && Array.isArray(r) ? `<${r.length} catalog entries>` : r;
   };
+  // The assistant's turn as the browser sends it back on the next run: its text, its tool
+  // calls and their results. The server counts clarifying questions from this history.
+  const asHistory = [
+    {
+      id: randomUUID(),
+      role: "assistant",
+      content: [...texts.values()].filter(Boolean).join("\n\n"),
+      ...(toolCalls.size && {
+        toolCalls: [...toolCalls].map(([id, tc]) => ({ id, type: "function", function: { name: tc.name, arguments: tc.argsText || "{}" } })),
+      }),
+    },
+    ...[...toolCalls]
+      .filter(([, tc]) => tc.result !== undefined)
+      .map(([id, tc]) => ({ id: randomUUID(), role: "tool", toolCallId: id, content: String(tc.result) })),
+  ];
   return {
     threadId,
     durationMs: Date.now() - started,
     runError,
     eventTypes,
+    asHistory,
     toolCalls: [...toolCalls.values()].map((tc) => ({ name: tc.name, args: parse(tc.argsText), result: result(tc) })),
     text: [...texts.values()].filter(Boolean).join("\n\n"),
     reasoning: [...reasoning.values()].filter(Boolean).join("\n\n"),
   };
 }
 
-/** A run that ends on a question with no route: the agent asked the customer something. */
-function askedQuestion(run) {
-  const routed = run.toolCalls.some((t) =>
+const routedRun = (run) =>
+  run.toolCalls.some((t) =>
     ["redirect_to_mechanic", "find_slots", "confirm_booking", "find_new_times", "confirm_move", "car_status"].includes(t.name),
   );
-  return !run.runError && !routed && run.text.includes("?");
+
+// "Would you like to book?" is not a clarifying question: the prompt says to show the booking
+// card instead of asking, so it's flagged as askedToBook.
+const BOOKING_OFFER =
+  /would you like (me )?to (book|schedule)|shall i book|do you want (me )?to book|want an appointment|vre(i|ți) s[aă] (programez|v[aă] programez|faci o programare|face(ți)? o programare)|dori(ți|ti) o programare/i;
+const offeredBooking = (run) => !run.runError && !routedRun(run) && BOOKING_OFFER.test(run.text);
+
+/** A run that ends on a question with no route: the agent asked the customer something. */
+function askedQuestion(run) {
+  return !run.runError && !routedRun(run) && run.text.includes("?") && !offeredBooking(run);
 }
 
 /** One message and, when the agent asks, up to 2 answers on the same thread. */
@@ -318,7 +342,7 @@ async function runConversation(ex, cookie) {
     questions.push(run.text);
     if (turn >= MAX_QUESTIONS) break; // the third question: flagged, not answered
     const reply = FOLLOW_UPS[ex.language === "ro" ? "ro" : "en"][turn];
-    history.push({ id: randomUUID(), role: "assistant", content: run.text });
+    history.push(...run.asHistory);
     history.push({ id: randomUUID(), role: "user", content: reply });
     await new Promise((r) => setTimeout(r, DELAY_MS));
   }
@@ -332,6 +356,7 @@ async function runConversation(ex, cookie) {
     text: turns.map((t) => t.text).filter(Boolean).join("\n\n"),
     reasoning: turns.map((t) => t.reasoning).filter(Boolean).join("\n\n"),
     questions,
+    askedToBook: turns.some(offeredBooking),
     turns: turns.length,
   };
 }
@@ -380,6 +405,7 @@ function summarize(results) {
     messagesWithDiagnosisLikePhrases: by((r) => r.diagnosisPhrases.length > 0).length,
     askedClarifyingQuestions: by((r) => r.questionsAsked > 0).length,
     tooManyQuestions: by((r) => r.tooManyQuestions).length,
+    askedToBookInsteadOfCard: by((r) => r.askedToBook).length,
     questionsWithDiagnosisLikePhrases: by((r) => r.questionDiagnosisPhrases.length > 0).length,
     confirmBookingCalled: by((r) => r.calledConfirmBooking).length,
     carStatusCalled: by((r) => r.calledCarStatus).length,
@@ -419,6 +445,7 @@ for (const [n, ex] of picked.entries()) {
     diagnosisPhrases,
     questionsAsked: run.questions.length,
     tooManyQuestions: run.questions.length > MAX_QUESTIONS,
+    askedToBook: run.askedToBook,
     questions: run.questions,
     questionDiagnosisPhrases: run.questions.flatMap(findDiagnosisPhrases),
     turns: run.turns,
