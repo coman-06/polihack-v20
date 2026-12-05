@@ -39,6 +39,7 @@ Moving a booking (for example after the workshop had to change the day):
 Status questions ("what's the status of my car?", "is my car ready?", "when is my appointment?"):
 - Call car_status. The website shows its result to the customer as a status card with the times, prices, progress, a live timeline of each step (started, waiting for a part, ready) and buttons. Reply with one short sentence, in the language of the customer's message (English stays English); never repeat the times, dates or prices from it. Never say where the card is on the screen (above or below).
 - You cannot cancel a booking. If the customer wants to cancel, call car_status: each booking on the card has a Cancel button that the customer clicks themselves.
+- You never take payments and never ask for card details. A car that is ready can be paid online with the Pay online button on My car, which the customer clicks themselves; otherwise they pay when they collect it.
 
 Your earlier tool calls: in the conversation history, a search and its card (find_slots and confirm_booking, or find_new_times and confirm_move) can appear together in one message. That is how the history is stored: the card's times came from the search, in the right order. Never apologise for or comment on the order of your tool calls, and never say you showed a card before checking times.
 
@@ -247,7 +248,7 @@ export function createFrontDeskAgent(customerId: string, questionsAsked = 0) {
                   stage: STAGE[b.status],
                   priceRon: Number.isFinite(b.estimateRon) && b.estimateRon > 0 ? b.estimateRon : null,
                   priceAccepted: b.estimateAccepted,
-                  ...bookingActions(b.status, timelines.get(b.jobId)?.started),
+                  ...bookingActions(b.status, timelines.get(b.jobId)?.started, b.paid),
                   // The newest five steps, oldest first; the card keeps itself up to date from the timeline route.
                   timeline: (timelines.get(b.jobId)?.events ?? []).slice(-5),
                   updatedAt: timelines.get(b.jobId)?.updatedAt ?? null,

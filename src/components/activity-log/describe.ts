@@ -109,6 +109,7 @@ const SENTENCES: Record<string, [Sentence, Sentence]> = {
   whatsapp_opt_out: [{ verb: "stopped WhatsApp updates for" }, { verb: "tried to stop WhatsApp updates for" }],
   whatsapp_update_sent: [{ verb: "sent a WhatsApp update about" }, { verb: "tried to send a WhatsApp update about" }],
   whatsapp_update_failed: [{ verb: "couldn't send a WhatsApp update about" }, { verb: "couldn't send a WhatsApp update about" }],
+  pay_online: [{ verb: "paid online (demo, no money moved) for" }, { verb: "tried to pay online for" }],
   whatsapp_update_skipped: [{ verb: "skipped a WhatsApp update about" }, { verb: "skipped a WhatsApp update about" }],
   tester_read: [{ verb: "read the diagnostic tester on" }, { verb: "tried to read the diagnostic tester on" }],
   migration_check: [{ verb: "checked the database setup" }, { verb: "tried to check the database setup" }],

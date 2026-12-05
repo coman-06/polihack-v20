@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { BookingTimeline } from "@/components/booking-timeline";
 import { CancelBooking } from "@/components/car-status-card";
 import { FRONTDESK, fmtDay } from "@/components/frontdesk-tools";
+import { PayOnline } from "@/components/pay-online";
 import { CHAT_INPUT, CHAT_MESSAGE_VIEW } from "@/app/assistant/chat-slots";
 import { CHAT_TOUCH } from "@/app/assistant/customer-assistant";
 
@@ -25,6 +26,8 @@ interface Booking {
   estimateAccepted: boolean;
   canMove?: boolean;
   canCancel?: boolean;
+  canPay?: boolean;
+  paid?: boolean;
 }
 interface MyCar {
   firstName: string;
@@ -358,7 +361,7 @@ export function MyCarView() {
                           {b.start ? `${fmtDay(b.day)}, ${b.start}–${b.end}` : "Time to be confirmed"}
                         </span>
                         <span className="text-muted-foreground tabular-nums">
-                          {b.estimateAccepted ? "Price" : "Up to"} {b.estimateRon} RON
+                          {b.paid ? "Paid" : b.estimateAccepted || b.status === "done" ? "Price" : "Up to"} {b.estimateRon} RON
                         </span>
                       </div>
                     </div>
@@ -395,6 +398,15 @@ export function MyCarView() {
                           )}
                         </div>
                       </div>
+                    )}
+                    {(b.canPay || b.paid) && (
+                      <PayOnline
+                        jobId={b.jobId}
+                        what={`${b.service}, ${b.car}`}
+                        amountRon={b.estimateRon}
+                        paid={!!b.paid}
+                        onPaid={() => load()}
+                      />
                     )}
                   </li>
                 ))}
