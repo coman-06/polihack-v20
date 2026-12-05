@@ -1,6 +1,6 @@
 # Demo cue cards (Sun Dec 6, 14:05)
 
-From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text. If the script changes, change these too. "est." = not yet timed aloud.
+From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text. If the script changes, change these too. "est." = not yet timed aloud. Each card is shorter than one A4 page, but GitHub's print adds its header and doesn't start a card on a new page: to print one card alone, paste it into a doc, or read it on a phone.
 
 ## Driver card
 
@@ -25,7 +25,7 @@ From [`demo-script.md`](demo-script.md) (#62): same times, order and typed text.
 10. **3:00** est. B `/workshop` · `Lower the estimate of J-104 to 100 RON.` → "Refused by the server…" (~4–6 s) → `/activity`, reload, **Refused**.
 11. **3:25** est. B `/activity` · stay.
 
-**If stuck:** 20 s, no answer → wait 10 s, then the fallback. Re-plan fails twice → **AI agent** (→ **Scripted fallback on**), resend, approve both cards. No options → `Show the options for the jobs that didn't fit.` No Agent's view → A `/how-it-works#gdpr`. Slow refusal → **Refused** anyway. Else → screenshots.
+**If stuck:** 20 s, no answer → wait 10 s, then the fallback. Re-plan fails twice → **AI agent** (→ **Scripted fallback on**), resend, approve both cards, then back to **AI agent** (the 3:00 refusal needs the model). No options → `Show the options for the jobs that didn't fit.` No Agent's view → A `/how-it-works#gdpr`. Slow refusal → **Refused** anyway. Else → screenshots.
 
 ## Speaker card
 
