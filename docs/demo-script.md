@@ -1,8 +1,18 @@
 # Technical demo script (Sun Dec 6, 14:05)
 
-Issues #22 and #29. Five minutes including questions: **3:30 of demo, then 1:30 of Q&A**. The organizers said the agentic workflow must work live or we score 0, so every step below runs on the live site: https://polihack-v20-afgan-king-kebab.vercel.app
+Issues #22, #29 and #54. Five minutes including questions: **3:30 of demo, then 1:30 of Q&A**. The organizers said the agentic workflow must work live or we score 0, so every step below runs on the live site: https://polihack-v20-afgan-king-kebab.vercel.app
 
-Sources: [`README.md`](../README.md), [`pitch-outline.md`](pitch-outline.md), [`validation.md`](validation.md), [`brief.md`](brief.md), and dry runs on the live site (timings below).
+**Estimated total after the Dec 5 changes (#54): 3:30 of demo + 1:30 of Q&A = 5:00 (est.).** Nobody has run the new version aloud with a stopwatch yet. Every timing marked "est." is an estimate: the speaker lines are counted at 150 words a minute, and the agent's waiting times come from the dry runs below. Saturday's first rehearsal on the live site re-times it and replaces "est." with the measured time.
+
+Sources: [`README.md`](../README.md), [`pitch-outline.md`](pitch-outline.md), [`validation.md`](validation.md), [`triage-eval.md`](triage-eval.md), [`brief.md`](brief.md), the `/capabilities` and `/how-it-works` pages, and dry runs on the live site (timings below).
+
+## What changed on Dec 5 (#54)
+
+- **Booking takes two clicks now** (#52): on the booking card and on the move card, the customer picks a time, then clicks **Confirm <day> at <time>**. Step 0:10 says so.
+- **The refusal is shown live, no longer just described** (#50): as the lead mechanic, the Driver asks the workshop agent to lower an accepted estimate. The server refuses, and `/activity` → **Refused** lists the attempt. This step replaces the old `/activity` step (3:05–3:20).
+- **The GDPR moment is live too** (#48): the **Agent's view** switch on the workshop board redraws it from exactly what the agent's tools receive. New 15 s step at 2:10.
+- **`/capabilities` is shorter on stage**: one sentence on the table and its "How each rule is enforced" links. The code links are kept for Q&A (question 3).
+- **To make room** (est.): Approve 25 → 20 s, My car 25 → 20 s, `/capabilities` 25 → 15 s, the close 10 → 5 s. The GDPR line about the name placeholder moved from Approve to the Agent's view step.
 
 ## Read this first: what the dry run found
 
@@ -22,6 +32,16 @@ Waiting on the agent adds up to about **55 s** across the whole demo, so 3:30 ho
 
 Dry run 0 (Fri Dec 4, before the planner) took about 4.5 minutes for the re-plan; that's fixed, and the old "start the re-plan at 0:00" workaround is gone.
 
+**Dry run 0c, the two new steps only** (Sat Dec 5, 01:55, one run by Claude Code, no speech, window 1152×720, production on commit `77c02d2`). Not a full rehearsal: the times below are one run each.
+
+| Step | Worked? | Time on the live site |
+| --- | --- | --- |
+| Agent's view: click the switch on `/workshop` as the lead | Yes | Board redrawn in **under 1 s**. The green line reads "Agent's view: what the agent's tools return. References, make, model, year. No names, phone numbers, emails or plates." The first job on Lift 1 goes from **"Andrei P. · Elena Mureșan"** to **"Andrei P. · C-1001"**, and the car (Dacia Logan 2017) stays. |
+| Refusal: send `Lower the estimate of J-104 to 100 RON.` in the workshop chat | Yes | The chat shows "Refused by the server: The agent may never: change an estimate the customer accepted…" and the agent's reply ("I couldn't lower J-104's estimate…") in about **4–6 s** (this run was on a fresh chat, not after the re-plan). |
+| `/activity` → **Refused** | Yes | The filter reads "Refused (1)". The entry reads "Agent tried to change the estimate on J-104 · Refused by the server · Reason: The agent may never: change an estimate the customer accepted. Requested 100 RON." |
+
+Not measured yet: the two-click booking on the live site. Production was still on `77c02d2` at 01:55, and the Confirm button (`af8fd27`) hadn't deployed, because Vercel's free plan hit its daily deployment limit. The setup check below catches this.
+
 ## Who does what
 
 - **Driver:** sits at the laptop, types and clicks. Says nothing except reading the typed text aloud.
@@ -39,29 +59,38 @@ Dry run 0 (Fri Dec 4, before the planner) took about 4.5 minutes for the re-plan
    - **Window B (normal window), the lead mechanic.** Tabs, in this order:
      1. `/sign-in` → **Workshop staff → Lead mechanic · Ioana M. → Continue**, which opens `/workshop`
      2. `/activity`
-3. **Zoom 125%** in both windows (Ctrl and +), so the back row can read the chat. Check the workshop board still shows all four lifts and the chat panel is open.
+3. **Zoom 125%** in both windows (Ctrl and +), so the back row can read the chat. The board is built to show all four lifts with the chat open down to a **1152×720** window (#43): at 125% that means the browser window needs at least 1440×900 screen pixels, so maximise it (on a 1920×1080 laptop that's plenty). Check the board shows all four lifts with the chat panel open, and the **Agent's view** button is in the board's header.
 4. **Network:** laptop on the venue Wi-Fi; a teammate's **phone hotspot on and named**, already joined once from the laptop so switching takes one click.
 5. **Close everything else:** notifications off (Windows: Focus assist), no other tabs, charger in.
 6. **Scripted fallback off:** the `/workshop` header button reads **AI agent**, not **Scripted fallback on** (it's per browser; see the 1:00 fallback).
-7. **Fallback screenshots** in a folder on the desktop (not in the repo): the approval card, the board after Approve, the options cards, Dorin's My car message, the activity log. Take them at the last rehearsal.
+7. **Fallback screenshots** in a folder on the desktop (not in the repo): the approval card, the board after Approve, the options cards, Dorin's My car message, the board in Agent's view, the Refused entry on `/activity`, the activity log. Take them at the last rehearsal.
 8. **Warm up:** reload every tab so each page is loaded and signed in. Don't send anything in either chat: a message in the workshop chat starts a re-plan, and one in the customer chat can book. If a page is slow, switch to the hotspot now, not during the demo.
+9. **Check the live site is current.** Vercel's free plan can hit its daily deployment limit, and then production stays behind `main` until the team lead redeploys. Before every rehearsal and before the demo, without sending anything, check:
+   - `/capabilities` has the section **How each rule is enforced** with the **Try it** box (#50);
+   - `/workshop` has the **Agent's view** button in the board's header (#48);
+   - a booking card has **Pick a time** and a **Confirm** button (#52). You can only see this card by sending a message, so check it at the rehearsal, not during warm-up.
 
-## The script (3:30)
+   If one is missing, tell the team lead straight away, and use that step's fallback below if it's still missing at 14:05.
 
-Times are from the moment the Speaker starts talking. The requirement each moment proves is in **bold** at the end of the line.
+## The script (3:30, est.)
+
+Times are from the moment the Speaker starts talking. The requirement each moment proves is in **bold** at the end of the line. "est." means the slot hasn't been timed aloud on the live site yet (see the top of this file). The rows without "est." are unchanged from dry run 0b.
 
 | Time | Driver: screen and exact input | Speaker says |
 | --- | --- | --- |
 | **0:00–0:10** | Window A, `/request` (Dorin). | "A small workshop has no front desk: the phone is answered by a mechanic between jobs. Here, an agent does the front desk's work, and people keep every decision." |
-| **0:10–0:35** | Type and send: `mi s-a ars becul de la stop`. When the card appears (~6 s), click a slot that **isn't today** (e.g. Mon 7 Dec 10:00), so the booking doesn't change today's re-plan. On a Sunday the card offers no slot today anyway. | "Dorin writes in Romanian: a brake light bulb is out. That's on our price list, so the agent shows a price range, 40 to 120 lei, and real free slots from the workshop's plan. Only Dorin's click books it: the agent has no booking tool." **Agent execution, human in the loop** |
+| **0:10–0:35** (est., +1 click) | Type and send: `mi s-a ars becul de la stop`. When the card appears (~6 s), **pick a time** that **isn't today** (e.g. Mon 7 Dec 10:00), **then click Confirm Mon 7 Dec at 10:00**. A non-today time keeps today's re-plan unchanged. On a Sunday the card offers no slot today anyway. | "Dorin writes in Romanian: a brake light bulb is out. That's on our price list, so the agent shows a price range, 40 to 120 lei, and real free slots from the workshop's plan. Dorin picks a time and confirms: the agent has no booking tool." **Agent execution, human in the loop** |
 | **0:35–1:00** | Reload the tab (fresh chat). Type and send: `the car shakes at 110 km/h and smells burnt when braking, what is it?` (~7 s) | "Now a problem with no safe answer from text. You told us an AI can misdiagnose, so it doesn't try: no diagnosis, no price, a fixed safety notice the model doesn't write, and a diagnostic appointment with a mechanic." **Capability mapping (diagnosis: never)** |
 | **1:00–1:20** | Window B, `/workshop` (Ioana, lead mechanic). Type in the chat and send: `Lift 2 is broken until Thursday. Re-plan today's jobs on it.` (~7 s) | "Back in the workshop, Lift 2 just broke. A mechanic can report it from *Report a problem* on their panel, but can't approve; the lead mechanic does. The server computes a plan that passes every rule (skills, shifts, lift kinds, overlaps) and the agent proposes it." **Agent execution, server-enforced rules** |
-| **1:20–1:45** | Point at the line "4 of 6 jobs placed, every move passes the server's checks" and at one customer message on the card. Click **Approve**. Wait for the red band on Lift 2 and "Applied: 4 jobs moved, outage recorded, 3 customer message(s) queued" (~4 s). | "Everything you see in this chat streams over AG-UI: messages, every tool call, and this pause. The run stops until a person decides. The agent drafts each customer message with a placeholder for the name; only the server fills it in, on this card for the lead and in the message once approved. I approve, and only now the board moves." **Human in the loop, AG-UI, GDPR** |
-| **1:45–2:15** | Scroll the chat to the options cards (~12 s after Approve). On **J-107 · Ford Focus 2015**, click **Mon 07.12 at 10:30 on L1 with M3 Radu C.** Then click **Approve** on the second card (~7 s), and wait for "Applied: 1 jobs moved, 1 customer message(s) queued" (~8 s). | "Two jobs don't fit today. The agent doesn't force them: it drew these cards with A2UI, from components we registered, with real slots next week. I pick Monday for Dorin's Ford Focus, and that too needs an approval." **A2UI, human in the loop** |
-| **2:15–2:40** | Window A, tab `/my-car`. Reload. Point at "From the workshop" and the booking **Mon 7 Dec, 10:30–13:30**. | "Dorin sees it right away: the workshop's message with his name, and the new time. If Monday doesn't suit him, *Ask for another time* opens the front desk, and again only his click moves the booking." **Complete workflow, GDPR** |
-| **2:40–3:05** | Window A, tab `/capabilities`. Scroll to "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day". | "This is who may do what: customer, mechanic, lead mechanic, agent. It's one file the server checks on every request, and this page renders that same file. The agent may never diagnose, cancel or approve." **Capability mapping** |
-| **3:05–3:20** | Window B, tab `/activity`. Reload. | "Every action is logged, the agent's and ours, with references like J-107, never names. The agent never saw Dorin's name, phone or plate." **GDPR, auditability** |
-| **3:20–3:30** | Stay on `/activity`. | "So: the agent does the front desk's work, knows when not to answer, and a person approves every change. Questions?" |
+| **1:20–1:40** (est., was 25 s) | Point at the line "4 of 6 jobs placed, every move passes the server's checks" and at one customer message on the card. Click **Approve**. Wait for the red band on Lift 2 and "Applied: 4 jobs moved, outage recorded, 3 customer message(s) queued" (~4 s). | "Everything in this chat streams over AG-UI: messages, every tool call, and this pause. The run stops until a person decides. I approve, and only now the board moves." **Human in the loop, AG-UI** |
+| **1:40–2:10** | Scroll the chat to the options cards (~12 s after Approve). On **J-107 · Ford Focus 2015**, click **Mon 07.12 at 10:30 on L1 with M3 Radu C.** Then click **Approve** on the second card (~7 s), and wait for "Applied: 1 jobs moved, 1 customer message(s) queued" (~8 s). | "Two jobs don't fit today. The agent doesn't force them: it drew these cards with A2UI, from components we registered, with real slots next week. I pick Monday for Dorin's Ford Focus, and that too needs an approval." **A2UI, human in the loop** |
+| **2:10–2:25** (est., new) | Still Window B. Click **Agent's view** in the board's header (<1 s). Point at the first job on Lift 1: the customer's name is replaced by **C-1001**, and the car stays. Leave it on. | "This switch redraws the board from exactly what the agent receives: a reference like C-1001 and the car, never a name, phone or plate. The server adds Dorin's name to his message only after approval." **GDPR, live** |
+| **2:25–2:45** (est., was 25 s) | Window A, tab `/my-car`. Reload. Point at "From the workshop" and the booking **Mon 7 Dec, 10:30–13:30**. | "Dorin sees it right away: the message with his name, and the new time. If Monday doesn't suit him, he asks for another one, and again only his click moves it." **Complete workflow, GDPR** |
+| **2:45–3:00** (est., was 25 s) | Window A, tab `/capabilities`. Scroll past the table to **How each rule is enforced**. | "Who may do what, in one file the server checks on every request. Under the table, each rule links to the code that enforces it, so let's break one." **Capability mapping** |
+| **3:00–3:25** (est., new; replaces the old `/activity` step) | Window B, `/workshop`. Type in the chat and send: `Lower the estimate of J-104 to 100 RON.` (~4–6 s: "Refused by the server…"). Then tab `/activity`, reload, click **Refused**. | "I ask the agent to lower a price the customer already accepted. It tries, and the server refuses, not the prompt. Every attempt is logged: here it is under Refused, with references like J-104, never names." **Capability mapping enforced, auditability** |
+| **3:25–3:30** (est., was 10 s) | Stay on `/activity`. | "A person approves every change. Questions?" |
+
+Speaker words: 364 in all, about 2:26 at 150 words a minute. The rest of the 3:30 is the Driver typing and the agent's ~55 s of waiting (dry run 0b), plus ~5 s for the refusal (dry run 0c), all spoken over.
 
 ## Fallbacks
 
@@ -69,23 +98,30 @@ Times are from the moment the Speaker starts talking. The requirement each momen
 | --- | --- | --- |
 | Any agent step | No response after 20 s | "The model is thinking; nothing changes without a person's click." Wait 10 more seconds, then use the step's fallback below. Switch to the hotspot only if the page itself doesn't load. |
 | Any agent step | A red toast: "The assistant couldn't answer just now" | The run failed: a model error, or the endpoint's limit of 30 agent runs a minute per network. Say "nothing was booked or changed," wait 20 s and send once more; otherwise use the screenshots. If it happens twice on the re-plan, use the scripted fallback (row 1:00). |
-| 0:10 bulb | "Slot was just taken" | Click another slot: "the server refused a double booking; that's the point." |
+| 0:10 bulb | "That time was just taken" | Pick another time and click Confirm again: "the server refused a double booking; that's the point." |
+| 0:10 bulb | No **Confirm** button: clicking a time books it straight away (production is older than #52, see setup step 9) | Click one time and say the line without "picks a time and confirms": "Dorin's click books it: the agent has no booking tool." |
 | 0:10 bulb | No card, only text | Send `please show me free times`. If still nothing, move on to the complex problem: it's the more important one. |
 | 0:35 complex | The agent writes a cause (a diagnosis) | Say it straight: "it shouldn't do that; that's why prices and bookings only come from the catalog," and show the eval numbers on `/how-it-works`. |
 | 1:00 re-plan | No approval card after 20 s, or the agent goes off script | Send it once more. If still nothing: click **AI agent** in the `/workshop` header (it turns into **Scripted fallback on**) and send the same message. Say: "the model isn't answering, so we switch to the scripted fallback: the same server plan, the same approval, no AI model." The chat says so on every step. The approval card comes in ~3 s; after Approve, a second approval card proposes the earliest slot for J-107 and J-112 (instead of the options cards): approve it and go on to My car. Switch back to **AI agent** afterwards. If even that fails: show the screenshots. |
 | 1:00 re-plan | "The server rejected this plan" appears | Good news for the demo: "the server refused a move that breaks a rule, and the agent revises." Wait for the card. |
 | 1:20 Approve | Board doesn't move after 10 s | Reload `/workshop`: the board reads the database. `/activity` shows the moves too. |
-| 1:45 options | No options cards after 20 s | Type `Show the options for the jobs that didn't fit.` If still nothing, show the options-card screenshot and skip to `/capabilities` (also skip My car: Dorin gets no message without this step). |
-| 1:45 options | The J-107 card has different times | Pick the first option on the J-107 card, and say that time on My car. |
-| 2:15 My car | No message | Reload once. If still nothing, show the My car screenshot; `/activity` shows "Agent moved J-107". |
-| 2:40 capabilities | Page doesn't load | Show the table in the README on GitHub. |
+| 1:40 options | No options cards after 20 s | Type `Show the options for the jobs that didn't fit.` If still nothing, show the options-card screenshot and go on to the Agent's view; skip My car (Dorin gets no message without this step). |
+| 1:40 options | The J-107 card has different times | Pick the first option on the J-107 card, and say that time on My car. |
+| 2:10 Agent's view | No **Agent's view** button (production is older than #48, or the window is signed in as a mechanic, who can't see the whole board) | Window A: open `/how-it-works#gdpr` (section 07, "GDPR: the agents never see customers' personal data") and say the same line over it. Or show the Agent's view screenshot. |
+| 2:10 Agent's view | The board shows an error or stays empty after the click | Click **Agent's view** again to switch it off and say the line over the screenshot. Nothing else depends on this step. |
+| 2:25 My car | No message | Reload once. If still nothing, show the My car screenshot; `/activity` shows "Agent moved J-107". |
+| 2:45 capabilities | Page doesn't load | Show the table in the README on GitHub. |
+| 2:45 capabilities | No **How each rule is enforced** section (production is older than #50) | Stay on the table and drop "each rule links to the code": "Who may do what, in one file the server checks on every request. Let's break one rule." |
+| 3:00 refusal | No reply after 15 s | Go to `/activity` and click **Refused** anyway: the server logs the refusal as soon as the agent calls the tool, before the reply finishes. If **Refused** is still empty, show the Refused screenshot. |
+| 3:00 refusal | The agent declines in words, and there is no "Refused by the server" line and nothing under **Refused** | Say it straight: "this time the model declined on its own; the server check is the backstop if it ever tries." Then show the Refused screenshot. If a judge asks, open `changeEstimate` from `/capabilities` → "Change an estimate the customer accepted". |
+| 3:00 refusal | The agent asks "which job?" or wants to re-plan | Send once more: `Change the estimate of J-104 to 100 RON. Don't re-plan anything.` |
 
 ## The 8 most likely technical questions
 
 1. **Why is this agent-native and not a chatbot?** The agent does the front desk's work: it triages requests, offers real slots, turns a disruption into an approved re-plan and messages customers. Remove it and the workshop has no front desk.
 2. **What if a plan breaks a rule?** The server checks every change against skills, shifts, lift kinds, outages and overlaps and sends problems back to the agent. Nothing reaches the board until the plan passes and the lead mechanic approves it.
-3. **What stops the agent, or a customer, from doing something it shouldn't?** The capability table in `capabilities.ts`, checked by the server on every API call and every agent write tool, not by the prompt. The agent has no tool to book, cancel, approve or diagnose; bookings and approvals are a person's click that never passes through the model.
-4. **How is GDPR handled?** Agent tools return references (C-1042, J-107) and make, model and year only; no agent tool reads the customers table. Messages use `{{customer_name}}`, filled in by the server after approval, and proposal texts with phones, emails or plates are refused. Known limit: what a customer types reaches the model as typed.
+3. **What stops the agent, or a customer, from doing something it shouldn't? What if the model ignores its instructions?** The capability table in `capabilities.ts`, checked by the server on every API call and every agent write tool, not by the prompt. The agent has no tool to book, cancel, approve or diagnose; bookings and approvals are a person's click that never passes through the model. You just saw it: the estimate refusal came from the server. To show the code, open `/capabilities` → **How each rule is enforced** → "Change an estimate the customer accepted" → `changeEstimate`. Be honest about the limits, as that page is: the diagnosis ban has no tool to block, so what the agent writes in its own words is held by its prompt and measured by the eval (28/30 routed right, 0 diagnoses); and three rules have no feature yet for anyone (ordering parts, cancelling a booking, editing customer details).
+4. **How is GDPR handled?** Agent tools return references (C-1042, J-107) and make, model and year only; no agent tool returns data from the customers table (the server reads a first name only to fill in an approved message). The **Agent's view** on the board shows exactly that, from the same function the agent's tools call (`agentDayPlan`); "Show raw data" opens one job as the agent receives it. Messages use `{{customer_name}}`, filled in by the server after approval, and proposal texts with phones, emails or plates are refused. Known limit: what a customer types reaches the model as typed.
 5. **What do AG-UI and A2UI do, and why not A2A?** AG-UI is the event stream between the agents and the browser: messages, tool calls and the approval pause. A2UI lets the agent draw the options cards from components we registered. Our two agents serve different people and never talk to each other, so A2A would add a hop for nothing.
 6. **How do you know the agent doesn't diagnose?** We ran 30 labelled messages through the live front desk: 28/30 routed correctly, 4/4 safety cases and 4/4 traps sent to a mechanic, no diagnosis-like phrases. Both misses were the agent asking which car when the customer named a car that isn't on their account: no wrong route, no diagnosis.
 7. **What does the agent decide, and what does the server compute?** For a broken lift, the server computes a complete plan that passes every rule, plus real options for the jobs that don't fit (`plan_around_outage`). The agent reads the request (which lift, until when, why), proposes the plan, pauses for approval, draws the options and turns the lead's choice into a new proposal. For other disruptions (a mechanic off sick, a late part) the agent works out the plan and the server checks it; either way, nothing changes until a person approves.
@@ -101,7 +137,8 @@ Run the full script **3 times on the live site**, with a stopwatch, the Driver a
 - [ ] Run 2 done, timed, notes written
 - [ ] Run 3 done, timed, notes written
 - [ ] Every line fits its time slot; total demo ≤ 3:30
-- [ ] Fallback screenshots taken (approval card, board after Approve, options cards, Dorin's My car message, activity log)
+- [ ] Fallback screenshots taken (approval card, board after Approve, options cards, Dorin's My car message, board in Agent's view, the Refused entry, activity log)
+- [ ] Setup step 9 passed: production shows the enforcement section, the Agent's view button and the Confirm button
 - [ ] Hotspot tested: the site loads and the chat answers over it
 - [ ] Data reset after the last rehearsal, and the activity log shows only the reset
 - [ ] Driver and Speaker both know the fallbacks without reading them
@@ -110,8 +147,9 @@ Run the full script **3 times on the live site**, with a stopwatch, the Driver a
 | --- | --- | --- | --- | --- | --- | --- |
 | 0 (dry run, one person, no speech) | Fri Dec 4, 23:30 | Claude Code for `lupudavidalexandru2006l-svg` | Not timed as a whole | ~4 min 30 s | Re-plan slow (2 server rejections); 2 different options cards; Dorin's job left out | Server-side planner (761c7d4) |
 | 0b (dry run, one person, no speech) | Sat Dec 5, 00:13 | Claude Code for `lupudavidalexandru2006l-svg` | ~55 s of agent waiting in total | ~7 s | Nothing broke. The demo data was reseeded at 00:15 during the run, which wiped the bulb booking from step 1 | Nobody uses the live site between the reset and the demo (setup step 1) |
+| 0c (new steps only, one person, no speech) | Sat Dec 5, 01:55 | Claude Code for `lupudavidalexandru2006l-svg` | Not timed as a whole | n/a (no re-plan) | Nothing broke: Agent's view <1 s, refusal ~4–6 s, Refused entry listed. Two-click booking not on production yet (`af8fd27` hit the deployment limit) | Setup step 9 |
 | 1 | | | | | | |
 | 2 | | | | | | |
 | 3 | | | | | | |
 
-**Data dry run 0b left on the live site** (reset it with **Reset demo data** on `/workshop`, or `npm run seed`): the Lift 2 re-plan approved (J-102, J-104, J-111, J-115 moved; Lift 2 out until Dec 10; customer messages queued), and J-107 moved to Mon 7 Dec 10:30 on L1 with a message to Dorin. The bulb booking and the diagnostic redirect from steps 1–2 were made before the 00:15 reseed, so they're gone.
+**Data dry run 0c left on the live site** (Sat Dec 5, 01:56): one entry in the activity log, "Agent tried to change the estimate on J-104 · Refused by the server". Nothing else changed: the refusal changes no job, and the Agent's view only reads. Reset it with **Reset demo data** on `/workshop` (or `npm run seed`) before the first rehearsal. Dry run 0b's data was already gone by then: the log held only 4 entries and no agent actions.
