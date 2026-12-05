@@ -1,0 +1,35 @@
+{
+  "_note": "Fallback for the rehearsed demo query (front shocks for J-110, a Volkswagen Golf 2019) when the live search doesn't answer. Copied from a real search on this date; the card labels it as saved, with the date.",
+  "searchedAt": "2026-12-05T10:07:23.000Z",
+  "matchAll": [
+    [
+      "shock",
+      "amortiz"
+    ],
+    [
+      "golf"
+    ]
+  ],
+  "listings": [
+    {
+      "title": "Set Amortizoare Telescoape cu Arcuri Fata Stanga Dreapta VW Golf 7 2013 - 2017 Cod 5Q0413023FJ",
+      "priceText": "449,99 lei",
+      "url": "https://www.olx.ro/d/oferta/set-amortizoare-telescoape-cu-arcuri-fata-stanga-dreapta-vw-golf-7-2013-2017-cod-5q0413023fj-IDfFvmw.html"
+    },
+    {
+      "title": "Amortizor Telescop cu Arc Stanga Fata VW Golf 7 2013 - 2017 Cod 5Q0413023FJ",
+      "priceText": "249,99 lei",
+      "url": "https://www.olx.ro/oferte/q-amortizor-golf/"
+    },
+    {
+      "title": "Amortizoare(telescoape) golf 7 si altele kyb 3448024",
+      "priceText": "250 lei",
+      "url": "https://www.olx.ro/piese-auto/q-amortizoare-golf-7/"
+    },
+    {
+      "title": "Amortizor stanga / dreapta fata Volkswagen Golf 7 (2012-2017) 1.2 tsi CYVB 5Q0413023FH",
+      "priceText": null,
+      "url": "https://www.olx.ro/piese-auto/q-amortizor-fata-golf-5/"
+    }
+  ]
+}
