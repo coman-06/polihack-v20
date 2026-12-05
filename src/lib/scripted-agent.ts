@@ -176,6 +176,10 @@ async function* propose(
 }
 
 async function* afterDecision(messages: InputMessage[], decision: { decision?: string; proposalId?: string }) {
+  if (decision.decision === "needs_lead_mechanic") {
+    yield* say("Only the lead mechanic can approve a new plan. Nothing changed: ask them to report the problem from their own chat.");
+    return;
+  }
   if (decision.decision !== "approved" || !decision.proposalId) {
     yield* say("Rejected: nothing on the board changed. Tell me what to change, or switch the AI agent back on.");
     return;

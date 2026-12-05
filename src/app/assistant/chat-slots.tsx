@@ -63,15 +63,19 @@ function GuardedInput(props: ComponentProps<typeof CopilotChatInput>) {
     <CopilotChatInput
       {...props}
       addMenuButton={NoAddMenu}
-      onSubmitMessage={(value: string) => {
-        if (cardIsWaiting()) {
-          heldBack.current = true;
-          setHint(true);
-          return;
-        }
-        setHint(false);
-        onSubmitMessage?.(value);
-      }}
+      // No handler while the chat is still connecting: CopilotKit then keeps Send disabled.
+      onSubmitMessage={
+        onSubmitMessage &&
+        ((value: string) => {
+          if (cardIsWaiting()) {
+            heldBack.current = true;
+            setHint(true);
+            return;
+          }
+          setHint(false);
+          onSubmitMessage(value);
+        })
+      }
       onChange={(value: string) => {
         if (heldBack.current && value === "") {
           heldBack.current = false;

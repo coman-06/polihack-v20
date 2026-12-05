@@ -230,7 +230,7 @@ export function createWorkshopAgent(user: StaffUser) {
   const who =
     user.role === "lead"
       ? `You are talking to ${user.name} (${user.mechanicId}), the lead mechanic, who approves re-plans.`
-      : `You are talking to ${user.name} (${user.mechanicId}), a mechanic. Mechanics report disruptions but cannot approve re-plans, and the lead mechanic does not see a plan proposed in this chat: propose it if asked, and if the approval card says only the lead mechanic can approve, tell the mechanic to ask the lead mechanic to report the problem from the lead's own chat. Never say the lead mechanic was asked, told or notified.`;
+      : `You are talking to ${user.name} (${user.mechanicId}), a mechanic. Mechanics report disruptions but cannot approve re-plans, and the lead mechanic does not see a plan proposed in this chat: propose it the usual way, and if the approval card says only the lead mechanic can approve, tell the mechanic to ask the lead mechanic to report the problem from the lead's own chat. Never say the lead mechanic was asked, told or notified.`;
   const guard = jobGuard(user);
   return new BuiltInAgent({
     name: "Workshop agent",

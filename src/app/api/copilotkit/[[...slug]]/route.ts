@@ -17,7 +17,7 @@ export const maxDuration = 300;
 // are bound to who is asking: staff get the workshop agent, a customer gets the
 // front desk bound to their own customer id, a visitor gets a sign-in prompt.
 // When the lead mechanic switches on the scripted fallback (no AI model), staff
-// get the scripted workshop agent instead: same tools, same permissions.
+// get the scripted workshop agent instead: the same server functions and the same checks.
 const runtime = new CopilotRuntime({
   agents: ({ request }): Record<string, BuiltInAgent> => {
     const user = userFromRequest(request);

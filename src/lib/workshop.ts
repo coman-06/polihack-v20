@@ -342,9 +342,12 @@ const EMAIL = /[^\s@]+\s*(?:@|\(at\)|\[at\])\s*[^\s@]+\.[a-z]{2,}/i;
 const PLATE_UPPER = /(?<![A-Za-z0-9])[A-Z]{1,2}[\s.-]{0,2}\d{2,3}[\s.-]{0,2}[A-Z]{3}(?![A-Za-z0-9])/;
 const COUNTY = "AB|AR|AG|BC|BH|BN|BT|BV|BR|BZ|CS|CL|CJ|CT|CV|DB|DJ|GL|GR|GJ|HR|HD|IL|IS|IF|MM|MH|MS|NT|OT|PH|SM|SJ|SB|SV|TR|TM|TL|VS|VL|VN|B";
 const PLATE_ANYCASE = new RegExp(String.raw`(?<![A-Za-z0-9])(?:${COUNTY})[\s.-]{0,2}\d{2,3}[\s.-]{0,2}[A-Z]{3}(?![A-Za-z0-9])`, "gi");
-const ENGLISH_IS = /^is\s+\d+\s+[a-z]{3}$/; // "is 30 min" is not an Iasi plate
-// A date with a time after it ("07.12.2026 08:00") must not read as a phone number.
-const DATES = /\b\d{1,2}[./-]\d{1,2}[./-]\d{4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}:\d{2}\b/g;
+// "is 30 min", "if 20 min", "1 hr 30 min", "vs 450 RON": not plates from Iasi, Ilfov, Harghita or Vaslui.
+const ENGLISH_IS = /^(?:is|if|hr|vs|b)\s+\d+\s+[a-z]{3}$/i;
+// A date with a time after it ("07.12.2026 08:00") must not read as a phone number. Times with
+// dots count only in a range ("10.30-13.30") or right after a day and month ("07.12 10.30").
+const DATES =
+  /\b\d{1,2}[./-]\d{1,2}[./-]\d{4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}:\d{2}\b|\b\d{1,2}\.\d{2}\s?-\s?\d{1,2}\.\d{2}\b|\b\d{1,2}\.\d{1,2}\.?\s+\d{1,2}\.\d{2}\b/g;
 
 /** Rejects free text that looks like it carries personal data. */
 export function containsPersonalData(input: string): boolean {

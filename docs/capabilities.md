@@ -97,7 +97,7 @@ Almost never by the prompt. A rule holds because the server calls `check()`, bec
 ### See jobs and the workshop board · agent: Allowed
 
 - **People:** The board API answers only to staff, and advisorBoard calls check() for board.view, then keeps a mechanic to their own jobs; customers see their own bookings on My car.
-- **The agent:** Allowed, without personal data: get_day_plan reads the day through agentDayPlan, which selects AGENT_JOB_COLUMNS only. The lead mechanic gets the whole day; a mechanic gets their own jobs in full and everyone else's only as busy slots (job id, time, lift, mechanic), the same “own only” as on the board and in My jobs. job_brief, read_tester and find_part refuse another mechanic's job and log the refusal, and the brief, parts and timeline routes answer 403 for it.
+- **The agent:** Allowed, without personal data: get_day_plan reads the day through agentDayPlan, which selects AGENT_JOB_COLUMNS only. The lead mechanic gets the whole day; a mechanic gets their own jobs in full and everyone else's only as busy slots (job id, time, lift, mechanic), the same “own only” as on the board and in My jobs. job_brief, read_tester and find_part refuse another mechanic's job and log the refusal, and the brief, parts and timeline routes answer 403 for it. One exception: when a mechanic reports a lift outage, plan_around_outage shows the jobs on that lift (reference, car and work, no personal data), because the re-plan needs them.
 - **Code:** `GET` in [`src/app/api/board/route.ts`](../src/app/api/board/route.ts) · `advisorBoard` in [`src/lib/workshop.ts`](../src/lib/workshop.ts) · `agentDayPlan` in [`src/lib/workshop.ts`](../src/lib/workshop.ts)
 
 ### Book a simple job from the service catalog · agent: Needs approval

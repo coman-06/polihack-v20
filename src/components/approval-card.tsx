@@ -47,12 +47,14 @@ function ApprovalCard({
   const [busy, setBusy] = useState(false);
   /** The viewer isn't the lead mechanic (a mechanic reported the problem): they can't approve. */
   const [needsLead, setNeedsLead] = useState(false);
+  /** The plan couldn't load and the person closed the card: the agent was told, the chat goes on. */
+  const [dismissed, setDismissed] = useState(false);
   const respondRef = useRef(respond);
   useEffect(() => {
     respondRef.current = respond;
   });
   const toldAgent = useRef(false);
-  useWaitingCard(!!respond && !needsLead);
+  useWaitingCard(!!respond && !needsLead && !dismissed);
 
   useEffect(() => {
     let alive = true;
@@ -67,7 +69,7 @@ function ApprovalCard({
             decision: "needs_lead_mechanic",
             proposalId,
             nextStep:
-              "Nothing changed and nobody was notified: the lead mechanic has not seen this plan. Reply with one short sentence: only the lead mechanic can approve a new plan, so the mechanic should ask them to report the problem from their own chat. Never say you asked or told the lead mechanic, and never say you will apply it later. Do not call apply_proposal.",
+              "Nothing changed and nobody was notified: the lead mechanic has not seen this plan. Reply with one short sentence: only the lead mechanic can approve a new plan, so the mechanic should ask them to report the problem from their own chat. Never say you asked or told the lead mechanic, and never say you will apply it later. Do not call apply_proposal and draw no options cards.",
           });
           return null;
         }
@@ -151,18 +153,37 @@ function ApprovalCard({
           <span className="font-medium text-red-700 dark:text-red-400">Couldn&apos;t load the new plan.</span>{" "}
           <span className="text-muted-foreground">{loadError} Nothing has been decided.</span>
         </p>
-        <Button
-          size="sm"
-          variant="outline"
-          className="max-sm:h-11"
-          onClick={() => {
-            setLoadError(null);
-            setAttempt((n) => n + 1);
-          }}
-        >
-          <RotateCw data-icon="inline-start" aria-hidden />
-          Try again
-        </Button>
+        {dismissed ? null : (
+          <Button
+            size="sm"
+            variant="outline"
+            className="max-sm:h-11"
+            onClick={() => {
+              setLoadError(null);
+              setAttempt((n) => n + 1);
+            }}
+          >
+            <RotateCw data-icon="inline-start" aria-hidden />
+            Try again
+          </Button>
+        )}
+        {respond && !dismissed ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="max-sm:h-11"
+            onClick={() => {
+              setDismissed(true);
+              void respond({
+                decision: "not_shown",
+                proposalId,
+                nextStep: "The approval card couldn't load the plan, so nothing was decided and nothing changed. Say so in one short sentence and offer to draft the plan again. Do not call apply_proposal.",
+              });
+            }}
+          >
+            Dismiss
+          </Button>
+        ) : null}
       </div>
     );
   if (!proposal) return <ApprovalSkeleton />;

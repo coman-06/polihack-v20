@@ -258,7 +258,7 @@ Proposal texts with phone numbers, emails or plates are refused. The database is
 2. Click **Agent's view** in the board's header: customers' names turn into references like `C-1001`; the car stays.
 3. **Show raw data** opens one job exactly as the agent's tools receive it.
 
-The board then reads `/api/board/agent-view`, which returns `agentDayPlan`: the same function the agent's `get_day_plan` and the re-plan planner read. The route asks the permissions table, so a mechanic, whose board lists only their own jobs, gets a 403. In the chat, `get_day_plan` gives a mechanic the whole day too, as references.
+The board then reads `/api/board/agent-view`, which returns `agentDayPlan`: the same function the agent's `get_day_plan` and the re-plan planner read. The route asks the permissions table, so a mechanic, whose board lists only their own jobs, gets a 403. In the chat, `get_day_plan` gives a mechanic their own jobs in full and everyone else's only as busy slots (job id, time, lift, mechanic).
 
 **Known limit:** what a customer types into the chat reaches the model as typed. The front desk never asks for personal data.
 
