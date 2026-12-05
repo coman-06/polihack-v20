@@ -2,6 +2,7 @@ import "server-only";
 import { BuiltInAgent, defineTool } from "@copilotkit/runtime/v2";
 import { z } from "zod";
 import { agentModel } from "./ai";
+import { check } from "./capabilities";
 import { findPart } from "./parts";
 import { mechanicBrief } from "./brief";
 import { suggestReplan } from "./replan";
@@ -12,17 +13,71 @@ import {
   changeEstimate,
   createEndOutageProposal,
   createReplanProposal,
+  logActivity,
+  staffMayReadJob,
   today,
+  type AgentJob,
 } from "./workshop";
 
-const getDayPlan = defineTool({
+type StaffUser = { role: "lead" | "mechanic"; name: string; mechanicId?: string };
+
+/** Null when the user may read the job (or there is no such job: the tool says so); else a refusal the model relays. */
+type JobGuard = (tool: string, jobId: string | undefined) => Promise<{ error: string } | null>;
+
+/**
+ * The capability table decides which jobs a staff member's agent may read (board.view): the lead
+ * mechanic every job, a mechanic only their own. Another mechanic's job is refused and logged.
+ */
+function jobGuard(user: StaffUser): JobGuard {
+  return async (tool, jobId) => {
+    if (!jobId?.trim()) return null;
+    const id = jobId.trim().toUpperCase();
+    let may: "yes" | "no" | "missing";
+    try {
+      may = await staffMayReadJob(user, id);
+    } catch {
+      return { error: `Couldn't check job ${id} right now.` };
+    }
+    if (may !== "no") return null;
+    await logActivity({ actor: "agent", action: tool, target: id, allowed: false, detail: "Refused: a mechanic may only read their own jobs" });
+    return { error: `${id} is assigned to another mechanic; ask the lead mechanic.` };
+  };
+}
+
+/** Another mechanic's job as a mechanic's agent sees it: when and where only, so a plan can still work around it. */
+const busySlot = (j: AgentJob) => ({
+  id: j.id,
+  day: j.day,
+  start: j.start,
+  end: j.end,
+  liftId: j.liftId,
+  mechanicId: j.mechanicId,
+  durationMin: j.durationMin,
+  skill: j.skill,
+  needsLiftKind: j.needsLiftKind,
+  status: j.status,
+});
+
+/** The day plan this user may read: the whole day for the lead mechanic; a mechanic's own jobs in full, the rest as busy slots. */
+async function dayPlanFor(user: StaffUser, day: string) {
+  const plan = await agentDayPlan(day);
+  if (check(user.role, "board.view").ok) return plan;
+  const own = (j: AgentJob) => check(user.role, "board.view", { own: Boolean(user.mechanicId) && j.mechanicId === user.mechanicId }).ok;
+  return {
+    ...plan,
+    jobs: plan.jobs.map((j) => (own(j) ? j : busySlot(j))),
+    note: "Other mechanics' jobs show only as busy slots: a mechanic reads only their own jobs.",
+  };
+}
+
+const getDayPlan = (user: StaffUser) => defineTool({
   name: "get_day_plan",
   description:
     "Read the workshop plan for one day: lifts, mechanics (skills, shifts), lift outages and every job with its lift, mechanic, start, duration, skill and estimate. Customers appear only as references like C-1042.",
   parameters: z.object({
     day: z.string().describe("YYYY-MM-DD; omit for today").optional(),
   }),
-  execute: async ({ day }) => agentDayPlan(day ?? today()),
+  execute: async ({ day }) => dayPlanFor(user, day ?? today()),
 });
 
 const planAroundOutage = defineTool({
@@ -96,7 +151,7 @@ const changeEstimateTool = defineTool({
   execute: async ({ jobId, newEstimateRon }) => changeEstimate(jobId, newEstimateRon),
 });
 
-const findPartTool = defineTool({
+const findPartTool = (guard: JobGuard) => defineTool({
   name: "find_part",
   description:
     "Find a part: our own stock, then second-hand listings found live on OLX, Publi24 and Autovit, and new offers from the parts shops eMAG and PieseAuto. The staff member sees the results as a card with links. Pass the part in plain words and, when it's for a job, the jobId: the server adds that car's make, model and year. Without a job, add the car's make, model and year to the query if you were given them. Takes up to 20 seconds. Nothing is bought or ordered.",
@@ -106,7 +161,7 @@ const findPartTool = defineTool({
       .describe("The part, e.g. 'front shock absorbers'; without a job, also the car, e.g. 'alternator, Dacia Logan 2015'. Never customer details."),
     jobId: z.string().describe("The job it's for, e.g. J-110").optional(),
   }),
-  execute: async (input) => findPart(input),
+  execute: async (input) => (await guard("find_part", input.jobId)) ?? findPart(input),
 });
 
 // The staff member sees these results as a card. Haiku tends to retell the card or
@@ -116,15 +171,15 @@ const CARD_REPLY =
 const BRIEF_REPLY = CARD_REPLY.replace("one short sentence only", "one short sentence only (plus the safety note if safety isn't null)");
 const withReply = <T extends object>(result: T, reply: string) => ("error" in result ? result : { ...result, reply });
 
-const jobBriefTool = defineTool({
+const jobBriefTool = (guard: JobGuard) => defineTool({
   name: "job_brief",
   description:
     "Suggestions for the mechanic on a job, usually a diagnostic appointment the front desk sent to a mechanic: likely causes, what to check first, parts we stock to have ready, the best-suited mechanic, and a safety note. Written from the customer's description and the car's make, model and year. For staff only; the customer never sees it. The staff member sees it as a card.",
   parameters: z.object({ jobId: z.string().describe("e.g. J-118") }),
-  execute: async ({ jobId }) => withReply(await mechanicBrief(jobId), BRIEF_REPLY),
+  execute: async ({ jobId }) => (await guard("job_brief", jobId)) ?? withReply(await mechanicBrief(jobId), BRIEF_REPLY),
 });
 
-const readTesterTool = defineTool({
+const readTesterTool = (guard: JobGuard) => defineTool({
   name: "read_tester",
   description:
     "Read a diagnostic tester (OBD-II scanner) connected to a job's car: the fault codes in plain words (from our own code table) and predictions of what is likely to fail soon, each based on readings in the report. Without report, it reads the demo tester for that job's car; with report, it reads the text the staff member pasted. The staff member sees the result as a card. For staff only.",
@@ -132,7 +187,7 @@ const readTesterTool = defineTool({
     jobId: z.string().describe("The job whose car the tester is plugged into, e.g. J-110").optional(),
     report: z.string().describe("A tester report the staff member pasted, word for word").optional(),
   }),
-  execute: async (input) => withReply(await readTester(input), CARD_REPLY),
+  execute: async (input) => (await guard("read_tester", input.jobId)) ?? withReply(await readTester(input), CARD_REPLY),
 });
 
 const PROMPT = `You are the service desk agent of an independent auto repair workshop in Cluj-Napoca, Romania. There is no front-desk advisor: you do the front desk's work, and the lead mechanic approves every change to the workshop's day. Today is ${"{{today}}"} (Europe/Bucharest).
@@ -171,11 +226,12 @@ Style: brief and concrete. Times as HH:MM, lifts as L1-L4, mechanics by id and n
 const weekdayToday = () =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Bucharest", weekday: "long" }).format(new Date());
 
-export function createWorkshopAgent(user: { role: "lead" | "mechanic"; name: string; mechanicId?: string }) {
+export function createWorkshopAgent(user: StaffUser) {
   const who =
     user.role === "lead"
       ? `You are talking to ${user.name} (${user.mechanicId}), the lead mechanic, who approves re-plans.`
       : `You are talking to ${user.name} (${user.mechanicId}), a mechanic. Mechanics report disruptions but cannot approve re-plans: propose them and tell the mechanic the lead mechanic will be asked to approve.`;
+  const guard = jobGuard(user);
   return new BuiltInAgent({
     name: "Workshop agent",
     model: agentModel(),
@@ -183,6 +239,7 @@ export function createWorkshopAgent(user: { role: "lead" | "mechanic"; name: str
     // One tool call at a time: each step needs the previous result (proposalId, approval).
     providerOptions: { anthropic: { disableParallelToolUse: true } },
     prompt: `${PROMPT.replace("{{today}}", `${today()}, a ${weekdayToday()}`)}\n\n${who}`,
-    tools: [planAroundOutage, getDayPlan, proposeReplan, proposeEndOutage, applyApproved, changeEstimateTool, findPartTool, jobBriefTool, readTesterTool],
+    // The tools that read jobs know who is asking: a mechanic reads only their own jobs.
+    tools: [planAroundOutage, getDayPlan(user), proposeReplan, proposeEndOutage, applyApproved, changeEstimateTool, findPartTool(guard), jobBriefTool(guard), readTesterTool(guard)],
   });
 }

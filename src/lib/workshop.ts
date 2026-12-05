@@ -174,6 +174,19 @@ export async function agentDayPlan(day: string): Promise<DayPlan<AgentJob>> {
   return { day, ...stat, jobs: (jobs.data as unknown as JobRow[]).map(toAgentJob) };
 }
 
+/**
+ * May this staff member read this job (its brief, parts, tester readings, timeline)? The capability
+ * table decides (board.view): the lead mechanic reads every job, a mechanic only their own.
+ * "missing": no such job, which the caller reports as it already does.
+ */
+export async function staffMayReadJob(user: { role: Role; mechanicId?: string }, jobId: string): Promise<"yes" | "no" | "missing"> {
+  if (check(user.role, "board.view").ok) return "yes";
+  const { data, error } = await db().from("jobs").select("mechanic_id").eq("id", jobId.trim().toUpperCase()).maybeSingle();
+  if (error) throw error;
+  if (!data) return "missing";
+  return check(user.role, "board.view", { own: Boolean(user.mechanicId) && data.mechanic_id === user.mechanicId }).ok ? "yes" : "no";
+}
+
 /** The day plan for the advisor's board, including customer names and plates. */
 export async function advisorBoard(day: string, role: Role, mechanicId?: string): Promise<DayPlan<BoardJob>> {
   const view = check(role, "board.view", { own: true });
