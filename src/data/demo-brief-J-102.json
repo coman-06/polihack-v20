@@ -1,0 +1,38 @@
+{
+  "jobId": "J-102",
+  "vehicle": "Dacia Duster 2019",
+  "symptoms": "Check-engine light, fault-code diagnostics",
+  "possibleCauses": [
+    {
+      "cause": "EGR valve sticking or clogged with soot",
+      "why": "The most common check-engine cause on the 1.5 dCi at this age, especially after short city trips.",
+      "likelihood": "common"
+    },
+    {
+      "cause": "Diesel particulate filter overloaded, regeneration not finishing",
+      "why": "Short trips stop the DPF from burning off soot, and a slow EGR makes it load faster.",
+      "likelihood": "common"
+    },
+    {
+      "cause": "Glow plug or glow plug control module circuit fault",
+      "why": "A frequent stored code on this engine; often intermittent and mainly felt on cold starts.",
+      "likelihood": "possible"
+    },
+    {
+      "cause": "Boost or intake air leak, or a dirty mass air flow sensor",
+      "why": "Can set airflow and EGR codes too; worth ruling out if the EGR tests fine.",
+      "likelihood": "less likely"
+    }
+  ],
+  "checks": [
+    { "step": "Read stored, pending and history fault codes with the tester, and note the freeze frame", "minutes": 10 },
+    { "step": "Live data at idle: EGR valve position, target against actual, and mass air flow", "minutes": 10 },
+    { "step": "Live data: DPF soot load, differential pressure and distance since the last regeneration", "minutes": 10 },
+    { "step": "Measure glow plug resistance on all four cylinders and check the control module connector", "minutes": 20 },
+    { "step": "If the EGR tests fine: smoke test the intake and boost hoses for leaks", "minutes": 20 }
+  ],
+  "partsToHaveReady": [{ "partId": "P-3", "name": "EGR valve, Dacia Duster 1.5 dCi", "stock": 1 }],
+  "suggestedSkill": "diagnostics",
+  "suggestedMechanic": { "id": "M2", "name": "Ioana M." },
+  "safety": null
+}
