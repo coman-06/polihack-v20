@@ -59,20 +59,24 @@ export function SiteHeaderNav({ role, session }: { role: NavRole; session: React
     // On /workshop the chat panel sits below the header. While it's open, CopilotKit narrows the
     // body by the panel's width (480 px from 768 px up); the header takes that width back, in step
     // with the body's 300 ms slide, so the tabs, who's signed in and Sign out all still fit.
+    // Only while the body really has that margin: CopilotKit doesn't add it when the chat was
+    // opened on a phone and the window then widened, and the header must not overflow then.
     // On a phone the open menu drops over the panel.
     <header
       className={cn(
         "sticky top-0 z-40 border-b bg-background/95 supports-backdrop-filter:bg-background/80 supports-backdrop-filter:backdrop-blur-sm",
-        "md:transition-[margin-inline-end] md:duration-300 md:ease-out md:[body:has([data-chat-below-header]_[data-copilot-sidebar][aria-hidden=false])_&]:-me-[480px]",
+        "md:transition-[margin-inline-end] md:duration-300 md:ease-out md:[body[style*=margin-inline-end]:has([data-chat-below-header]_[data-copilot-sidebar][aria-hidden=false])_&]:-me-[480px]",
         open && "z-[1250] bg-background supports-backdrop-filter:bg-background",
       )}
     >
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-6 px-4 sm:px-6">
+      {/* On a phone the logo, theme and menu controls are 44 px touch targets; the gap shrinks
+          by the same amount, so the icons sit where they did. The desktop header is unchanged. */}
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-6 px-4 max-sm:gap-4 sm:px-6">
         <Link
           href="/"
           onClick={() => setOpen(false)}
           aria-current={pathname === "/" ? "page" : undefined}
-          className="-mx-1 flex shrink-0 items-center gap-2 rounded-md px-1 py-1 font-semibold whitespace-nowrap tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="-mx-1 flex shrink-0 items-center gap-2 rounded-md px-1 py-1 font-semibold max-sm:min-h-11 whitespace-nowrap tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <span
             aria-hidden
@@ -118,7 +122,7 @@ export function SiteHeaderNav({ role, session }: { role: NavRole; session: React
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-controls="site-menu"
-          className="-mr-2 inline-flex size-10 items-center justify-center rounded-md text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 lg:hidden"
+          className="-mr-2 inline-flex size-10 items-center justify-center rounded-md max-sm:size-11 text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 lg:hidden"
         >
           {open ? <X aria-hidden className="size-5" /> : <Menu aria-hidden className="size-5" />}
           <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>

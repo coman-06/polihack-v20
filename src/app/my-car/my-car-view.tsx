@@ -429,7 +429,15 @@ export function MyCarView() {
         ref={sidebarRef}
         className={cn("contents max-sm:[&_aside_button[aria-label='Close']]:size-11", CHAT_TOUCH)}
       >
-        <CopilotSidebar agentId={FRONTDESK} open={chatOpen} onOpenChange={setChatOpen} messageView={CHAT_MESSAGE_VIEW} input={CHAT_INPUT} />
+        <CopilotSidebar
+          agentId={FRONTDESK}
+          open={chatOpen}
+          onOpenChange={setChatOpen}
+          messageView={CHAT_MESSAGE_VIEW}
+          input={CHAT_INPUT}
+          // Not CopilotKit's "CopilotKit Chat" / "Copilot chat sidebar", which screen readers read too.
+          labels={{ modalHeaderTitle: "Workshop assistant", sidebarLabel: "Workshop assistant" }}
+        />
       </div>
     </main>
   );
