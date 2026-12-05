@@ -124,8 +124,9 @@ export async function readTester(input: { jobId?: string; report?: string }): Pr
   const vehicle = job ? `${job.vehicle.make} ${job.vehicle.model} ${job.vehicle.year}` : null;
 
   const draft = await predictFromTester({ vehicle, mileageKm, codes, readings });
-  // Every finding must rest on readings or codes that are really in the report.
-  const known = new Set([...codes.map((c) => c.code), ...readings.map((r) => r.key)]);
+  // Every finding must rest on readings or codes that are really in the report. A code
+  // that isn't in our table has no known meaning, so a finding can't rest on it.
+  const known = new Set([...codes.filter((c) => c.code in CODES).map((c) => c.code), ...readings.map((r) => r.key)]);
   const findings = (draft ?? [])
     .map((f) => ({ ...f, basedOn: f.basedOn.filter((k) => known.has(k)) }))
     .filter((f) => f.basedOn.length > 0)
