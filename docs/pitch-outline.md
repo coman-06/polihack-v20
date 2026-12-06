@@ -4,7 +4,7 @@ Issue #5. The 5-minute pitch is on Sunday at 17:30, followed by 2 minutes of que
 
 Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `docs/research.md` (issue #4), [`docs/market.md`](market.md), [`docs/validation.md`](validation.md), [`docs/triage-eval.md`](triage-eval.md) and the code on `main` (`src/lib/capabilities.ts`, `src/lib/agent.ts`, `src/components/a2ui-catalog.tsx`, `src/components/approval-card.tsx`).
 
-**The deck supersedes the slide list below:** [`pitch-deck.md`](pitch-deck.md) has the 16 slides we present, including slide 12 on the competition ("Others answer the phone. We run the day.") and slide 9, the capability table. The arguments and the questions here still hold. Slide 4 carries our one-line framing: **"Claude Code, but for the auto workshop"**, an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo.
+**The deck supersedes the slide list below:** [`pitch-deck.md`](pitch-deck.md) has the 16 slides we present, including slide 12 on the competition ("Others answer the phone. We run the day.") and slide 9, the capability table. The arguments and the questions here still hold. On slide 4 we say our one-line framing: **"Claude Code, but for the auto workshop"**, an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo.
 
 **Timing:** 11 slides in 4:50, which leaves 10 seconds of slack. Seconds per slide are in each slide's heading; slide 5, the re-plan, gets the most. Slides 2b and 9b below were deck slides until Dec 6 and are kept here for questions; the deck's timing (16 slides, about 4:45) is in [pitch-deck.md](pitch-deck.md).
 
