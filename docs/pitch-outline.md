@@ -23,7 +23,7 @@ Slides 2 and 4 serve two criteria each; the extra seconds in brackets are part o
 
 Validation and market each get a full slide, sized to their weight. Don't cut slides 9 and 10 to save time; cut words from slides 3 and 7 instead. The deck's slides 2b (jobs to be done) and 9b (opportunity solution tree), added in #169, serve pitch and validation; they are in [`pitch-deck.md`](pitch-deck.md) and below.
 
-**The three checks, in one line:** desirability is the desk research and the judges' feedback ([`validation.md`](validation.md) §2), still to test with a real workshop; feasibility is the live demo and the eval (28/30 routed right, 0 diagnoses, [`triage-eval.md`](triage-eval.md)); viability is the pricing, 249, 499 or 899 RON a month, with the AI on Haiku at about 2% of the 499 RON core price ([`market.md`](market.md) §3).
+**The three checks, in one line:** desirability is our driver survey (79 answers), the desk research and the judges' feedback ([`validation.md`](validation.md) §2), still to test with a real workshop; feasibility is the live demo and the eval (28/30 routed right, 0 diagnoses, [`triage-eval.md`](triage-eval.md)); viability is the pricing, 499 RON a month or 699 with WhatsApp updates, with the AI on Haiku at about 2% of the price ([`market.md`](market.md) §3).
 
 ## The four mandatory requirements, and where they appear
 
@@ -150,12 +150,13 @@ Validation and market each get a full slide, sized to their weight. Don't cut sl
 
 ### 9. Validation: experts and a test (35 s)
 
-**Headline:** We checked the design with domain experts and the failsafe on the deployed site on Dec 5 (00:44 in Cluj); a pilot with a real workshop is next.
+**Headline:** We asked 79 drivers, checked the design with domain experts and tested the failsafe on the deployed site on Dec 5 (00:44 in Cluj); a pilot with a real workshop is next.
 
 Two columns, one number each (built from [`validation.md`](validation.md) section 3.5; only real numbers):
 - **Experts:** the judges' Friday feedback changed the design: the agent never diagnoses (slide 4).
 - **Failsafe test (done):** 30 labelled messages through the live front desk on Claude Haiku 5.5: **28/30 routed correctly, 4/4 safety cases and 4/4 traps sent to a mechanic, 0 diagnoses.** Both misses were safe: the customer named a car that isn't on their account, and the agent asked which car before booking.
-- Bottom line: no interviews yet; what a pilot with a real workshop would measure: minutes a day on the phone, re-plans a week, and how often the lead approves a plan unchanged.
+- **Survey (79 drivers, anonymous):** 57% want WhatsApp when a booking moves; 42% are comfortable with an AI booking them (mean 3.2 of 5), so a person confirms every change [`validation.md` §2.3].
+- Bottom line: no workshop interviews yet; what a pilot with a real workshop would measure: minutes a day on the phone, re-plans a week, and how often the lead approves a plan unchanged.
 
 **Speaker note:** "We tested the rule you gave us on thirty labelled messages through the deployed site on the first night: it never sent a safety case to a booking. Next, a pilot with a real workshop."
 
@@ -172,7 +173,7 @@ Two columns, one number each (built from [`validation.md`](validation.md) sectio
   - My car's live timeline, with the mechanics' job updates from the chat: "drivers look instead of phoning". **To test** in a pilot: do "is my car ready?" calls drop?
   - The re-plan with approval and undo: "a lead mechanic trusts a plan they approve". **To test** in a pilot: how often is a plan approved unchanged, and how often undone?
   - The parts finder (our stock, new offers from eMAG and PieseAuto, second-hand ads from OLX, Publi24 and Autovit): "shop offers and second-hand ads beat phoning suppliers and scrapyards". **To test.**
-- **Say it plainly:** the tree is built on desk research and the judges' feedback; no interviews. Every branch but the first is still to test.
+- **Say it plainly:** the tree is built on our driver survey, desk research and the judges' feedback; no workshop interviews. Every branch but the first is still to test with a real workshop.
 
 **Covers:** Validation.
 
@@ -180,8 +181,8 @@ Two columns, one number each (built from [`validation.md`](validation.md) sectio
 
 **Headline:** A 499 RON monthly subscription for a market of about 3,200 independent Romanian workshops, starting with 240 in Cluj, and our AI costs about 2% of the price.
 
-- **Market:** TAM: 20,848 Romanian repair businesses ≈ 125M RON a year (≈€23M). SAM: ≈3,170 independent workshops with a team (2–19 people) in cities ≈ 19M RON (≈€3.6M). SOM: 90 paying workshops in 2 years, starting in Cluj ≈ 0.52M RON a year. Every line and assumption is in [`market.md`](market.md).
-- **Pricing:** Start 249, Workshop 499, Pro 899 RON a month, plus WhatsApp status updates as a paid add-on (_price: team lead_; free for customers, because the trade runs on WhatsApp and the phone, `research.md`). For comparison: AutoLeap's AI receptionist alone costs $99 a month in the US, and US shop software $179–215.
+- **Market:** TAM: 20,848 Romanian repair businesses ≈ 125M RON a year (≈€23M). SAM: ≈3,170 independent workshops with a team (2–19 people) in cities ≈ 19M RON (≈€3.6M). SOM: 90 paying workshops in 2 years, starting in Cluj ≈ 0.54M RON a year. Every line and assumption is in [`market.md`](market.md).
+- **Pricing:** 499 RON a month, or 699 with WhatsApp status updates for every customer (free for the customers; the trade runs on WhatsApp and the phone, `research.md`, and 57% of the drivers we surveyed want it, `validation.md` §2.3). For comparison: AutoLeap's AI receptionist alone costs $99 a month in the US, and US shop software $179–215.
 - **Unit economics:** on Claude Haiku 5.5 a customer conversation costs $0.0025–0.004; a workshop with 15 jobs a day costs us ≈10 RON a month in AI, a gross margin of about 90% at 499 RON. The failsafe test passed on that same model.
 - **Go-to-market:** Cluj first, through the parts distributors' workshop networks (AD Garage has 120+ locations in Romania; Unix Auto opened its first Romanian branch in Cluj), 10 paying workshops in 6 months.
 
@@ -238,19 +239,19 @@ Our two chat agents, the front desk and the workshop agent, serve different peop
 Today the re-plan waits for their approval, which is the safe failure: nothing changes without a human. The fix is a named deputy approver, which is one row in the capability table.
 
 **12. Who pays for this, and against whom do you compete?**
-The workshop, per month: 249, 499 or 899 RON depending on size. US shop software (Tekmetric, AutoLeap) starts at $179 a month and AutoLeap's AI receptionist adds $99; Romanian options are a booking calendar (Anolla) or a one-off ERP licence (Zarina, €2,990). AI receptionists (AutoLeap AIR, Allo) take the call and pass the rest to the shop's staff. None we found has the diagnosis rule built in, re-plans the day with a person's approval, and keeps customers' names and numbers away from the model, for a workshop with no front desk. Our core plan costs about what AutoLeap's receptionist alone costs.
+The workshop, per month: 499 RON, or 699 with WhatsApp updates. US shop software (Tekmetric, AutoLeap) starts at $179 a month and AutoLeap's AI receptionist adds $99; Romanian options are a booking calendar (Anolla) or a one-off ERP licence (Zarina, €2,990). AI receptionists (AutoLeap AIR, Allo) take the call and pass the rest to the shop's staff. None we found has the diagnosis rule built in, re-plans the day with a person's approval, and keeps customers' names and numbers away from the model, for a workshop with no front desk. Our base plan costs about what AutoLeap's receptionist alone costs.
 
 **13. How big is the market, really?**
 Romania has 20,848 repair businesses (Eurostat 2024). We count as reachable only the ≈3,170 independent ones with 2–19 people in cities, about 19M RON a year at our core price; that's 0.12% of the sector's €2.85 billion turnover. The EU has 514,712 such businesses, so Romania is a test market, not the ceiling.
 
 **14. Why would a small workshop pay 499 RON a month?**
-One recovered oil change (350–750 RON in our catalog) or two diagnostic appointments pay for it. And if the phone and re-planning take a mechanic one hour a day, that's about 22 hours a month of workshop time. A pilot with a real workshop would measure the real minutes. WhatsApp updates are a paid add-on on top (_price: team lead_), free for the workshop's customers.
+One recovered oil change (350–750 RON in our catalog) or two diagnostic appointments pay for it. And if the phone and re-planning take a mechanic one hour a day, that's about 22 hours a month of workshop time. A pilot with a real workshop would measure the real minutes. WhatsApp updates come with the 699 RON plan, free for the workshop's customers.
 
 **15. What does the AI cost you, and does it scale?**
 Under half a US cent per customer conversation on Claude Haiku 5.5 ($0.0025–0.004 for 15–30k input and 2k output tokens), about 10 RON a month for a workshop doing 15 jobs a day. On Opus for everything it would be up to 407 RON, which is why we tested the failsafe on Haiku and it passed.
 
 **16. How did you validate this in 48 hours?**
-Two ways: the judges' feedback as domain experts changed our design on Friday, and we ran 30 labelled messages through the deployed site on the first night (00:44 on Dec 5): 28/30 routed correctly, all safety cases and traps went to a mechanic. We did no interviews; a pilot with a real workshop is the next step.
+Three ways: the judges' feedback as domain experts changed our design on Friday; we ran 30 labelled messages through the deployed site on the first night (00:44 on Dec 5), and 28/30 routed correctly, all safety cases and traps going to a mechanic; and 79 drivers answered our anonymous survey (of those who had phoned a workshop, 49% didn't get through first time; 77% want to book online). We did no workshop interviews; a pilot with a real workshop is the next step.
 
 **17. What stops AutoLeap or Allo from adding this?**
 Nothing, and if they do, it proves the idea. Today neither page mentions re-planning a disrupted day or Romanian, and both hand the hard part to the shop's staff (Allo transfers car-status and estimate calls to the service advisor; AutoLeap AIR forwards callers who need a person). We start where they don't: a workshop with no front desk, a diagnosis rule built in for every workshop and measured, Romanian and RON, and the parts distributors that already visit these workshops every day.
@@ -271,6 +272,6 @@ Some claims depend on work that isn't on `main` yet. Before the deck is built, c
 - [ ] The fallback to demo data when the AI call fails (Q9)
 - [ ] Team names and contributions for the team slide (slide 13 of the deck; each member explains their own part, Art. 6.2)
 - [ ] The research numbers are US data (Marchex); say "in the US" out loud on slide 1
-- [ ] No `_to fill_` left on a slide (no interviews or survey, Sat Dec 5)
+- [ ] No `_to fill_` left on a slide (survey numbers only from `validation.md` §2.3; no workshop interviews)
 - [ ] The triage eval re-run on the deployed commit after the prompt changes in `e8c3d61`, and slide 9 updated if the numbers moved
 - [ ] The activity log cleared of the rows the triage eval wrote for C-1006 (the **Reset demo data** button clears them), if the feed is on screen in the demo

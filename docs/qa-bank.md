@@ -100,12 +100,18 @@ We set the rule before the run and missed by one: both misses named a car not on
 Yes: the 95% interval for 28/30 is 78.7% to 98.2% [`validation.md` §4]. It's a release gate; next, the test on every deploy and on anonymised pilot messages [`pitch-deck.md` Q&A 2].
 
 **23. How did you validate this with real workshops?**
-We haven't yet: we did no interviews or survey, so we say so; the judges' feedback changed our design, and a pilot with a real workshop is the next step [`validation.md` §1, §2.1]. Section 3.4 lists what the pilot would measure: phone minutes a day, re-plans a week, and the price a workshop calls a good deal [`validation.md` §3.4].
+Not with workshops yet: we did no workshop interviews, and we say so. We did ask drivers: 79 answered our anonymous survey; of those who had phoned a workshop, 49% didn't get through first time, 77% want to book online at any hour, and 57% want WhatsApp updates [`validation.md` §2.3]. The judges' feedback changed our design, and a pilot with a real workshop is the next step; section 3.4 lists what it would measure: phone minutes a day, re-plans a week, and the price a workshop calls a good deal [`validation.md` §3.4].
+
+**23b. 39% of your survey want a cause and a price straight away. Why don't you give them one?**
+We do give a price straight away for anything on the price list. For anything else, a cause guessed from a description can be wrong, which is the judges' point, and the next group in the same question (33%) asked for what we do: a mechanic, no guessing [`validation.md` §2.1, §2.3].
+
+**23c. Why WhatsApp and not SMS?**
+They're almost tied in our survey: 57% WhatsApp, 54% SMS, with several answers allowed [`validation.md` §2.3]. We started with WhatsApp because the trade already runs on it; Infobip, which sends our messages, also sends SMS.
 
 ## Market (12.5%)
 
 **24. Who pays, and why would a 3-mechanic shop pay 499 RON a month?** (price also in pitch-deck slide 12)
-The workshop: 249, 499 or 899 RON a month, plus WhatsApp updates as a paid add-on (_price: team lead_), free for its customers, because the trade runs on WhatsApp and the phone; AutoLeap's AI receptionist alone is $99 [`market.md` §3; `research.md`]. One or two extra bookings a month cover it (an oil service is 350–750 RON in our demo catalog); a pilot with a real workshop would test the price [`validation.md` §3.4].
+The workshop: 499 RON a month, or 699 with WhatsApp updates; its customers use it free. WhatsApp is the upgrade because the trade runs on WhatsApp and the phone, and 57% of the 79 drivers we surveyed want it [`validation.md` §2.3]; AutoLeap's AI receptionist alone is $99 [`market.md` §3; `research.md`]. One or two extra bookings a month cover it (an oil service is 350–750 RON in our demo catalog); a pilot with a real workshop would test the price [`validation.md` §3.4].
 
 **25. How big is the market, really?** (also in pitch-deck slide 10)
 About 3,170 independent workshops with a team in Romanian cities: about 19 million RON a year [`market.md` §2]. We start with about 240 in Cluj and aim for 90 paying in two years [same].

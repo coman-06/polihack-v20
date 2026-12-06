@@ -2,6 +2,8 @@
 
 Issue #30. **5 minutes of pitch, then 2 minutes of questions.** This file is the deck's content, ready to paste: for each slide, the title, the on-slide text, the speaker notes and the visual. The slides themselves get built from it, with the screenshots listed at the end.
 
+**The deck we present** is the Romanian one, *Workshop desk — Pitch (RO)*: 15 slides built from this content, with the speaker script in Romanian. Its order: cover; the problem (our survey: 49% of drivers who phoned a workshop didn't get through first time, 77% want to book online); Romania; the solution; triage; the Lift 2 re-plan; tester, WhatsApp and parts; under the hood (the capability table, GDPR, the three protocols); validation (the survey and the test); market; competition; go-to-market; business model (499 RON, or 699 with WhatsApp); team; thank you. This file keeps the English content and the sources.
+
 **Timing: 15 slides (13, plus 2b and 9b from #169), 4:55 planned (295 s), about 4:55 estimated read-aloud.** The estimate counts the speaker notes' words (736 since #187, which added MCP on slide 7, the WhatsApp exception on slide 8 and the add-on on slide 12; 713 after #178, which took out the interview placeholders; 723 after #169's review trim of slide 2; without the source brackets) at 150 words a minute. #169 added slides 2b (jobs to be done) and 9b (opportunity solution tree), 10 s each, mostly read off the slide; slides 2 and 9 gave up 5 s each to pay for them. Recounted for #95: the "Claude Code for the workshop" line on slides 3 and 6 and the parts update on slide 13 were paid for by shorter notes on those same slides. Slide 11 (the competition) was added on Dec 5 and paid for by shorter notes on slides 6, 9 and 12, so the total didn't grow. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
 
 Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`validation.md`](validation.md), [`triage-eval.md`](triage-eval.md), [`brief.md`](brief.md), [`demo-script.md`](demo-script.md), [`README.md`](../README.md), `src/lib/capabilities.ts`, [`how-it-works.md`](how-it-works.md), [`capabilities.md`](capabilities.md) and the site itself. The source of each number is in brackets after it in the speaker notes; take the brackets out when you speak.
@@ -10,7 +12,7 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 **Our position in one line** (say it the same way everywhere): *Claude Code, but for the auto workshop: an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo. AI receptionists answer the phone for a shop that has staff behind it; we are the front desk for a workshop that has none, and we re-plan the day when it falls apart.* Three things no competitor we found has together: the diagnosis rule built in for every workshop and measured, the re-plan with the lead mechanic's approval, and chat agents that never receive a customer's name or number (only the WhatsApp notifier gets a number, for updates the customer confirmed twice). Slide 11 and [`market.md`](market.md) §4 have the comparison.
 
-**No interviews or survey** (Sat Dec 5): every claim on these slides rests on desk research, the judges' feedback (Fri Dec 4) and our own test. What we haven't tested is marked "to test", with what we would measure in a pilot with a real workshop. Never put a made-up number on a slide.
+**Evidence:** an anonymous driver survey with 79 answers ([`validation.md`](validation.md) §2.3), desk research, the judges' feedback (Fri Dec 4) and our own test. No workshop interviews: what we haven't tested is marked "to test", with what we would measure in a pilot with a real workshop. Never put a made-up number on a slide.
 
 ---
 
@@ -46,8 +48,8 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 | Who | The job, as we frame it | Evidence we have |
 | --- | --- | --- |
-| Driver with a vague symptom | "Help me get my car looked at without being guessed at or overcharged." | Domain experts (the judges, Fri Dec 4): an AI can misdiagnose from a description [`validation.md` §2.1]. Drivers: to test (would they rather wait for a mechanic's check than get an AI's guess?). |
-| Driver with a known job | "I need a price and a slot before I drive in." | BMW Group Romania's service network: 65+ online bookings a day (a dealer network, not independents) [`validation.md` §2.2]. |
+| Driver with a vague symptom | "Help me get my car looked at without being guessed at or overcharged." | Domain experts (the judges, Fri Dec 4): an AI can misdiagnose from a description [`validation.md` §2.1]. Drivers, in our survey: 32.9% want a mechanic with no guessing, 39.2% a cause and a price even if uncertain [`validation.md` §2.3]. |
+| Driver with a known job | "I need a price and a slot before I drive in." | Our survey: 77% rate booking online at any hour 4 or 5 out of 5 [`validation.md` §2.3]. BMW Group Romania's service network: 65+ online bookings a day (a dealer network, not independents) [`validation.md` §2.2]. |
 | Mechanic | "Help me keep my day running when a lift goes down, without phoning every customer." | 3 people per repair business on average, 66% with 0–1 persons: nobody's job is the front desk [`validation.md` §2.2]. Re-plans a week: to test. |
 | Lead mechanic | "Help me approve changes in one place and undo them if they're wrong." | To test: none yet. In a pilot we'd measure how often they approve a plan unchanged and how often they undo one. |
 
@@ -139,14 +141,15 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 
 ---
 
-## 9. Validated with experts and a test (25 s)
+## 9. Validated with a survey, experts and a test (25 s)
 
 **On slide:**
+> Survey, 79 drivers: **57%** want WhatsApp when a booking moves; only **42%** are comfortable being booked by an AI, so a person confirms every change.
 > Live test, 30 messages: **28/30** routed right, **4/4** safety cases to a mechanic, **0** diagnoses.
 > Next: a pilot with a real workshop.
 
 **Speaker notes:**
-"The design, with experts: your Friday feedback made 'never diagnose' a rule in our capability table. The product, with a test: thirty labelled messages through the deployed site on the first night, 28 routed correctly, all 4 safety cases and 4 traps sent to a mechanic, no diagnosis [`triage-eval.md`]. No interviews yet: the next step is a pilot with a real workshop [`validation.md` §3.4]."
+"Drivers, with a survey: 57% of 79 want WhatsApp updates, and only 42% are comfortable with an AI booking them, so a person confirms every change [`validation.md` §2.3]. The design, with experts: your Friday feedback made 'never diagnose' a rule in our capability table. The product, with a test: thirty labelled messages through the deployed site on the first night, 28 routed correctly, all 4 safety cases and 4 traps sent to a mechanic, no diagnosis [`triage-eval.md`]. No workshop interviews yet: the next step is a pilot with a real workshop [`validation.md` §3.4]."
 
 **Visual:** Three columns, one big number each: "28/30", "4/4", "0". Under them, one line: "Next: a pilot with a real workshop." Optional small screenshot S9 of the eval table in `docs/triage-eval.md` on GitHub.
 
@@ -165,7 +168,7 @@ Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`val
 | A broken lift wrecks the day | The re-plan, approved by the lead mechanic, with undo | A lead mechanic trusts a plan they approve change by change | **To test:** in a pilot, how often is a plan approved unchanged, and how often undone? |
 | Finding the cheapest or closest second-hand part (the judges' suggestion, Fri Dec 4) | The parts finder: our stock, then new offers from parts shops (eMAG, PieseAuto) and second-hand ads (OLX, Publi24, Autovit) | Shop offers and second-hand ads find a usable part faster than phoning suppliers and scrapyards | **To test** [`validation.md` §2.1] |
 
-Small print: "Built on desk research and the judges' feedback; no interviews [`validation.md` §2]."
+Small print: "Built on a driver survey (79 answers), desk research and the judges' feedback; no workshop interviews [`validation.md` §2]."
 
 **Speaker notes:**
 "One outcome, four bets. The riskiest, no diagnosis, is tested; the others are still to test [`triage-eval.md`]."
@@ -181,9 +184,9 @@ Small print: "Built on desk research and the judges' feedback; no interviews [`v
 > Start: **240** in Cluj.
 
 **Speaker notes:**
-"All 20,848 Romanian repair businesses at our core price make about 125 million lei a year [`market.md` §2, TAM]. We count only what we can reach: about 3,170 independent workshops with a team, in cities, about 19 million lei a year [`market.md` §2, SAM]. We start with the roughly 240 in Cluj and aim for 90 paying workshops in two years, about half a million lei a year [`market.md` §2, SOM]."
+"All 20,848 Romanian repair businesses at our base price make about 125 million lei a year [`market.md` §2, TAM]. We count only what we can reach: about 3,170 independent workshops with a team, in cities, about 19 million lei a year [`market.md` §2, SAM]. We start with the roughly 240 in Cluj and aim for 90 paying workshops in two years, about half a million lei a year [`market.md` §2, SOM]."
 
-**Visual:** Three nested circles (TAM / SAM / SOM) with the numbers: 125M RON, 19M RON, 0.52M RON.
+**Visual:** Three nested circles (TAM / SAM / SOM) with the numbers: 125M RON, 19M RON, 0.54M RON.
 
 ---
 
@@ -218,13 +221,13 @@ Small print: "Built on desk research and the judges' feedback; no interviews [`v
 ## 12. Business model and go-to-market (20 s)
 
 **On slide:**
-> **499 RON / month**. AI cost ≈ **2%** of it. **WhatsApp updates**: a paid add-on.
+> **499 RON / month**, or **699** with WhatsApp updates. AI cost ≈ **2%** of the price.
 > Sold through the parts distributors that visit workshops **every day**.
 
 **Speaker notes:**
-"A monthly subscription: 249, 499 or 899 lei by size [`market.md` §3]. On Claude Haiku, the AI costs us about 2% of that [`market.md` §3, 6–10 lei a month for 15 jobs a day]. WhatsApp updates are a paid add-on [`market.md` §3, _price: team lead_; `research.md`]. We sell in person in Cluj, then through parts distributors' networks like AD Garage [`market.md` §5, 120+ locations in Romania]: ten paying workshops in six months."
+"The workshop pays, its customers use it free: 499 lei a month, or 699 with WhatsApp updates for every customer [`market.md` §3]. On Claude Haiku, the AI costs us about 2% of that [`market.md` §3, 6–10 lei a month for 15 jobs a day]. WhatsApp is the upgrade because the trade runs on it [`research.md`], and 57% of the drivers we surveyed want it [`validation.md` §2.3]. We sell in person in Cluj, then through parts distributors' networks like AD Garage [`market.md` §5, 120+ locations in Romania]: ten paying workshops in six months."
 
-**Visual:** Three price tiers as cards (249 / 499 / 899 RON), the middle one highlighted. Under them one line: "Cluj → distributor networks → Romania". Small print under the middle card: "AutoLeap's AI receptionist alone: $99 a month (US)" [`market.md` §3].
+**Visual:** Two plans as cards (499 and 699 RON), the WhatsApp one highlighted. Under them one line: "Cluj → distributor networks → Romania". Small print under the middle card: "AutoLeap's AI receptionist alone: $99 a month (US)" [`market.md` §3].
 
 ---
 

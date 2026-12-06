@@ -21,9 +21,9 @@
 | Interoperability | **AG-UI**: tool calls and the approval pause. **A2UI**: the options card. **MCP**: WhatsApp updates through Infobip's server | [`docs/how-it-works.md`](how-it-works.md) §3 · README → Architecture |
 | GDPR | The agent gets references (C-1042) and the car, never names, emails or plates. It sees a phone number only for WhatsApp updates the customer confirmed twice and can stop at any time | **Agent's view** on `/workshop` · [`docs/how-it-works.md`](how-it-works.md) §7 |
 
-**Validation.** 30 labelled messages through the live front desk (Claude Haiku 5.5): **28/30** routed right, 4/4 safety cases and 4/4 traps to a mechanic, **0 diagnoses**. Honest miss: our release rule asked for 9/10 simple jobs, we got **8/10**; both times the agent asked which car [`triage-eval.md`; `validation.md` §4].
+**Validation.** Anonymous survey, 79 drivers: of those who had phoned a workshop, **49%** didn't get through first time; **77%** want to book online; **57%** want WhatsApp updates [`validation.md` §2.3]. 30 labelled messages through the live front desk (Claude Haiku 5.5): **28/30** routed right, 4/4 safety cases and 4/4 traps to a mechanic, **0 diagnoses**. Honest miss: our release rule asked for 9/10 simple jobs, we got **8/10**; both times the agent asked which car [`triage-eval.md`; `validation.md` §4].
 
-**Market.** About **3,170** independent workshops with a team in Romanian cities, about 19M RON a year; we start with about 240 in Cluj [`market.md` §2]. **499 RON a month** (249–899 by size), AI about 2% of it; WhatsApp updates are a paid add-on (_price: team lead_), because the trade runs on WhatsApp and the phone [`market.md` §3; `research.md`].
+**Market.** About **3,170** independent workshops with a team in Romanian cities, about 19M RON a year; we start with about 240 in Cluj [`market.md` §2]. **499 RON a month**, or **699** with WhatsApp updates, AI about 2% of the price; WhatsApp because the trade runs on WhatsApp and the phone [`market.md` §3; `research.md`].
 
 **Try it:** run it locally ([Run locally](../README.md#run-locally)), then one-click accounts on `/sign-in`.
 1. **Demo customer · Dorin**: send `mi s-a ars becul de la stop` (price and slots); reload, then `the car shakes and smells burnt when braking` (no diagnosis).
