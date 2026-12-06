@@ -36,7 +36,7 @@ For mechanics and the lead mechanic, on the Workshop board.
 - Suggests to the mechanic what to check on a job (likely causes, first checks, parts to have ready, who is best suited), and reads the diagnostic tester (fault codes in plain words, what is likely to fail soon)
 - **Never:** approves its own plan, changes an accepted estimate, cancels a job, or tells a customer what it suggested to the mechanic
 
-Its tools: `plan_around_outage` · `get_day_plan` · `propose_replan` · `request_approval` · `apply_proposal` · `propose_end_outage` · `change_estimate` · `find_part` · `job_brief` · `read_tester` · `confirm_job_update` · `show_on_board` · `set_agent_view` · `render_a2ui`
+Its tools: `plan_around_outage` · `get_day_plan` · `propose_replan` · `request_approval` · `apply_proposal` · `propose_end_outage` · `change_estimate` · `find_part` · `job_brief` · `read_tester` · `confirm_job_update` · `show_on_board` · `set_agent_view` · `render_a2ui` (the A2UI catalog reaches every chat, but only this agent's prompt uses it)
 
 ### The notifier: WhatsApp updates, a third agent with no chat
 
@@ -266,7 +266,7 @@ Where in the code: [`src/lib/workshop.ts`](../src/lib/workshop.ts) · [`src/lib/
 
 ## 8. Tested on the live site
 
-We sent the front desk 30 test messages in Romanian and English and recorded every tool call it made. It ran with Claude Haiku on the prompt deployed then (commit af550fa, Dec 5, 00:44 in Cluj). The front desk's prompt has changed since, among other things for the clarifying questions, and those changes are not in these numbers. We ran the same 30 messages again on the current prompt (commit c3ee7bd, Dec 5, 23:10 in Cluj, against the local production build): the same 28/30, 4/4 safety cases and 4/4 traps sent to a mechanic, no diagnosis, and the same two misses.
+We sent the front desk 30 test messages in Romanian and English and recorded every tool call it made. It ran with Claude Haiku on the prompt deployed then (commit af550fa, Dec 5, 00:44 in Cluj). The table below is from that run. The prompt has changed since, among other things for the clarifying questions, so we ran the same 30 messages again on the current prompt (commit c3ee7bd, Dec 5, 23:10 in Cluj, against the local production build): the same 28/30, 4/4 safety cases and 4/4 traps sent to a mechanic, no diagnosis, and the same two misses.
 
 | Result | Measure | Note |
 | --- | --- | --- |
