@@ -1,6 +1,6 @@
 # Saturday validation checklist (Sat Dec 5, 09:00–12:00)
 
-> **Not run.** We did no interviews or survey (Sat Dec 5); this was the plan. What a pilot would measure is in [`validation.md`](validation.md) §3.4.
+> **Partly run.** The driver survey ran: 79 answers, results in [`validation.md`](validation.md) §2.3. The workshop calls and interviews didn't; what a pilot would measure is in [`validation.md`](validation.md) §3.4.
 
 Validation and market side are 25% of the score together. This morning turns the kit in [`validation.md`](validation.md) section 3 into real numbers for one pitch slide. Put a name in each owner field at Friday's last stand-up. Everything you need (workshop list, scripts, survey) is in `validation.md`.
 
@@ -22,7 +22,7 @@ Validation and market side are 25% of the score together. This morning turns the
 | 09:00–09:20 | Build the Google Form from section 3.3 (Romanian), test it on your own phone, share the link in the team chat | Survey runner | Form link works, no sign-in, no email collected |
 | 09:00–11:00 | Call the workshops. First check each one's opening hours on its page: many work a short Saturday or are closed (Tetalex, for example, lists Saturday 08:00–14:00). 5 minutes each, core questions first. If nobody picks up, try again after 10:30 and once more after 11:30. Visit one or two nearby in person if the calls go badly. | Callers A and B | **Target: 5+ completed interviews** (10 attempted) |
 | 09:20–12:00 | Collect survey answers: venue (participants, volunteers, mentors who drive), then family and friends' groups. Say it's anonymous and takes 1 minute. | Survey runner | **Target: 20+ responses** by 18:00 |
-| 10:00–12:00 | Ask 2–3 mentors (automotive, business, AI) two questions: "Would a workshop owner trust an agent that never diagnoses? What would stop them?" and "Is 249–899 RON a month believable for a 2–6 lift workshop?" | Mentor lead | 2+ rows in the mentor table |
+| 10:00–12:00 | Ask 2–3 mentors (automotive, business, AI) two questions: "Would a workshop owner trust an agent that never diagnoses? What would stop them?" and "Is 499 RON a month believable for a 2–6 lift workshop?" | Mentor lead | 2+ rows in the mentor table |
 | 11:30–12:00 | Fill the tables in `validation.md` sections 2.3 and 3.4. Compute the summary rows. Commit as `docs: Saturday validation results`. | Results keeper | Tables filled, numbers checked by a second person |
 | by 14:00 | Draft slide 9 from section 3.5; update the prices on slide 12 (business model) if interview prices disagree with our tiers | Results keeper | Slide reviewed at Gate 2 |
 

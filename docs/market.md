@@ -40,13 +40,13 @@ The EU-27 had **514,712** businesses in NACE 45.20 in 2024, with **€171 billio
 
 ## 2. TAM, SAM, SOM
 
-All three use our core price, **499 RON a month (5,988 RON a year)**; see section 3.
+All three use our base price, **499 RON a month (5,988 RON a year)**; see section 3.
 
 | | Workshops | Per year | How we got it |
 | --- | --- | --- | --- |
 | **TAM**: every repair business in Romania | 20,848 | **≈125 million RON (≈€23 million)** | Eurostat count × 5,988 RON |
 | **SAM**: independent workshops with a team (≈2–10 lifts) in cities | **≈3,170** (estimate) | **≈19 million RON (≈€3.6 million)** | see the lines below |
-| **SOM**: what we can win in 2 years, starting in Cluj | **90** paying workshops by month 24 | **≈0.52 million RON ARR (≈€98,000)** | see the plan below |
+| **SOM**: what we can win in 2 years, starting in Cluj | **90** paying workshops by month 24 | **≈0.54 million RON ARR (≈€100,000)** | see the plan below |
 
 **SAM, line by line:**
 1. Start from the 6,756 businesses with **2–19 persons employed** (6,217 + 539, Eurostat). **Assumption:** about one or two people per lift, so this band is the 2–10 lift workshop. One-person businesses (13,816) are too small to need a front desk; 20+ person businesses are larger, often body shops or fleet services.
@@ -60,22 +60,21 @@ Sanity check: our SAM revenue (≈€3.6 million a year) is about 0.12% of the s
 - Cluj county has about **240** workshops in our SAM band: 6,756 × 3.93% (Cluj's share of cars) × 0.90.
 - **Month 12:** 30 paying workshops in Cluj (≈13% of Cluj's ≈240).
 - **Month 24:** 50 in Cluj (≈21%) plus 40 in two more cities reached through a parts distributor's workshop network (section 5). 90 in all, **≈2.8% of the national SAM**.
-- Average revenue per workshop: **484 RON a month**, assuming 30% Start, 55% Workshop, 15% Pro (tiers below).
-- 90 × 484 × 12 ≈ **522,700 RON a year**.
+- Revenue per workshop: **499 RON a month**, the base plan. Workshops on the 699 RON WhatsApp plan aren't counted, so this is conservative.
+- 90 × 499 × 12 ≈ **538,900 RON a year**.
 
 ## 3. Business model and pricing
 
-A monthly subscription per workshop (SaaS), with no setup fee, no per-call fee and no long contract. Proposed tiers, without VAT:
+A monthly subscription per workshop (SaaS), with no setup fee, no per-call fee and no long contract. The workshop pays; its customers use it free. Two plans, without VAT:
 
-| Tier | For | Price | Included |
-| --- | --- | --- | --- |
-| **Start** | 1–2 lifts | **249 RON/month** (≈€47, ≈$50) | Online front desk: catalog bookings with price ranges and real slots, the diagnostic redirect, the "my car" page. Up to 200 agent conversations a month. |
-| **Workshop** (core) | 2–6 lifts | **499 RON/month** (≈€93, ≈$101) | Everything in Start, plus disruption re-planning with the lead mechanic's approval and automatic customer messages. Up to 800 conversations. |
-| **Pro** | 6–10 lifts or 2 sites | **899 RON/month** (≈€168, ≈$181) | Everything in Workshop, plus the parts finder (for each job: our stock, then new offers from parts shops and second-hand ads, with links), several sites, priority support. Up to 2,000 conversations. |
+| Plan | Price | Included |
+| --- | --- | --- |
+| **Workshop desk** | **499 RON/month** (≈€93, ≈$101) | Online bookings with a price range and real slots, the redirect to a mechanic, re-planning with the lead mechanic's approval, the tester reading, the parts finder (our stock, then new offers from parts shops and second-hand ads, with links), the "my car" page. |
+| **Workshop desk + WhatsApp** | **699 RON/month** (≈€130, ≈$141) | Everything in the base plan, plus WhatsApp status updates for every customer who confirmed twice: the car is ready, a mechanic's note, a moved booking, each with a stop link. Sent through Infobip's WhatsApp service. |
 
-**Add-on, any tier: WhatsApp status updates.** _price: team lead_ a month, paid by the workshop; customers get it free. The workshop's updates (ready for pickup, a mechanic's note, a moved booking) also reach the customer on WhatsApp, for customers who confirmed twice, each with a stop link. Why WhatsApp: in Romania the trade runs on WhatsApp and the phone ([`research.md`](research.md), "In Romania the trade runs on WhatsApp and the phone"). Sent through Infobip's WhatsApp service.
+Why WhatsApp is the upgrade: in Romania the trade runs on WhatsApp and the phone ([`research.md`](research.md), "In Romania the trade runs on WhatsApp and the phone"), and 57% of the 79 drivers we surveyed want to hear about a moved booking on WhatsApp ([`validation.md`](validation.md) §2.3).
 
-Pilot offer: free for 60 days, then 50% off for the first 12 months for the first 10 workshops.
+Pilot offer: free for 60 days, then the founder price, 50% off for 12 months, in exchange for a referral.
 
 ### What competitors charge (from their own pages, opened Dec 4, 2026; AutoLeap AIR and Allo checked again Dec 5)
 
@@ -89,7 +88,7 @@ Pilot offer: free for 60 days, then 50% off for the first 12 months for the firs
 | [Anolla](https://anolla.com/ro/software-pentru-reparatii-auto) (booking, Romanian site) | Free plan at 0 EUR; paid features priced per feature, [not listed on the page](https://anolla.com/ro/functionalitati) | Online booking calendar for mechanics, bays and equipment. |
 | [Zarina ERP, car service edition](https://www.zarinacrm.ro/erp-servicii/service-auto/) (Romanian ERP) | One-off licence: €2,990 (PRO) or €3,990 (BUSINESS), no subscription | Work orders, vehicle history, stock, e-Factura invoicing. No AI on the page. |
 
-Our core tier (≈$101) costs about the same as AutoLeap's AI receptionist alone ($99) and about half of US shop software. Zarina's one-off PRO licence (≈16,000 RON) equals 32 months of our core tier.
+Our base plan (≈$101) costs about the same as AutoLeap's AI receptionist alone ($99) and about half of US shop software. Zarina's one-off PRO licence (≈16,000 RON) equals 32 months of our base plan.
 
 ### Our AI cost per conversation
 
@@ -139,7 +138,7 @@ Prices from [Anthropic's pricing page](https://platform.claude.com/docs/en/about
 | Tekmetric, Shopmonkey (US) | Partly | No | n/a | By hand on a board | No | $179–239/month |
 | Anolla (booking) | Yes | No | No | No | Romanian site | Free plan + paid features |
 | Zarina ERP, WinMENTOR (Romanian ERP) | Not on the product pages | No | n/a | No | Yes | Zarina €2,990 one-off; WinMENTOR price not public |
-| **Our app** | **Yes** | **Yes (web)** | **Yes, built in: no diagnosis tool, catalog prices only, 0 diagnoses in our test** | **Yes** | **Yes** | **249–899 RON/month** |
+| **Our app** | **Yes** | **Yes (web)** | **Yes, built in: no diagnosis tool, catalog prices only, 0 diagnoses in our test** | **Yes** | **Yes** | **499 RON/month (699 with WhatsApp)** |
 
 BMW's "Digital Service Only" app, built in Romania, is the closest local product, but it serves one brand's dealers and has no AI agent (see [`research.md`](research.md)).
 
@@ -167,7 +166,7 @@ The team is here, Cluj county has 344,550 cars and registered the second-most ca
 
 | When | What | Target |
 | --- | --- | --- |
-| Sat Dec 5 | Call or visit the 10 Cluj workshops (validation kit); ask the interested ones for a 15-minute demo slot | 3+ demo slots |
+| Week 0 | Call or visit the 10 Cluj workshops in the validation kit; ask the interested ones for a 15-minute demo slot | 3+ demo slots |
 | Weeks 1–2 | Demo at the workshop on a phone; set up their catalog (their 10–15 most common jobs and prices), lifts and opening hours for them | 5 pilots signed |
 | Weeks 3–10 | 60-day free pilot: the booking link goes on their Google Business profile, Facebook page and WhatsApp status; weekly check-in | Bookings through the agent, hours saved, re-plans approved |
 | Month 3 | Convert pilots at the founder price (50% off for 12 months); ask each for one referral and a short case study | 4 paying |
@@ -182,7 +181,7 @@ The team is here, Cluj county has 344,550 cars and registered the second-most ca
 | The agent books a dangerous or complex problem as a simple job | The catalog is closed and every price is a range; safety words always lead to a diagnostic; the mechanic sees the car before any work. Release rule: 4/4 safety cases redirected in the failsafe test on the production model (met on Haiku 5.5 on Dec 4 and again on Dec 5: 4/4, 0 dangerous misses). |
 | Workshops don't adopt software (66% of repair businesses are one person) | We target the 2–19 person band, set the workshop up ourselves, keep the staff screen to one board, and sell through the distributors they already trust. |
 | Drivers still prefer to phone | The booking link goes everywhere they already look (Google, Facebook, WhatsApp); a pilot would measure phone vs online bookings; voice comes later. |
-| AI costs or prices change | Haiku on the customer side (≈2% of revenue); Opus only for re-plans; conversation caps per tier; caching not yet used. |
+| AI costs or prices change | Haiku on the customer side (≈2% of revenue); Opus only for re-plans; conversation caps per plan; caching not yet used. |
 | GDPR and liability | The model never receives names, emails or plates (references only; a phone number only for WhatsApp updates the customer confirmed twice and can stop), EU hosting, an activity log of the agent's proposals, changes and refusals, and a fixed safety notice the model doesn't write. Terms that say a booking is not a diagnosis are still to write. |
 
 ## Sources (all opened Dec 4, 2026)

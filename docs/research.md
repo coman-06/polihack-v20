@@ -14,7 +14,7 @@ What the sources show:
 - **In Romania the trade runs on WhatsApp and the phone.** The used-parts sites that workshops buy from send their offers back "pe WhatsApp sau telefonic" ([dez.ro](https://www.dez.ro/)) or check part compatibility on WhatsApp ([dezmembrareonline.ro](https://dezmembrareonline.ro/)).
 - **Romanian drivers use digital booking when it exists.** In BMW Group Romania's service network, more than 65 bookings a day are made online. The share of digital interactions for booking and handing over the car doubled in a year and is 50% above the regional average (BMW's own figures, in [Newsweek România, Feb 2025](https://newsweek.ro/auto/o-aplicatie-inventata-si-dezvoltata-in-romania-digitalizeaza-serviceurile-auto-din-intreaga-lume)). That is a premium dealer network, not an independent workshop.
 
-**Gap:** I found no survey of how customers of *independent* Romanian workshops book (phone vs WhatsApp vs walk-in), and no official count of independent workshops. The press quotes RAR and trade associations with figures that conflict and are years old, so this file doesn't repeat them.
+**Gap:** I found no published survey of how customers of *independent* Romanian workshops book (phone vs WhatsApp vs walk-in), so we ran our own with 79 drivers ([`validation.md`](validation.md) §2.3). There is also no official count of independent workshops. The press quotes RAR and trade associations with figures that conflict and are years old, so this file doesn't repeat them.
 
 ### How an independent workshop plans the day
 
