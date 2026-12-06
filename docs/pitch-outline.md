@@ -4,9 +4,9 @@ Issue #5. The 5-minute pitch is on Sunday at 17:30, followed by 2 minutes of que
 
 Sources: [`docs/brief.md`](brief.md), the "The app" section of `CLAUDE.md`, `docs/research.md` (issue #4), [`docs/market.md`](market.md), [`docs/validation.md`](validation.md), [`docs/triage-eval.md`](triage-eval.md) and the code on `main` (`src/lib/capabilities.ts`, `src/lib/agent.ts`, `src/components/a2ui-catalog.tsx`, `src/components/approval-card.tsx`).
 
-**The deck supersedes the slide list below:** [`pitch-deck.md`](pitch-deck.md) has 15 slides (13, plus 2b and 9b from #169), including slide 11 on the competition ("Others answer the phone. We run the day."). The arguments and the questions here still hold. Since #95, slides 3 and 6 also carry our one-line framing: **"Claude Code, but for the auto workshop"**, an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo.
+**The deck supersedes the slide list below:** [`pitch-deck.md`](pitch-deck.md) has the 16 slides we present, including slide 12 on the competition ("Others answer the phone. We run the day.") and slide 9, the capability table. The arguments and the questions here still hold. Slide 4 carries our one-line framing: **"Claude Code, but for the auto workshop"**, an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo.
 
-**Timing:** 11 slides in 4:50, which leaves 10 seconds of slack. Seconds per slide are in each slide's heading; slide 5, the re-plan, gets the most. Slides 2b and 9b below are deck slides, not counted here; the deck's timing (15 slides, 4:55) is in [pitch-deck.md](pitch-deck.md).
+**Timing:** 11 slides in 4:50, which leaves 10 seconds of slack. Seconds per slide are in each slide's heading; slide 5, the re-plan, gets the most. Slides 2b and 9b below were deck slides until Dec 6 and are kept here for questions; the deck's timing (16 slides, about 4:45) is in [pitch-deck.md](pitch-deck.md).
 
 ## Judging weights, and where we earn them
 
@@ -21,7 +21,7 @@ Slides 2 and 4 serve two criteria each; the extra seconds in brackets are part o
 | Validation | 12.5% | **9 Validation**, plus the judges' feedback on 4 | 35 s (+10 s on 4) | 12–16% |
 | Market side | 12.5% | **10 Market and business model**, plus the market numbers on 2 | 35 s (+5 s on 2) | 12–14% |
 
-Validation and market each get a full slide, sized to their weight. Don't cut slides 9 and 10 to save time; cut words from slides 3 and 7 instead. The deck's slides 2b (jobs to be done) and 9b (opportunity solution tree), added in #169, serve pitch and validation; they are in [`pitch-deck.md`](pitch-deck.md) and below.
+Validation and market each get a full slide, sized to their weight. Don't cut slides 9 and 10 to save time; cut words from slides 3 and 7 instead. Slides 2b (jobs to be done) and 9b (opportunity solution tree), added in #169, serve pitch and validation; they left the deck on Dec 6 and are kept below.
 
 **The three checks, in one line:** desirability is our driver survey (79 answers), the desk research and the judges' feedback ([`validation.md`](validation.md) §2), still to test with a real workshop; feasibility is the live demo and the eval (28/30 routed right, 0 diagnoses, [`triage-eval.md`](triage-eval.md)); viability is the pricing, 499 RON a month or 699 with WhatsApp updates, with the AI on Haiku at about 2% of the price ([`market.md`](market.md) §3).
 

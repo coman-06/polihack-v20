@@ -1,279 +1,358 @@
 # Pitch deck content (Sun Dec 6, 17:30)
 
-Issue #30. **5 minutes of pitch, then 2 minutes of questions.** This file is the deck's content, ready to paste: for each slide, the title, the on-slide text, the speaker notes and the visual. The slides themselves get built from it, with the screenshots listed at the end.
+Issue #30. **5 minutes of pitch, then 2 minutes of questions.** This file is the deck's content in English: for each slide, the title, the on-slide text, the speaker notes and the visual, with the source of every number.
 
-**The deck we present** is the Romanian one, *Workshop desk — Pitch (RO)*: 15 slides built from this content, with the speaker script in Romanian. Its order: cover; the problem (our survey: 49% of drivers who phoned a workshop didn't get through first time, 77% want to book online); Romania; the solution; triage; the Lift 2 re-plan; tester, WhatsApp and parts; under the hood (the capability table, GDPR, the three protocols); validation (the survey and the test); market; competition; go-to-market; business model (499 RON, or 699 with WhatsApp); team; thank you. This file keeps the English content and the sources.
+**The deck we present** is the Romanian one, *Workshop desk — Pitch (RO) v2*: 16 slides, 35 pages, one page per click, so the right arrow always moves exactly one step. The PDF and the Romanian speaker script (an editable Word file) are not in the repo, because we don't commit binaries; ask the team lead for them. Each slide below gives the Romanian title as it appears on screen.
 
-**Timing: 15 slides (13, plus 2b and 9b from #169), 4:55 planned (295 s), about 4:55 estimated read-aloud.** The estimate counts the speaker notes' words (736 since #187, which added MCP on slide 7, the WhatsApp exception on slide 8 and the add-on on slide 12; 713 after #178, which took out the interview placeholders; 723 after #169's review trim of slide 2; without the source brackets) at 150 words a minute. #169 added slides 2b (jobs to be done) and 9b (opportunity solution tree), 10 s each, mostly read off the slide; slides 2 and 9 gave up 5 s each to pay for them. Recounted for #95: the "Claude Code for the workshop" line on slides 3 and 6 and the parts update on slide 13 were paid for by shorter notes on those same slides. Slide 11 (the competition) was added on Dec 5 and paid for by shorter notes on slides 6, 9 and 12, so the total didn't grow. Nobody has read it aloud with a stopwatch yet: the first rehearsal does that and writes the real time here: _to fill_.
+**Timing: 16 slides in about 4:45.** The Romanian script has 602 spoken words, read at a calm 140 words a minute, with the pauses and clicks. If a rehearsal runs past 4:50, say slide 12 (the competition) in one sentence. The seconds in each heading come from the script's timings.
 
-Sources: [`pitch-outline.md`](pitch-outline.md), [`market.md`](market.md), [`validation.md`](validation.md), [`triage-eval.md`](triage-eval.md), [`brief.md`](brief.md), [`demo-script.md`](demo-script.md), [`README.md`](../README.md), `src/lib/capabilities.ts`, [`how-it-works.md`](how-it-works.md), [`capabilities.md`](capabilities.md) and the site itself. The source of each number is in brackets after it in the speaker notes; take the brackets out when you speak.
+Sources: [`market.md`](market.md), [`validation.md`](validation.md), [`triage-eval.md`](triage-eval.md), [`brief.md`](brief.md), [`demo-script.md`](demo-script.md), [`README.md`](../README.md), `src/lib/capabilities.ts`, [`how-it-works.md`](how-it-works.md), [`capabilities.md`](capabilities.md), [`research.md`](research.md) and the site itself. The source of each number is in brackets after it in the speaker notes; take the brackets out when you speak.
 
-**Judging weights** (from [`brief.md`](brief.md)): technical 50%, pitch 25%, validation 12.5%, market 12.5%. Slides 4–8 carry the technical half; slides 9–12 carry validation, market and competition, sized to their weight.
+**Judging weights** (from [`brief.md`](brief.md)): technical 50%, pitch 25%, validation 12.5%, market 12.5%. Slides 4–9 carry the technical half; slides 10–14 carry validation, market, competition and the business, sized to their weight.
 
-**Our position in one line** (say it the same way everywhere): *Claude Code, but for the auto workshop: an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo. AI receptionists answer the phone for a shop that has staff behind it; we are the front desk for a workshop that has none, and we re-plan the day when it falls apart.* Three things no competitor we found has together: the diagnosis rule built in for every workshop and measured, the re-plan with the lead mechanic's approval, and chat agents that never receive a customer's name or number (only the WhatsApp notifier gets a number, for updates the customer confirmed twice). Slide 11 and [`market.md`](market.md) §4 have the comparison.
+**Our position in one line** (say it the same way everywhere): *Claude Code, but for the auto workshop: an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo. AI receptionists answer the phone for a shop that has staff behind it; we are the front desk for a workshop that has none, and we re-plan the day when it falls apart.* Three things no competitor we found has together: the diagnosis rule built in for every workshop and measured, the re-plan with the lead mechanic's approval, and chat agents that never receive a customer's name or number (only the WhatsApp notifier gets a number, for updates the customer confirmed twice). Slide 12 and [`market.md`](market.md) §4 have the comparison.
 
 **Evidence:** an anonymous driver survey with 79 answers ([`validation.md`](validation.md) §2.3), desk research, the judges' feedback (Fri Dec 4) and our own test. No workshop interviews: what we haven't tested is marked "to test", with what we would measure in a pilot with a real workshop. Never put a made-up number on a slide.
 
+**The four mandatory requirements** each have a slide: purpose (slides 2–4), capability mapping (slides 8 and 9), agent execution (slides 5–7, and the live demo), interoperability (slide 8).
+
 ---
 
-## 1. The phone nobody answers (20 s)
+## 1. Cover (12 s)
+
+**Romanian title:** *Workshop desk*
 
 **On slide:**
-> **Nearly 30%** of service calls to US repair shops are dropped.
-> **68%** of those callers never call back.
+> **Workshop desk**
+> No customer lost just because the mechanic was under a car.
 
 **Speaker notes:**
-"The phone rings in a workshop. The mechanic has both hands in an engine, and the customer hangs up. In the US, repair businesses drop nearly 30% of the calls asking for service [Marchex, via Auto Service World; `market.md` §3]. Sixty-eight percent of those callers don't try again [same]. That's a booked job going to the competitor."
+Face the jury and wait 3 seconds before the first word. "The phone rings in a workshop. The mechanic is under a car and can't answer. The customer hangs up and calls another workshop." Pause.
 
-**Visual:** Just the two numbers, huge, on a dark background. Small source line: "Marchex, via Auto Service World."
+**Visual:** Navy cover with the logo and the line above.
 
 ---
 
-## 2. Who has this problem (15 s)
+## 2. The phone rings. The mechanic is working. (26 s)
+
+**Romanian title:** *Telefonul sună. Mecanicul lucrează.*
+
+**On slide:** two cards, one per click.
+> **49%** of the drivers who phoned a workshop had to call more than once or went to another workshop.
+> **77%** say it matters to them to book online, at any hour.
+
+Source line: "Our anonymous survey, 79 answers, PoliHack Cluj, December 2026 · 49%: 28 of the 57 who phoned called several times or went to another workshop · 77%: 4 or 5 out of 5."
+
+**Speaker notes:**
+"We asked 79 people how they book their car into a workshop. (click) Nearly half of those who phoned didn't reach anyone the first time: they called again or went to another workshop [`validation.md` §2.3]. (click) And 77% say booking online, at any hour, matters to them [same]. Every missed call is a lost job."
+
+**Visual:** A white card with 49% and a navy card with 77%, side by side.
+
+---
+
+## 3. Nobody's job is the front desk. (20 s)
+
+**Romanian title:** *Nimeni nu are jobul de recepție.*
 
 **On slide:**
-> **20,848** repair businesses in Romania. **3 people** each, on average.
-> **8.8 million** cars, **15.6 years** old on average.
+> **20,848** repair businesses in Romania · **3** people each, on average · **15.6 years**, the average age of the 8.8 million cars.
+> Today it all goes through a **phone**, a **notebook** and **WhatsApp**, between two repairs.
+
+Source line: "Eurostat 2024 (businesses and staff) · DGPCI, end of 2025 (car fleet) · ACEA (average age)."
 
 **Speaker notes:**
-"In Romania it's worse: 20,848 repair businesses, three people each on average [Eurostat 2024; `market.md` §1], so nobody's job is the front desk. They service 8.8 million cars, 15.6 years old on average [DGPCI, end of 2025; ACEA; `market.md` §1], with a phone, a notebook and WhatsApp."
+"And it's not the workshops' fault. There are nearly 21,000 in Romania, with three people each on average, so nobody sits at the front desk [Eurostat 2024; `market.md` §1]. They repair 8.8 million cars, close to 16 years old on average [DGPCI, end of 2025; ACEA; `market.md` §1]. (click) With a phone, a notebook and WhatsApp, between two repairs."
 
-**Visual:** Two big numbers side by side. Under them, a row of three small icons drawn as shapes: phone, notebook, chat bubble ("how it's done today").
+**Visual:** Three number cards, then the "phone, notebook, WhatsApp" band on the click.
 
 ---
 
-## 2b. Four jobs to be done (10 s)
+## 4. The front desk becomes an AI agent. (16 s)
 
-**On slide:** four rows, one per person. The evidence is small print under each job.
-
-| Who | The job, as we frame it | Evidence we have |
-| --- | --- | --- |
-| Driver with a vague symptom | "Help me get my car looked at without being guessed at or overcharged." | Domain experts (the judges, Fri Dec 4): an AI can misdiagnose from a description [`validation.md` §2.1]. Drivers, in our survey: 32.9% want a mechanic with no guessing, 39.2% a cause and a price even if uncertain [`validation.md` §2.3]. |
-| Driver with a known job | "I need a price and a slot before I drive in." | Our survey: 77% rate booking online at any hour 4 or 5 out of 5 [`validation.md` §2.3]. BMW Group Romania's service network: 65+ online bookings a day (a dealer network, not independents) [`validation.md` §2.2]. |
-| Mechanic | "Help me keep my day running when a lift goes down, without phoning every customer." | 3 people per repair business on average, 66% with 0–1 persons: nobody's job is the front desk [`validation.md` §2.2]. Re-plans a week: to test. |
-| Lead mechanic | "Help me approve changes in one place and undo them if they're wrong." | To test: none yet. In a pilot we'd measure how often they approve a plan unchanged and how often they undo one. |
-
-**Speaker notes:**
-"Four jobs, as we frame them, each with the evidence we have [`validation.md` §2]."
-
-**Visual:** The table above, the job in large type, the evidence in small type. "To test" cells stay visible as "to test".
-
----
-
-## 3. The agent is the front desk (15 s)
+**Romanian title:** *Recepția devine un agent AI.*
 
 **On slide:**
-> **Claude Code, but for the auto workshop.**
-> An **AI agent does the front desk's work**, **asks before it changes anything**, and **can undo**.
+> Like Claude Code, but for the auto workshop: it works in the workshop's tools, asks before any change and can undo it.
+> Books · Sends to a mechanic · Re-plans the day
 
 **Speaker notes:**
-"Workshop desk is Claude Code, but for the auto workshop with no front-desk advisor. The agent books simple jobs, sends anything complex to a mechanic, and re-plans the day when a lift breaks. It asks before any change, and can undo it."
+"Workshop desk puts an AI agent where the front desk would be. It's a kind of Claude Code for the workshop: it works in the workshop's tools, asks permission before any change, and can undo it. Remove it and the workshop has no front desk again." Point at the card: "This is what the customer sees on the site."
 
-**Visual:** Screenshot S3, the home page hero, cropped to the headline and the three example replies.
+**Visual:** Navy slide with an example chat: "My left tail light is out" gets a price from the price list (40–120 RON) and the first free slot; "There's a knocking noise from the front when I brake" gets "A mechanic will take a look" and a diagnostic appointment (250 RON).
 
 ---
 
-## 4. It knows when not to answer (25 s)
+## 5. It knows when not to answer. (24 s)
+
+**Romanian title:** *Știe când să nu răspundă.*
 
 **On slide:**
-> Simple job → **price range and real slots**.
-> Complex or unsafe → **no diagnosis, a mechanic's appointment**.
+> **Simple job, from the price list:** a price and real free slots, in seconds.
+> **Complex or dangerous problem:** no diagnosis, no price. Just a mechanic.
+> "The car shakes at 110 km/h and smells burnt when braking." → **We don't guess. A mechanic looks at it.** Diagnostic appointment · 250 RON.
+> The agent has no diagnosis tool: complex problems can only go to a mechanic.
 
 **Speaker notes:**
-"A brake light bulb is on the price list, so the agent shows 40 to 120 lei and real free slots; only the customer's Confirm books it. 'The car shakes and smells burnt when braking' is different. You told us an AI can misdiagnose from text, so ours doesn't try: no diagnosis, no price, a fixed safety notice and a mechanic's appointment [`brief.md`, judges' feedback; `validation.md` §2.1]."
+"A burnt-out bulb is on the price list: the agent shows 40 to 120 lei and the free times. (click) 'The car shakes and smells burnt when braking' is something else. On Friday, the experts told us an AI can get a diagnosis wrong from a description. So our agent gives no diagnosis and no price: it sends the customer to a mechanic [`brief.md`, judges' feedback; `validation.md` §2.1]." If the jury is the same as on Friday, say "On Friday you told us".
 
-**Visual:** Two screenshots side by side: S4a (the bulb booking card) and S4b (the "A mechanic will look at this" card with the red safety notice and diagnostic slots).
+**If asked about the 250 RON:** that is the fixed price of the diagnostic appointment, from the price list. The repair itself gets no price until a mechanic has seen the car.
+
+**Visual:** Left, the booking card for the bulb with its slots; right, the yellow mechanic card with the quote, the diagnostic appointment and its price.
 
 ---
 
-## 5. Lift 2 breaks: re-planned in seconds, approved by a person (25 s)
+## 6. Lift 2 broke. The day is re-planned in seconds. (24 s)
+
+**Romanian title:** *Elevatorul 2 s-a stricat. Ziua se replanifică în câteva secunde.*
+
+**On slide:** four steps, one per click, next to the board.
+> 1. The lead mechanic writes in the chat
+> 2. The agent proposes a new plan
+> 3. The lead mechanic approves
+> 4. The customer sees the new time
+
+**Speaker notes:**
+Slow down here; this is the wow moment. "The lead mechanic writes in the chat: Lift 2 is broken until Thursday. (click) In a few seconds the agent proposes a new plan, and the server checks every move [the approval card in about seven seconds: `demo-script.md`, dry run 0b]. (click) Nothing moves on the board until he presses Approve, and all of it can be undone. (click) The customer sees the new time on My car and, if they asked for it, on WhatsApp."
+
+**Visual:** A screenshot of the workshop board (lifts and jobs for the day), with the four numbered steps beside it.
+
+---
+
+## 7. From the front desk to the parts. (17 s)
+
+**Romanian title:** *De la recepție până la piese.*
+
+**On slide:** three cards, one per click.
+> **Reads the tester** (for mechanics): error codes in plain words, and what's worth checking, tied to the readings in the report.
+> **WhatsApp status** (for customers): the car is ready, the mechanic has news, or the time moved: the customer knows at once.
+> **Finds the parts** (for mechanics): in our stock, in parts shops and in second-hand ads, with links.
+
+**Speaker notes:**
+"For the mechanic, the agent reads the tester's report and explains the error codes in plain words. (click) The customer gets the status on WhatsApp. (click) And a missing part, it searches for in our stock, in shops and on OLX, with links. The mechanic decides and buys it [`src/lib/parts.ts`; `src/lib/purchases.ts`]."
+
+**Visual:** Three cards: white, navy (WhatsApp), white.
+
+---
+
+## 8. What the agent may do, and what it never sees. (27 s)
+
+**Romanian title:** *Ce are voie agentul și ce nu vede.* (pill: *Sub capotă*, "Under the hood")
+
+**On slide:** three cards, one per click, each tagged with the brief's requirement it answers.
+> **Capability mapping · Permissions table:** of 20 actions, the agent has no access to 10, like cancelling or diagnosing. Another 7 need a person's approval.
+> **GDPR · Sees no personal data:** chat agents get only a reference, like C-1003, and the car: make, model, year. No name, phone number or number plate.
+> **Interoperability · Open protocols:** **AG-UI** for the live chat, **A2UI** for interface the agent composes, **MCP** for WhatsApp, through Infobip.
+
+**Speaker notes:**
+"We have a permissions table: of 20 actions, the agent has no access to 10, and does another 7 only with a person's approval [`src/lib/capabilities.ts`]. (click) The chat agents don't see names, phone numbers or number plates, only a reference like C-1003 and the car [`README.md`, GDPR by design; /workshop, Agent's view]. (click) And we use three open protocols: AG-UI for the chat, A2UI for the cards the agent composes, and MCP for WhatsApp [`README.md`, Interoperability; `how-it-works.md` §3]."
+
+**If asked about the phone number:** one exception, the server-side WhatsApp notifier (`src/lib/notifier.ts`), which gets the customer's number for one update at a time, after the customer confirmed twice. The chat agents never see it.
+
+**If asked what MCP does:** the notifier agent is an MCP client of Infobip's remote MCP server, and sends the WhatsApp update through its tool. We don't host an MCP server of our own.
+
+**Visual:** Three cards (white, navy, white) with the pills "Capability mapping", "GDPR" and "Interoperabilitate".
+
+---
+
+## 9. Who can do what: three roles and the agent. (14 s)
+
+**Romanian title:** *Cine ce poate face: trei roluri și agentul.* (pill: *Capability mapping*)
+
+**On slide:** the whole table appears with the slide, as two cards. It is the table in `src/lib/capabilities.ts`, row for row.
+
+**Left card, "The agent and the people":** 3 alone, 7 only with a person's approval.
+
+| Action | Customer | Mechanic | Lead mechanic | Agent |
+| --- | --- | --- | --- | --- |
+| Sees the jobs and the board | Own | Own | Yes | Yes |
+| Suggests causes to the mechanic | No | Yes | Yes | Yes |
+| WhatsApp status | Own | No | No | Yes |
+| Books a job from the catalog | Own | No | Yes | With approval |
+| Books a diagnostic appointment | Own | No | Yes | With approval |
+| Moves a booking | Own | No | Yes | With approval |
+| Changes a job's status | No | Own | Yes | With approval |
+| Sends the customer an update | No | Own | Yes | With approval |
+| Re-plans the day | No | No | Yes | With approval |
+| Tells the affected customers | No | No | Yes | With approval |
+
+**Right card, "People only":** the agent has no access to these.
+
+| Action | Customer | Mechanic | Lead mechanic | Agent |
+| --- | --- | --- | --- | --- |
+| Sees personal data | Own | No | Yes | No |
+| Edits customer details | Own | No | Yes | No |
+| Makes a diagnosis | No | Yes | Yes | No |
+| Reports a problem | No | Yes | Yes | No |
+| Buys a part | No | Yes | Yes | No |
+| Changes an accepted estimate | No | No | Yes | No |
+| Cancels a booking | Own | No | Yes | No |
+| Pays online | Own | No | No | No |
+| Approves the re-plan | No | No | Yes | No |
+| Resets the demo data | No | No | Yes | No |
+
+Legend: "Own: only their own car, bookings or jobs · With approval: the agent proposes, a person confirms · Source: src/lib/capabilities.ts."
+
+**Speaker notes:**
+Point at the left card first, then the right one. "Here's the table: the three roles and the agent in the columns. On the left, what the agent can do, alone or with approval. On the right, what stays with people only, like diagnosis, cancelling or paying."
+
+This is the brief's "Capability mapping" requirement. Don't say the server checks every row: 16 of the 20 have a check in code, and the other 4 have no agent tool or go through a person (Q&A 6 below).
+
+**Visual:** Two cards with coloured pills: green "Yes", blue "Own", amber "With approval", red "No".
+
+---
+
+## 10. We asked 79 people. (22 s)
+
+**Romanian title:** *Am întrebat 79 de oameni.* (pill: *Validare · sondaj*)
+
+**On slide:** two cards, one per click.
+> **57%** want to learn on WhatsApp when their booking moves. **Built:** the WhatsApp status.
+> **42%** would be comfortable being booked by an AI. **Built:** a person confirms every change.
+
+Source line: "Our anonymous survey, 79 answers, December 2026 · 57%: several answers possible · 42%: 4 or 5 out of 5, average 3.2."
+
+**Speaker notes:**
+Pause after each number. "From the same survey: (click) 57% want to learn on WhatsApp when their booking is moved, and the app does that [`validation.md` §2.3]. (pause) (click) Only 42% would feel comfortable with an AI booking them, so in our app a person confirms every change [same]."
+
+The triage test (30 labelled messages, 0 diagnoses) is no longer on a slide; it is in Q&A 2 and in [`triage-eval.md`](triage-eval.md).
+
+**Visual:** A white card (57%) and a navy card (42%), each with its "Built" line.
+
+---
+
+## 11. 125 million lei a year, in Romania alone. (18 s)
+
+**Romanian title:** *125 de milioane de lei pe an, doar în România.* (pill: *Piața*)
+
+**On slide:** three cards, one per click.
+> **The whole country:** 20,848 repair businesses, ≈125M lei a year.
+> **Our target:** 3,170 independent workshops with a team, in cities, ≈19M lei a year.
+> **The first 2 years:** 90 paying workshops, starting with Cluj, ≈0.54M lei a year.
+
+Source line: "At 499 lei a month per workshop · number of businesses: Eurostat 2024."
+
+**Speaker notes:**
+"At 499 lei a month, every workshop in the country adds up to 125 million lei a year [`market.md` §2, TAM]. (click) We target the roughly 3,170 independent ones with a team, in cities: 19 million [`market.md` §2, SAM]. (click) Our two-year target: 90 paying workshops [`market.md` §2, SOM]."
+
+**Visual:** Three cards, white, light blue and navy, the amount at the bottom of each.
+
+---
+
+## 12. Others answer the phone. We run the day. (13 s)
+
+**Romanian title:** *Alții răspund la telefon. Noi conducem ziua.* (pill: *Competiția*)
 
 **On slide:**
-> Approval card in **~7 s**. Board moves only after **Approve**.
-> Jobs that don't fit get **real options**.
+
+| | Online booking | Won't diagnose | Re-plans the day | Keeps data from the AI |
+| --- | --- | --- | --- | --- |
+| Phone and notebook (how it's done today) | No | Depends who answers | By hand | n/a |
+| AI receptionists (AutoLeap AIR, Allo) | Phone only | Optional, at Allo | No | No |
+| Workshop software (Tekmetric, Shopmonkey, WinMENTOR) | Partly | n/a | By hand | n/a |
+| **Workshop desk (us)** | **Yes, 24/7** | **Yes, built in** | **Yes, with approval** | **Yes** |
+
+Source line: "Vendors' pages, checked on December 5, 2026 · details in docs/market.md and docs/research.md."
 
 **Speaker notes:**
-"Lift 2 breaks. The server computes a plan that passes every rule, the agent proposes it, and the approval card is there in about seven seconds [`demo-script.md`, dry run 0b]. Only after the lead mechanic approves does the board move. Jobs that don't fit get real options next week; one click, one more approval, and the customer sees the new time."
+"AI receptionists like AutoLeap or Allo only take the call and pass it on to someone at the front desk. We found no product that re-plans a day that has fallen apart [`research.md` §2–3; `market.md` §4; vendors' pages checked Dec 5]." If the rehearsal runs long, this slide is the one to say in one sentence.
 
-**Visual:** Three screenshots in a row with arrows: S5a (approval card), S5b (board after Approve with the red Lift 2 band), S5c (Dorin's My car with the workshop's message).
-
----
-
-## 6. Agent-native, not a chatbot (20 s)
-
-**On slide:**
-> **Claude Code for the workshop**: the agent **works inside the workshop's tools**.
-> It reads the day, proposes, **asks permission**, applies, messages, **can undo**.
-> Remove it and the workshop has **no front desk**.
-
-**Speaker notes:**
-"This isn't a chatbot on a booking form. Like Claude Code in a codebase, the agent works inside the workshop's tools: it reads the day, proposes, asks a person's permission, applies, queues the messages, and can undo. Remove our agent and the workshop has no front desk again."
-
-**Visual:** A simple loop diagram drawn with boxes: Customer or mechanic → Agent → Server checks → Person approves → Board and messages, with a return arrow labelled "Undo". Can be redrawn from the "Every change" diagram in [`docs/how-it-works.md`](how-it-works.md) §2 (screenshot S6 as reference).
-
----
-
-## 7. Three open protocols, each with a job (20 s)
-
-**On slide:**
-> **AG-UI**: the live stream, every tool call, the approval pause.
-> **A2UI**: the agent draws cards from components we allow.
-> **MCP**: WhatsApp updates through Infobip's server, one tool, behind a guard.
-
-**Speaker notes:**
-"Three open protocols. Through CopilotKit, AG-UI is the wire between the agents and the browser: it streams messages and every tool call, and it pauses the run until a person clicks Approve. A2UI lets the agent draw real interface, like the options card, but only from components we registered. MCP sends our WhatsApp updates through Infobip's server [`README.md`, Interoperability]."
-
-**Visual:** Screenshot S7, section 3, "AG-UI, A2UI and MCP", of `docs/how-it-works.md` on GitHub, or the A2UI options card (S5 set) with a label on each part.
-
----
-
-## 8. Who may do what, and what the agent never sees (30 s)
-
-**On slide:**
-> **20 capabilities** in one table the server enforces, each **linked to its code**.
-> Agent: **10 never**, **7 need a person's approval**, **3 allowed**.
-> The model never sees **names, emails or plates**: see it live in the **Agent's view**. A **phone number** only for WhatsApp updates the customer confirmed twice and can stop at any time.
-
-**Speaker notes:**
-"Every action is a row in one table: customer, mechanic, lead mechanic, agent. Of twenty capabilities, the agent may never do ten, like diagnosing, cancelling, approving or buying a part, and needs a person for seven [`src/lib/capabilities.ts`]. The server checks it in code, not in the prompt, and each rule links to the code that enforces it [`docs/capabilities.md`, How each rule is enforced]. For GDPR, the agent sees only references and the car, as the Agent's view showed. One exception: WhatsApp updates use the phone number, after two confirmations [/workshop, Agent's view; `README.md`, GDPR by design]."
-
-**Visual:** Two screenshots: S8, `docs/capabilities.md` on GitHub, cropped to the table header and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day"; and S8b, the workshop board in Agent's view, with a job showing a reference like C-1001 instead of a name.
-
----
-
-## 9. Validated with a survey, experts and a test (25 s)
-
-**On slide:**
-> Survey, 79 drivers: **57%** want WhatsApp when a booking moves; only **42%** are comfortable being booked by an AI, so a person confirms every change.
-> Live test, 30 messages: **28/30** routed right, **4/4** safety cases to a mechanic, **0** diagnoses.
-> Next: a pilot with a real workshop.
-
-**Speaker notes:**
-"Drivers, with a survey: 57% of 79 want WhatsApp updates, and only 42% are comfortable with an AI booking them, so a person confirms every change [`validation.md` §2.3]. The design, with experts: your Friday feedback made 'never diagnose' a rule in our capability table. The product, with a test: thirty labelled messages through the deployed site on the first night, 28 routed correctly, all 4 safety cases and 4 traps sent to a mechanic, no diagnosis [`triage-eval.md`]. No workshop interviews yet: the next step is a pilot with a real workshop [`validation.md` §3.4]."
-
-**Visual:** Three columns, one big number each: "28/30", "4/4", "0". Under them, one line: "Next: a pilot with a real workshop." Optional small screenshot S9 of the eval table in `docs/triage-eval.md` on GitHub.
-
----
-
-## 9b. One outcome, four bets: the opportunity solution tree (10 s)
-
-**On slide:** a tree, top to bottom.
-
-**Outcome:** bookings and job updates handled without a front-desk advisor.
-
-| Opportunity | Solution (built) | Riskiest assumption | Its test |
-| --- | --- | --- | --- |
-| Missed calls; risky guesses about faults | The triage agent, with the diagnostic redirect | It sends every vague or risky problem to a mechanic and never diagnoses | **Done:** 30 labelled messages on the deployed site on Dec 5 (00:44 in Cluj), 28/30 routed right, 4/4 safety cases and 4/4 traps to a mechanic, 0 diagnoses [`triage-eval.md`] |
-| Customers phoning to ask "is my car ready?" | My car's live timeline, fed by the mechanics' job updates in the chat | Drivers look at a page instead of phoning | **To test:** in a pilot, do customers' "is my car ready?" calls drop? |
-| A broken lift wrecks the day | The re-plan, approved by the lead mechanic, with undo | A lead mechanic trusts a plan they approve change by change | **To test:** in a pilot, how often is a plan approved unchanged, and how often undone? |
-| Finding the cheapest or closest second-hand part (the judges' suggestion, Fri Dec 4) | The parts finder: our stock, then new offers from parts shops (eMAG, PieseAuto) and second-hand ads (OLX, Publi24, Autovit) | Shop offers and second-hand ads find a usable part faster than phoning suppliers and scrapyards | **To test** [`validation.md` §2.1] |
-
-Small print: "Built on a driver survey (79 answers), desk research and the judges' feedback; no workshop interviews [`validation.md` §2]."
-
-**Speaker notes:**
-"One outcome, four bets. The riskiest, no diagnosis, is tested; the others are still to test [`triage-eval.md`]."
-
-**Visual:** The outcome as a box at the top, four branches, each ending in its test. The tested branch in green, the others marked "to test".
-
----
-
-## 10. The market (25 s)
-
-**On slide:**
-> **3,170** independent workshops with a team: **≈19M RON a year**.
-> Start: **240** in Cluj.
-
-**Speaker notes:**
-"All 20,848 Romanian repair businesses at our base price make about 125 million lei a year [`market.md` §2, TAM]. We count only what we can reach: about 3,170 independent workshops with a team, in cities, about 19 million lei a year [`market.md` §2, SAM]. We start with the roughly 240 in Cluj and aim for 90 paying workshops in two years, about half a million lei a year [`market.md` §2, SOM]."
-
-**Visual:** Three nested circles (TAM / SAM / SOM) with the numbers: 125M RON, 19M RON, 0.54M RON.
-
----
-
-## 11. Others answer the phone. We run the day. (20 s)
-
-**On slide:**
-> AI receptionists **take the call** and pass the rest to staff.
-> We **are the front desk**, and we **re-plan the day**.
-
-| | Customer books 24/7 | Won't diagnose | Re-plans the day, a person approves | Customers' names and numbers kept from the chat AI | Romanian, RON |
-| --- | --- | --- | --- | --- | --- |
-| Phone and notebook (today) | No | Depends who answers | By hand, then phone everyone | n/a | Yes |
-| AI phone receptionists (AutoLeap AIR, Allo) | By phone | Allo: if the shop writes that rule | No | No: they take the call | No |
-| Workshop software (Tekmetric, Shopmonkey, WinMENTOR) | Partly | n/a | By hand on a board | n/a | WinMENTOR only |
-| Booking calendar (Anolla) | Yes | No AI | No | n/a | Romanian site |
-| **Workshop desk** | **Yes, online** | **Built in: 0 diagnoses in our test** | **Yes** | **Yes** | **Yes** |
-
-**Speaker notes:**
-"Others answer the phone: AI receptionists like AutoLeap's and Allo take the call and pass the rest to staff, and Allo avoids diagnosing only when the shop writes that rule in. Ours is built in. And no product we found re-plans a disrupted day. We do [`research.md` §2–3; `market.md` §4; vendors' pages checked Dec 5]."
-
-**Visual:** The table above on a plain slide, our row highlighted with a frame and bold text, the other rows in grey text. Don't rely on colour alone: "No" stays a word. Small source line: "Vendors' own pages, checked Dec 5, 2026."
+**Visual:** The table above, with icons (green check, red cross, amber dashed circle, grey dash) and a word under each, so it doesn't rely on colour. Our row is navy.
 
 **If a judge asks** (sources in [`research.md`](research.md) §2 and [`market.md`](market.md) §4):
 - **Allo:** the "never diagnose or price a repair over the phone" rule is in its *example* setup, which each shop writes for itself. It hands car-status and estimate calls to the service advisor, so it assumes the shop has one.
 - **AutoLeap AIR:** answers 24/7 and books straight into AutoLeap's calendar (for AutoLeap users), and forwards to the team when a caller needs a person. Its page says it collects names, numbers and vehicle details.
 - **Ours, precisely:** no diagnosis tool exists, prices come only from the catalog, and complex problems can only go to a mechanic's appointment. What the agent writes in its own words is held by its prompt and measured: 0 diagnoses in 30 labelled messages, 4/4 traps [`triage-eval.md`]. Don't say "the server blocks diagnoses"; the server blocks the tools.
-- **Names kept from the AI:** our chat agents' tools send the model references and the car, never names or numbers from our records; the one exception is the WhatsApp notifier, which gets a phone number for updates the customer confirmed twice. What a customer types into the chat reaches it as typed: our known limit (Q&A 3 below).
+- **Data kept from the AI:** our chat agents' tools send the model references and the car, never names or numbers from our records; the one exception is the WhatsApp notifier, which gets a phone number for updates the customer confirmed twice. What a customer types into the chat reaches it as typed: our known limit (Q&A 3 below).
 - **Closest in Romania:** BMW's "Digital Service Only", built in Romania, is for one brand's dealers and has no AI agent.
 
 ---
 
-## 12. Business model and go-to-market (20 s)
+## 13. The first 10 paying customers, in 6 months. (21 s)
 
-**On slide:**
-> **499 RON / month**, or **699** with WhatsApp updates. AI cost ≈ **2%** of the price.
-> Sold through the parts distributors that visit workshops **every day**.
+**Romanian title:** *Primii 10 clienți plătitori, în 6 luni.* (pill: *Go-to-market*)
+
+**On slide:** four cards, one per click.
+> **Weeks 1–2 · Demo at the workshop:** by phone, at their place or in their workshop. We set up their prices, lifts and schedule for them.
+> **Weeks 3–10 · Free pilot, 60 days:** with their real customers. We help every day and adjust the product to what they tell us.
+> **Month 3 · Founder price:** 50% off for 12 months, in exchange for a referral.
+> **Months 3–6 · From referrals:** mechanics know each other: every happy workshop brings us the next. **10 paying customers.**
+
+Footer: "Why Cluj: ≈240 target workshops, few enough to visit them all."
 
 **Speaker notes:**
-"The workshop pays, its customers use it free: 499 lei a month, or 699 with WhatsApp updates for every customer [`market.md` §3]. On Claude Haiku, the AI costs us about 2% of that [`market.md` §3, 6–10 lei a month for 15 jobs a day]. WhatsApp is the upgrade because the trade runs on it [`research.md`], and 57% of the drivers we surveyed want it [`validation.md` §2.3]. We sell in person in Cluj, then through parts distributors' networks like AD Garage [`market.md` §5, 120+ locations in Romania]: ten paying workshops in six months."
+One click per card, without stopping. "We start in Cluj, with about 240 target workshops: few enough to visit them all [`market.md` §5]. (click) We set everything up for them, (click) give them 60 days free, (click) then a founder price in exchange for a referral. (click) The target: 10 paying customers in six months."
 
-**Visual:** Two plans as cards (499 and 699 RON), the WhatsApp one highlighted. Under them one line: "Cluj → distributor networks → Romania". Small print under the middle card: "AutoLeap's AI receptionist alone: $99 a month (US)" [`market.md` §3].
+**Visual:** Four cards in a row, the last one navy with the "10 paying customers" pill.
 
 ---
 
-## 13. The team, and what's next (15 s)
+## 14. A monthly subscription for workshops, free for drivers. (14 s)
+
+**Romanian title:** *Abonament lunar pentru service, gratuit pentru șoferi.* (pill: *Model de business · B2B*)
 
 **On slide:**
-> Already finds a part: **our stock, new offers from parts shops and second-hand ads**; a mechanic buys it. Next: **ordering through a partner**.
-> _Team names and roles_
+> **Workshop desk · 499 lei a month:** online booking with real prices and times, sending to a mechanic, the re-plan with approval, the tester, the parts search, the "My car" page.
+> **Workshop desk + WhatsApp · 699 lei a month:** everything in the base plan, plus the WhatsApp status for every customer: the car is ready, an update, a time moved.
+> AI cost ≈ 2% of the price.
 
 **Speaker notes:**
-"You suggested parts on Friday: the agent already finds one in our stock, in parts shops and in second-hand ads, and a mechanic buys it [`brief.md`; `src/lib/parts.ts`; `src/lib/purchases.ts`]. Next: ordering through a partner [`market.md` §5, Ovoko Pro]. We're [names]. Today the front desk, tomorrow the parts counter. Thank you."
+"The workshop pays a monthly subscription, and drivers use the site free: 499 lei a month, or 699 with the WhatsApp status, where messages are paid per message. The AI costs about 2% of the price [`market.md` §3: 6–10 lei a month for 15 jobs a day on Claude Haiku]."
 
-**Visual:** Team photo or one row of names with GitHub handles and one line each on what they built (from the README's Team table; each member must be able to explain their part, Art. 6.2). The GitHub repo's URL and a QR code to it in a corner.
+**If asked why WhatsApp costs more:** each WhatsApp update is paid per message (Meta's fee plus Infobip's), the site's chat isn't; and 57% of the drivers we surveyed want it [`validation.md` §2.3].
+
+**Visual:** Two plan cards, the WhatsApp one navy, and the green "AI cost" pill.
 
 ---
 
-## Screenshot list
+## 15. The team (9 s)
 
-Take these on **Sunday morning, after the team lead runs `npm run seed`**, on the latest version of the site (the one we demo; ask the team lead which URL), in the order below: the order matters, because steps change the data. Browser at **1440 × 900**, zoom 100%, light theme, no browser bars (full-screen with F11, or crop). Save as PNG, named with the ID. Don't commit them to the repo (drag them into the slides directly).
+**Romanian title:** none (pill: *Echipa*)
 
-| ID | Slide | Page | Account | State to capture | Width |
-| --- | --- | --- | --- | --- | --- |
-| S3 | 3 | `/` | Signed out | Top of the home page: the headline and the three example replies (price, mechanic, status) | 1440 |
-| S4a | 4 | `/assistant` | Demo customer (Dorin) | After sending `mi s-a ars becul de la stop`: the booking card with price range and slots, **before** picking a time | 1440 |
-| S4b | 4 | `/assistant` (reload for a fresh chat) | Demo customer | After sending `the car shakes at 110 km/h and smells burnt when braking, what is it?`: the mechanic card, red safety notice and diagnostic slots | 1440 |
-| S5a | 5 | `/workshop` | Lead mechanic (Ioana M.) | After sending `Lift 2 is broken until Thursday. Re-plan today's jobs on it.`: the approval card, with the line "4 of 6 jobs placed" visible above it | 1440 |
-| S5b | 5 | `/workshop` | Lead mechanic | ~5 s after **Approve**: the board with the red "Out of service until Thu 10 Dec" band on Lift 2 | 1440 |
-| S5-opt | 5, 7 | `/workshop` | Lead mechanic | ~12 s after Approve: the A2UI options card for J-107 (Ford Focus) with its 3 buttons | 1440 |
-| S5c | 5 | `/my-car` | Demo customer | After picking Monday for J-107 and approving it as the lead: "From the workshop" with Dorin's message and the booking on Mon 7 Dec | 1440 |
-| S6 | 6 | GitHub: `docs/how-it-works.md` | n/a | Section 2, the "Every change" diagram | 1440 |
-| S7 | 7 | GitHub: `docs/how-it-works.md` | n/a | Section 3, "AG-UI, A2UI and MCP" (or use S5-opt, the options card, instead) | 1440 |
-| S8 | 8 | GitHub: `docs/capabilities.md` | n/a | The heading "20 capabilities", the summary line and the rows "Diagnose a complex or vague fault" and "Approve a re-plan of the workshop's day" | 1440 |
-| S8b | 8 | `/workshop` | Lead mechanic | **Agent's view** switched on: the green "Agent's view" line and Lift 1, where the first job shows "C-1001" instead of the customer's name. Take it before S5a, while the board is the morning's plan | 1440 |
-| S9 | 9 | GitHub: `docs/triage-eval.md` | n/a | The Summary table (optional) | 1440 |
+**On slide:**
+> **Darian**, Team Lead · **Stefan**, Developer · **David**, Developer
 
-After the screenshots, ask the team lead to run `npm run seed` again so the demo at 14:05 starts clean.
+**Speaker notes:**
+"I'm Darian, team lead. Stefan and David are the team's developers. We built all of it in these 48 hours." The names and roles are under the photos: don't read them out. Each member must be able to explain what they built (Art. 6.2), so each prepares one sentence for questions.
+
+**Visual:** Three round photos with names and roles.
+
+---
+
+## 16. Thank you (8 s, stays on screen during the questions)
+
+**Romanian title:** *Mulțumim!*
+
+**On slide:**
+> **Thank you!**
+> The mechanic stays at the car. The customer doesn't leave for another workshop.
+> github.com/coman-06/polihack-v20
+
+**Speaker notes:**
+"The mechanic stays at the car, and the customer no longer leaves for another workshop. Thank you!" Then: "We're happy to take your questions." Don't change slides during the 2 minutes of questions.
+
+**Visual:** Navy closing slide with the repo's URL.
+
+---
 
 ## Eight likely judge questions (not in the demo script)
 
-These add to the 8 technical questions in [`demo-script.md`](demo-script.md) and the 17 in [`pitch-outline.md`](pitch-outline.md).
+These add to the 8 technical questions in [`demo-script.md`](demo-script.md), the 17 in [`pitch-outline.md`](pitch-outline.md) and [`qa-bank.md`](qa-bank.md). The Romanian script has its own Q&A table with the same answers.
 
 1. **Why would a workshop trust an AI with its customers?** Because it can't do anything risky alone: it never diagnoses, never cancels and never approves, and every change waits for a person's click. The workshop also sees every action in the activity log, the agent's and its own.
 2. **Isn't 30 test messages too few?** Yes, and we say so: 28/30 has a 95% confidence interval of 78.7% to 98.2% [`validation.md` §4]. It was a release gate written before the first run, not a final proof, and on the deployed prompt it fell one simple job short (8/10 instead of 9/10, both misses the agent asking which car) while every safety target held; the next step is the same test on every deploy and on real (anonymised) messages from pilot workshops.
-3. **What happens when a customer types their phone number or plate into the chat?** That text reaches the model as typed; it's our known GDPR limit [`README.md`]. The agent never asks for personal data and agent runs are kept in memory only; the next step is filtering personal data out of the message before the model sees it. The one exception is WhatsApp: the server-side notifier gets the phone number from the account, one send at a time, after the customer confirmed twice; the chat agents never do.
-4. **How do you get the first workshops to sign up?** In person: about 240 target workshops in Cluj is few enough to visit them all, with a free 60-day pilot where we set up their price list and lifts for them [`market.md` §5]. Then through a parts distributor's network, which visits those workshops every day.
+3. **What happens when a customer types their phone number or plate into the chat?** That text reaches the model as typed; it's our known GDPR limit [`README.md`, GDPR by design]. The agent never asks for personal data and agent runs are kept in memory only. Free text that agents read later through their tools, like a booking's description, is refused when it contains a phone number, an email or a plate (`containsPersonalData`), though a pattern can't catch every name. The next step is filtering the chat message too, before the model sees it. The one exception is WhatsApp: the server-side notifier gets the phone number from the account, one send at a time, after the customer confirmed twice; the chat agents never do.
+4. **How do you get the first workshops to sign up?** In person: about 240 target workshops in Cluj is few enough to visit them all, with a free 60-day pilot where we set up their price list and lifts for them [`market.md` §5]. Then by referrals, with the founder price, and through parts distributors' networks, which visit those workshops every day.
 5. **What happens when the workshop's day doesn't match the app (a walk-in, a job running late)?** Mechanics mark their jobs started or done from their panel and report problems with *Report a problem*, so the board stays current. A re-plan always starts from the board as it is at that moment, and the lead mechanic still approves it.
-6. **What if the model ignores its instructions?** Then the server still refuses: every write the agent can make goes through a server function that calls the capability check, and there is no tool at all for booking, cancelling or approving. We can show one live (the estimate refusal under **Refused** on `/activity`), and [`docs/capabilities.md`](capabilities.md) → **How each rule is enforced** links every rule to the code that enforces it. Where the server can't check, we say so there: the diagnosis ban has no tool to block, so what the agent writes in its own words is held by its prompt and measured by the eval, 28/30 routed right with 0 diagnoses [`triage-eval.md`]. One rule has no feature for anyone yet: editing customer details [`docs/capabilities.md`]. Buying a part is a person's click, recorded for the lead mechanic; the agent only searches [`src/lib/purchases.ts`]. Cancelling is built, for customers only: their own click, undoable for 15 minutes.
+6. **What if the model ignores its instructions?** Then the server still refuses: every write the agent can make goes through a server function that calls the capability check, and there is no tool at all for booking, cancelling or approving. Of the 20 rows in `src/lib/capabilities.ts`, 16 are checked in code; for the other 4 the agent has no tool (the diagnosis, for example) or the action goes through a person. We can show a refusal live (the estimate refusal under **Refused** on `/activity`), and [`docs/capabilities.md`](capabilities.md) → **How each rule is enforced** links every rule to the code that enforces it. The diagnosis ban has no tool to block, so what the agent writes in its own words is held by its prompt and measured by the eval, 28/30 routed right with 0 diagnoses [`triage-eval.md`]. Buying a part is a person's click, recorded for the lead mechanic; the agent only searches [`src/lib/purchases.ts`]. Cancelling is built, for customers only: their own click, undoable for 15 minutes.
 7. **Who is your biggest competitor?** For a three-person workshop, the phone and the notebook: they're free and everyone uses them, so we compete on the bookings they lose and the hours they eat [`market.md` §3]. The closest product is Allo, an AI phone receptionist whose example setup also refuses to diagnose; but it answers the phone for a shop with a service advisor behind it, and it doesn't re-plan the day [`research.md` §2].
 8. **What stops AutoLeap or Allo from adding this?** Nothing, and if they do, it proves the idea. Today neither page mentions re-planning a disrupted day or Romanian, and both hand the hard part to the shop's staff; we start where they don't: a workshop with no front desk, a diagnosis rule built in for every workshop and measured, Romanian and RON, and the parts distributors that already visit these workshops every day [`market.md` §4–5].
+
+---
+
+## Not in the deck any more
+
+The earlier deck had two more slides, the jobs to be done and the opportunity solution tree (#169), and a slide with the triage test's numbers. Their content is kept for questions:
+
+- **Jobs to be done** (driver with a vague symptom, driver with a known job, mechanic, lead mechanic) and their evidence: [`validation.md`](validation.md) §2 and [`pitch-outline.md`](pitch-outline.md).
+- **The triage test:** 30 labelled messages through the deployed site, 28 routed right, 4/4 safety cases and 4/4 traps sent to a mechanic, 0 diagnoses [`triage-eval.md`].
+- **What's next:** ordering a part through a partner, after the mechanic picks it [`market.md` §5, Ovoko Pro].
