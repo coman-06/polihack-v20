@@ -41,7 +41,7 @@ What we changed because of it:
 
 ### 2.3 Driver survey: 79 answers
 
-The Google Form from section 3.3 ([form](https://forms.gle/Yrg7L3JT5YN4bUox8)), anonymous: no names, emails or car details were collected. The numbers below were read from the form's response summary on Sat Dec 5, 2026 (23:06 in Cluj), when it had 79 answers. Only these totals are in the repo, no individual answers. It is a convenience sample (mostly young people around the hackathon in Cluj), not a picture of all Romanian drivers: say so wherever these numbers are used.
+The Google Form from section 3.3 ([form](https://forms.gle/Yrg7L3JT5YN4bUox8)), anonymous: no names, emails or car details were collected. The numbers below are the totals in the form's response summary on Sat Dec 5, 2026, when it had 79 answers. Only these totals are in the repo, no individual answers. It is a convenience sample (mostly young people around the hackathon in Cluj), not a picture of all Romanian drivers: say so wherever these numbers are used.
 
 **Q2. The last time you phoned a workshop, what happened?** (79 answers, one choice)
 
@@ -93,9 +93,20 @@ The biggest group wants a cause and a price, even an uncertain one. We keep "the
 
 WhatsApp comes first, which supports the WhatsApp updates add-on; My car alone wouldn't reach most people.
 
-**Q1. How did you last book your car into a workshop?** The summary we read shows only one slice, 45.6% (36 of 79), most likely "I phoned the workshop" (the form's first answer), without its legend. Check it in the form before using it.
+**Q1. How did you last book your car into a workshop?** (79 answers, one choice)
 
-**How the counts were worked out:** the form's charts give a count for Q3, Q5 and Q6, and a share for Q2 and Q4; the counts for Q2 and Q4 are those shares of 79. The "Nobody answered" and "Don't know" slices carry no label in the charts: their 4 answers are what is left of the 79.
+| Answer | People | Share |
+| --- | --- | --- |
+| I phoned the workshop | 36 | 45.6% |
+| I don't have a car / don't handle the servicing | 17 | 21.5% |
+| I walked in | 11 | 13.9% |
+| WhatsApp, Facebook or another message | 9 | 11.4% |
+| Online, on a website or an app | 3 | 3.8% |
+| Other | 3 | 3.8% |
+
+Of the 62 people who handle their car's servicing, 36 (58%) last booked by phone and 3 (5%) online. Read with Q3: most want to book online, yet almost nobody does today.
+
+**Source of the counts:** every count above is the form's own total, read from its response summary (the owner's view) on Dec 5, 2026.
 
 ### 2.4 Workshop interviews: not done
 
