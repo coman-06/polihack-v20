@@ -71,8 +71,7 @@ Source line: "Eurostat 2024 (businesses and staff) · DGPCI, end of 2025 (car fl
 
 **Romanian title:** *Recepția devine un agent AI.*
 
-**On slide:**
-> Like Claude Code, but for the auto workshop: it works in the workshop's tools, asks before any change and can undo it.
+**On slide:** the title and three pills; the "Claude Code" framing is spoken, not written.
 > Books · Sends to a mechanic · Re-plans the day
 
 **Speaker notes:**
@@ -271,18 +270,24 @@ Source line: "Vendors' pages, checked on December 5, 2026 · details in docs/mar
 
 **Romanian title:** *Primii 10 clienți plătitori, în 6 luni.* (pill: *Go-to-market*)
 
-**On slide:** four cards, one per click.
-> **Weeks 1–2 · Demo at the workshop:** by phone, at their place or in their workshop. We set up their prices, lifts and schedule for them.
-> **Weeks 3–10 · Free pilot, 60 days:** with their real customers. We help every day and adjust the product to what they tell us.
-> **Month 3 · Founder price:** 50% off for 12 months, in exchange for a referral.
-> **Months 3–6 · From referrals:** mechanics know each other: every happy workshop brings us the next. **10 paying customers.**
+**On slide:** four short cards, one per click, each with only its period and a title.
+> **Weeks 1–2:** Demo at the workshop
+> **Weeks 3–10:** 60 days free
+> **Month 3:** Founder price
+> **Months 3–6:** From referrals
 
-Footer: "Why Cluj: ≈240 target workshops, few enough to visit them all."
+Band under the cards: "**Why Cluj:** ≈240 target workshops, few enough to visit them all."
+
+**If asked what each step means** (no longer written on the slide):
+- **Demo:** by phone, at their place or in their workshop; we set up their prices, lifts and schedule for them.
+- **60 days free:** a pilot with their real customers; we help every day and adjust the product to what they tell us.
+- **Founder price:** 50% off for 12 months, in exchange for a referral.
+- **Referrals:** mechanics know each other, so every happy workshop brings us the next one [`market.md` §5].
 
 **Speaker notes:**
 One click per card, without stopping. "We start in Cluj, with about 240 target workshops: few enough to visit them all [`market.md` §5]. (click) We set everything up for them, (click) give them 60 days free, (click) then a founder price in exchange for a referral. (click) The target: 10 paying customers in six months."
 
-**Visual:** Four cards in a row, the last one navy with the "10 paying customers" pill.
+**Visual:** Four short cards in a row, each with an icon (presentation, calendar, percent badge, handshake), the last one navy. Under them, a light blue band with a map pin and the Cluj line.
 
 ---
 
