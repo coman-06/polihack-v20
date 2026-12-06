@@ -11,8 +11,8 @@ const anthropic = createAnthropic({
   baseURL: "https://api.anthropic.com/v1",
 });
 
-// Haiku while developing, Opus for rehearsals and the demo. Set AI_MODEL in
-// .env.local locally and in Vercel's environment variables in production.
+// Haiku 5.5 by default: the demo and the triage eval run on it. Set AI_MODEL in
+// .env.local locally, or in Vercel's environment variables in production, to use another model.
 export const AI_MODEL = process.env.AI_MODEL ?? "claude-haiku-5-5";
 
 export function agentModel() {
