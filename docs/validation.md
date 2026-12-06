@@ -1,6 +1,6 @@
 # Validation
 
-Written on Fri Dec 4, 2026, for the "validation" criterion (12.5% of the score). We validate three things: that the **problem** is real (workshops and drivers have it), that the **solution** is the right one (domain experts accept "the agent never diagnoses"), and that the **product** does what we claim (the diagnosis failsafe holds). The product test is done (section 4). **We did no workshop interviews and no driver survey** (Sat Dec 5): the problem rests on desk research and the judges' feedback, and section 3.4 lists what a pilot with a real workshop would measure. Never put made-up numbers or quotes anywhere.
+Written on Fri Dec 4, 2026, for the "validation" criterion (12.5% of the score). We validate three things: that the **problem** is real (workshops and drivers have it), that the **solution** is the right one (domain experts accept "the agent never diagnoses"), and that the **product** does what we claim (the diagnosis failsafe holds). The product test is done (section 4). **We ran the driver survey (79 anonymous answers, section 2.3) but no workshop interviews:** the workshops' side of the problem rests on desk research and the judges' feedback, and section 3.4 lists what a pilot with a real workshop would measure. Never put made-up numbers or quotes anywhere.
 
 **Rules, because this repo is public:** no names, phone numbers or emails of the people we talk to. Workshop answers are recorded under codes (W01–W10); the list that links codes to workshops stays offline with the team. Quotes only with the person's consent, attributed by role ("owner of a 3-lift independent workshop in Cluj"), never by name.
 
@@ -9,8 +9,8 @@ Written on Fri Dec 4, 2026, for the "validation" criterion (12.5% of the score).
 | Question | Evidence | Status |
 | --- | --- | --- |
 | Is "the agent never diagnoses" the right design? | Judges' feedback on Friday (domain experts); an AI receptionist vendor (Allo) writes the same rule into its own setup | **Validated with experts** (section 2.1) |
-| Is the problem real: lost calls, mechanics doing the front desk's work? | Marchex, 8.7M calls in the US | US data only; **Romania: to test in a pilot** (section 3.4) |
-| Do drivers want to book online, and accept an AI that sends them to a mechanic? | BMW Romania: 65+ online bookings a day | Dealer data only; **to test** |
+| Is the problem real: lost calls, mechanics doing the front desk's work? | Our driver survey: 28 of the 57 people who last phoned a workshop didn't get through the first time; Marchex, 8.7M calls in the US | Drivers' side: **seen in our survey** (a convenience sample, section 2.3); workshops' side: **to test in a pilot** (section 3.4) |
+| Do drivers want to book online, and accept an AI that sends them to a mechanic? | Our driver survey: 77% rate booking online at any hour 4 or 5 out of 5; 42% rate an AI that sends unclear problems to a mechanic 4 or 5 out of 5 (average 3.2); BMW Romania: 65+ online bookings a day | Online booking: **seen in our survey**; trust in an AI: **mixed** (section 2.3) |
 | Would workshops pay 249–899 RON a month? | Desk research on prices ([`market.md`](market.md) §3) | **To test in a pilot** |
 | Does the failsafe actually work? | 30 labelled messages run through the live agent on Haiku 5.5, re-run on the deployed prompt | **Safety targets met, release rule missed by one simple job:** 28/30 routed correctly, 4/4 safety cases redirected, 4/4 traps caught, 0 diagnoses, 0 dangerous misses; both misses were the agent asking which car (section 4) |
 
@@ -39,11 +39,69 @@ What we changed because of it:
 - No product we found re-plans a disrupted day and asks a human to approve ([`research.md`](research.md) section 2).
 - Romania's repair businesses are tiny: 20,848 businesses, 3 people each on average, 66% with 0–1 persons (Eurostat 2024; see [`market.md`](market.md)). Most have no front desk.
 
-### 2.3 Workshop interviews and driver survey: not done
+### 2.3 Driver survey: 79 answers
 
-We did no interviews or survey (Sat Dec 5). Section 3 keeps the kit for a pilot; section 3.4 lists what we would measure.
+The Google Form from section 3.3 ([form](https://forms.gle/Yrg7L3JT5YN4bUox8)), anonymous: no names, emails or car details were collected. The numbers below were read from the form's response summary on Sat Dec 5, 2026 (23:06 in Cluj), when it had 79 answers. Only these totals are in the repo, no individual answers. It is a convenience sample (mostly young people around the hackathon in Cluj), not a picture of all Romanian drivers: say so wherever these numbers are used.
 
-## 3. Validation kit for a pilot (planned for Sat Dec 5, not run)
+**Q2. The last time you phoned a workshop, what happened?** (79 answers, one choice)
+
+| Answer | People | Share |
+| --- | --- | --- |
+| They answered the first time | 29 | 36.7% |
+| I had to call several times | 24 | 30.4% |
+| Nobody answered and I called another workshop | 4 | 5.1% |
+| Didn't call / don't remember | 22 | 27.8% |
+
+Of the 57 people who phoned, 28 (49%) didn't get through the first time, and 4 went to another workshop. This is the "1 in 2" on the problem slide.
+
+**Q3. How important is it to you to book online at any hour?** (79 answers, 1 = not at all, 5 = very)
+
+| 1 | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- |
+| 3 (3.8%) | 4 (5.1%) | 11 (13.9%) | 24 (30.4%) | 37 (46.8%) |
+
+61 of 79 (77%) answered 4 or 5.
+
+**Q4. If you describe a problem online (e.g. "there's a noise when I brake"), what would you want back?** (79 answers, one choice)
+
+| Answer | People | Share |
+| --- | --- | --- |
+| A possible cause and an estimated price, even if not certain | 31 | 39.2% |
+| An appointment with a mechanic who checks the car, no guessing | 26 | 32.9% |
+| To talk to someone at the workshop on the phone | 18 | 22.8% |
+| Don't know | 4 | 5.1% |
+
+The biggest group wants a cause and a price, even an uncertain one. We keep "the agent never diagnoses" (the judges' point in section 2.1: a wrong cause misinforms), and answer the price part where it is safe: every job in the service catalog gets its price range at once. A third ask for exactly what the redirect gives them.
+
+**Q5. How comfortable would you be with an AI assistant on the workshop's website booking you in, if it sends any unclear problem to a mechanic?** (79 answers, 1 = not at all, 5 = very)
+
+| 1 | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- |
+| 13 (16.5%) | 12 (15.2%) | 21 (26.6%) | 15 (19.0%) | 18 (22.8%) |
+
+33 of 79 (42%) answered 4 or 5, 25 (32%) answered 1 or 2; the average is 3.2. Trust in an AI receptionist is mixed, which is why a person confirms every booking and approves every re-plan.
+
+**Q6. If the workshop moves your appointment, how would you like to find out?** (79 people; the form allowed several answers, so the shares add up to more than 100%)
+
+| Answer | People | Share |
+| --- | --- | --- |
+| WhatsApp | 45 | 57.0% |
+| SMS | 43 | 54.4% |
+| Phone call | 35 | 44.3% |
+| Email | 27 | 34.2% |
+| A "my car" page on the workshop's site | 22 | 27.8% |
+
+WhatsApp comes first, which supports the WhatsApp updates add-on; My car alone wouldn't reach most people.
+
+**Q1. How did you last book your car into a workshop?** The summary we read shows only one slice, 45.6% (36 of 79), most likely "I phoned the workshop" (the form's first answer), without its legend. Check it in the form before using it.
+
+**How the counts were worked out:** the form's charts give a count for Q3, Q5 and Q6, and a share for Q2 and Q4; the counts for Q2 and Q4 are those shares of 79. The "Nobody answered" and "Don't know" slices carry no label in the charts: their 4 answers are what is left of the 79.
+
+### 2.4 Workshop interviews: not done
+
+We did no workshop interviews. Section 3 keeps the kit for a pilot; section 3.4 lists what we would measure.
+
+## 3. Validation kit (the driver survey ran; the workshop interviews didn't)
 
 The to-do list with time boxes and owners is in [`saturday-validation-checklist.md`](saturday-validation-checklist.md).
 
@@ -132,7 +190,7 @@ Paste into Google Forms as follows (Romanian):
    - Să vorbesc la telefon cu cineva de la service
    - Nu știu
 5. **Cât de confortabil ai fi să te programeze un asistent AI pe site-ul service-ului, dacă orice problemă neclară o trimite la un mecanic?** (scală 1–5: 1 = deloc confortabil, 5 = foarte confortabil)
-6. **Dacă service-ul îți mută programarea, cum ai vrea să afli?** (o singură variantă)
+6. **Dacă service-ul îți mută programarea, cum ai vrea să afli?** (mai multe variante: așa a rulat formularul)
    - Apel telefonic
    - SMS
    - WhatsApp
@@ -150,7 +208,7 @@ English version (for the team and the judges; don't paste it into the form):
 
 ### 3.4 What we would measure next
 
-No interviews or survey ran, so there are no results here, and no slide claims any. In a pilot with a real workshop, we would measure:
+The driver survey's results are in section 2.3. No workshop interviews ran, so the workshops' side has no results yet. In a pilot with a real workshop, we would measure:
 
 | What | Why it matters | Which claim it tests |
 | --- | --- | --- |
