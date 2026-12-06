@@ -51,7 +51,7 @@ Our internal milestones: Gate 1 Fri 23:30 (first approved agent write, live), Ga
 - **Permissions:** one file, `capabilities.ts`, is enforced by the server. Since Sat Dec 5 (#88) the table and how each rule is enforced are in [`capabilities.md`](capabilities.md), not on a page of the site.
 - **GDPR:** the agent works only with references (job and customer IDs). Names, emails and number plates never reach the model, and all demo data is fictional. It sees a phone number only for WhatsApp updates the customer confirmed twice and can stop at any time: the server-side notifier gets it for one send (#185), and the chat agents never do.
 - **WhatsApp updates (Sat Dec 5, #185):** a paid add-on the workshop pays for (the 699 RON plan instead of 499); customers get it free.
-- **Positioning (Sat Dec 5):** "Claude Code, but for the auto workshop": an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo. It is on deck slides 3 and 6 and at the top of [`pitch-deck.md`](pitch-deck.md).
+- **Positioning (Sat Dec 5):** "Claude Code, but for the auto workshop": an agent that works inside the workshop's own tools, asks permission before it changes anything, and can undo. It is on deck slide 4 and at the top of [`pitch-deck.md`](pitch-deck.md).
 
 ## Open questions for the organizers
 

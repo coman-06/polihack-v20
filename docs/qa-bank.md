@@ -14,7 +14,7 @@ Issue #64. For Sunday's two Q&A rounds: 1:30 after the tech demo (14:05) and 2:0
 ## Technical (50%)
 
 **1. Isn't this just a chatbot?** (also in demo-script Q1)
-No: the agent does the front desk's work, triaging requests, offering real slots, re-planning a broken lift and messaging customers. Remove it and the workshop has no front desk [`demo-script.md` Q1; `pitch-deck.md` slide 6].
+No: the agent does the front desk's work, triaging requests, offering real slots, re-planning a broken lift and messaging customers. Remove it and the workshop has no front desk [`demo-script.md` Q1; `pitch-deck.md` slide 4].
 **Show:** the approval card and the board moving on `/workshop`.
 
 **2. What if the model ignores its instructions?** (also in demo-script Q3, pitch-deck Q&A 6)
@@ -68,7 +68,7 @@ Then the job goes to a mechanic: for a vague problem the agent asks at most two 
 **Show:** in the Assistant, `my car makes a weird noise` (the 0:30 beat in [`demo-script.md`](demo-script.md)).
 
 **15. Why show second-hand parts at all?**
-You suggested it on Friday: for an older car a used part can be the cheaper or the faster one, so for a part we don't have, the mechanic sees new offers from eMAG and PieseAuto and second-hand ads from OLX, Publi24 and Autovit side by side, and chooses [`pitch-deck.md` slide 9b; `src/lib/parts.ts`, `buyOptions`]. Each result is a live link, with one note under the offers (the chat card says "Live web results, searched at …. Check the ad before buying."), and in the parts report an ad for a catalog part must name it (an oil pan is not engine oil) [`src/components/mechanic-panel/job-parts.tsx`; `src/lib/parts.ts`, `namesPart`].
+You suggested it on Friday: for an older car a used part can be the cheaper or the faster one, so for a part we don't have, the mechanic sees new offers from eMAG and PieseAuto and second-hand ads from OLX, Publi24 and Autovit side by side, and chooses [`pitch-outline.md` slide 9b; `src/lib/parts.ts`, `buyOptions`]. Each result is a live link, with one note under the offers (the chat card says "Live web results, searched at …. Check the ad before buying."), and in the parts report an ad for a catalog part must name it (an oil pan is not engine oil) [`src/components/mechanic-panel/job-parts.tsx`; `src/lib/parts.ts`, `namesPart`].
 **Show:** `Find front shock absorbers for J-110.` in the workshop chat (the part is out of stock).
 
 **16. Does the agent buy parts?**
@@ -85,7 +85,7 @@ It can't do anything risky alone: it never diagnoses, cancels or approves, and e
 **Show:** `/activity`.
 
 **19. Isn't "the AI won't diagnose" already done by others?** (also in pitch-outline Q7)
-Yes: Allo's AI receptionist has "never diagnose" in its example setup, which each shop writes for itself [`market.md` §4]. Ours is built in for every workshop (no diagnosis tool, prices only from the catalog) and measured at 0 diagnoses in 30 messages, inside a front desk that also re-plans the day [`pitch-deck.md` slide 11].
+Yes: Allo's AI receptionist has "never diagnose" in its example setup, which each shop writes for itself [`market.md` §4]. Ours is built in for every workshop (no diagnosis tool, prices only from the catalog) and measured at 0 diagnoses in 30 messages, inside a front desk that also re-plans the day [`pitch-deck.md` slide 12].
 
 **20. What would you build next?**
 The parts finder the judges suggested is built: our stock, new offers from eMAG and PieseAuto and second-hand ads on OLX, Publi24 and Autovit, on a card in the workshop chat and in a parts report on each job that isn't a diagnostic [`src/lib/parts.ts`]. The mechanic buys on the seller's site; for a second-hand ad, the card's **Buy on** button also records the purchase for the lead mechanic under Purchases in Activity (shop offers get **Open on…** only) [`src/lib/purchases.ts`]. The agent never buys [`src/lib/capabilities.ts`, `part.order`]. Ordering through a partner is next, and Ovoko Pro is the first one we'd approach [`market.md` §5].
@@ -110,17 +110,17 @@ They're almost tied in our survey: 57% WhatsApp, 54% SMS, with several answers a
 
 ## Market (12.5%)
 
-**24. Who pays, and why would a 3-mechanic shop pay 499 RON a month?** (price also in pitch-deck slide 12)
+**24. Who pays, and why would a 3-mechanic shop pay 499 RON a month?** (price also in pitch-deck slide 14)
 The workshop: 499 RON a month, or 699 with WhatsApp updates; its customers use it free. WhatsApp is the upgrade because the trade runs on WhatsApp and the phone, and 57% of the 79 drivers we surveyed want it [`validation.md` §2.3]; AutoLeap's AI receptionist alone is $99 [`market.md` §3; `research.md`]. One or two extra bookings a month cover it (an oil service is 350–750 RON in our demo catalog); a pilot with a real workshop would test the price [`validation.md` §3.4].
 
-**25. How big is the market, really?** (also in pitch-deck slide 10)
+**25. How big is the market, really?** (also in pitch-deck slide 11)
 About 3,170 independent workshops with a team in Romanian cities: about 19 million RON a year [`market.md` §2]. We start with about 240 in Cluj and aim for 90 paying in two years [same].
 
-**26. What does the AI cost you, and does the margin hold?** (also in pitch-deck slide 12)
+**26. What does the AI cost you, and does the margin hold?** (also in pitch-deck slide 14)
 On Claude Haiku, about 6.5–10.2 RON of AI a month per workshop, about 2% of the price [`market.md` §3]. On Opus it would be up to 407 RON, so the failsafe had to hold on Haiku, and it did [same; `validation.md` §4].
 
 **27. Who is your biggest competitor, and why would a workshop pick you?** (also in pitch-deck Q&A 7–8)
-The phone and the notebook, because they're free; the closest product is Allo, an AI phone receptionist that hands the hard calls to a service advisor [`research.md` §2]. We are the front desk for a workshop with no advisor, and no product we found re-plans the day with a person's approval [`pitch-deck.md` slide 11].
+The phone and the notebook, because they're free; the closest product is Allo, an AI phone receptionist that hands the hard calls to a service advisor [`research.md` §2]. We are the front desk for a workshop with no advisor, and no product we found re-plans the day with a person's approval [`pitch-deck.md` slide 12].
 **Show:** slide 11's table, or `/workshop` after a re-plan.
 
 ## WhatsApp updates and paying online (technical, added by #187)
